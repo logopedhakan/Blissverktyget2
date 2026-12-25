@@ -210,7 +210,8 @@ const wbSwitch = (() => {
     }
     if (el.tagName === 'SELECT') { try { el.showPicker(); } catch (_) {} return; }
     if (typing(el)) return;
-    el.click();                                     // detail 0: as from a key or a switch
+    if (el.click) el.click();                       // detail 0: as from a key or a switch
+    else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));   // a drawn word (SVG)
   }
   function act(role) {
     if (api.hook && api.hook(role)) return;

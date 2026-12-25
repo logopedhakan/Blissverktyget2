@@ -1363,6 +1363,14 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     ['-1 0 -1 0', '0 0 0 1', '-1 0 0 1', '-1 0 1 3', '-1 0 1 3', '2 0 1 3', '3 0 3 4', '-1 1 -1 -1', '7 2 7 -1']);
   check('Skriv, the page: words can be pressed there and never in what is copied, saved or printed',
     [(app.match(/\{ at \}\)/g) || []).length, /if \(opts\.at\) hits\.push/.test(app)], [1, true]);
+  // the grey row of words is gone (2026-12-25): the page has its room, and does what it did
+  const all = ['index.html', 'js/editor/app.js', 'js/editor/i18n.js', 'js/editor/ikoner.js'].filter(f => /wChips|wtChips|wsChips|WS\.chips/.test(read(f)));
+  check('Skriv: the grey row of words is gone everywhere', all, []);
+  vm.runInContext(app.slice(app.indexOf('function wSkippedBy'), app.indexOf('const wSkipBtns')), c);
+  c.W = [{ skip: 1 }, {}, {}, { skip: 1 }, { punct: 1 }, { br: 1 }, { skip: 1 }, {}];
+  check('Skriv: a word left out of the Bliss text is reached from the word beside it', [1, 2, 7].map(i => c.wSkippedBy(i).join()), ['0', '3', '6']);
+  check('Skriv, the page: its words are reached by the keyboard and by switches',
+    [/class="wpHit"[^>]*tabindex="0"/.test(app), /ev\.target\.matches\('\.wpHit'\)/.test(app), /if \(el\.click\) el\.click\(\);/.test(read('js/shared/switch.js'))], [true, true, true]);
 }
 
 /* ---------- 10e2. Blissbitar in place of Formfamiljer (2026-12-25) ---------- */
@@ -1424,10 +1432,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
       .filter(([id, sv]) => !i18n.includes(`['#${id}', '${sv}']`) || !new RegExp(`\\['${id.slice(0, -1)}', '[^']+', '${sv}'\\]`).test(i18n)), []);
   // Skriv: the header toggles are one row of choices; Diktera and Läs upp are the main actions, the rest quiet
   const seg = html.slice(html.indexOf('<span id="wtSeg"'), html.indexOf('</span>', html.indexOf('<span id="wtSeg"')));
-  check('design 2a: Lista, Ordval and Böjning are one .seg group, pressed = shown',
+  check('design 2a: Lista and Böjning are one .seg group, pressed = shown',
     [/class="seg" role="group" aria-label="Show"/.test(seg), [...seg.matchAll(/<button id="(\w+)"[^>]*aria-pressed="true"/g)].map(m => m[1]),
      /\.wToggle:not\(\.on\)\{opacity/.test(html)],
-    [true, ['wtList', 'wtChips', 'wtChooser'], false]);
+    [true, ['wtList', 'wtChooser'], false]);
   const cls = (id) => ((html.match(new RegExp(`<button id="${id}"[^>]*?class="([^"]*)"`)) || [])[1] || '');
   check('design 2a: beside the text, Diktera and Läs upp stand out and Blissbitar, Rensa and ⚙ are quiet',
     [['wMic', 'wSpeak'].map(cls), ['wFam', 'wClear', 'wSettings', 'wHelp'].map(cls),
@@ -1438,8 +1446,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('design 2a: in Editera the save is the one primary button (its twin for list B shows only instead of it)',
     [...ed.matchAll(/<button id="(\w+)" class="primary"/g)].map(m => m[1]), ['btnAddToList', 'btnAddToListB']);
   // nothing lost: every id, once
-  const ids = ['wtList', 'wtChips', 'wtChooser', 'btnWrite', 'btnSettings', 'btnHelp', 'wMic', 'wAI', 'wSpeak', 'wFam', 'wClear', 'wSettings', 'wHelp',
-    'wNoSymBar', 'wNoSymPrev', 'wNoSymNext', 'wChips', 'gloss', 'symId', 'wclass', 'edBackWrite', 'edStdBadge', 'hint', 'wHint']
+  const ids = ['wtList', 'wtChooser', 'btnWrite', 'btnSettings', 'btnHelp', 'wMic', 'wAI', 'wSpeak', 'wFam', 'wClear', 'wSettings', 'wHelp',
+    'wNoSymBar', 'wNoSymPrev', 'wNoSymNext', 'gloss', 'symId', 'wclass', 'edBackWrite', 'edStdBadge', 'hint', 'wHint']
     .concat(...Object.values(groups));
   check('design 2a: every button and field keeps its id, once', ids.filter(id => html.split(`id="${id}"`).length !== 2), []);
 }

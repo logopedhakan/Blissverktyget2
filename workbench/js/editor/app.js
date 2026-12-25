@@ -1284,12 +1284,12 @@ $('btnSettings').onclick = () => {
   $('setGloss').value = glossLang;
   $('setTheme').value = localStorage.getItem('wb-theme') || 'auto';
   $('expText').value = ed.textPlace || 'none';
-  $('wsList').checked = WS.list; $('wsChips').checked = WS.chips; $('wsChooser').checked = WS.chooser;
+  $('wsList').checked = WS.list; $('wsChooser').checked = WS.chooser;
   $('wsUnit').value = WS.unit; $('wsText').value = WS.text; $('wsGap').value = WS.gap; $('wsPen').value = WS.pen;
   if (typeof fillVoiceSelect === 'function') fillVoiceSelect();   // the voices may have loaded since
   $('settingsDlg').showModal();
 };
-for (const [id, key, kind] of [['wsList', 'list', 'b'], ['wsChips', 'chips', 'b'], ['wsChooser', 'chooser', 'b'],
+for (const [id, key, kind] of [['wsList', 'list', 'b'], ['wsChooser', 'chooser', 'b'],
                                ['wsUnit', 'unit', 'n'], ['wsText', 'text', 'n'], ['wsGap', 'gap', 'n'], ['wsPen', 'pen', 'n']]) {
   $(id).addEventListener(kind === 'b' ? 'change' : 'input', () => {
     WS[key] = kind === 'b' ? $(id).checked : (parseFloat($(id).value) || WS[key]);
@@ -1856,48 +1856,17 @@ function wChipSVG(w) {
   try { return blissSVG({ e: wWordEls(w) }, { unit: 3.2, color: 'currentColor' }); } catch (_) { return '?'; }
 }
 
-function wRenderChips() {
-  const box = $('wChips'); box.innerHTML = '';
-  W.forEach((w, i) => {
-    if (w.br) { const d = document.createElement('div'); d.className = 'wBr'; box.appendChild(d); return; }
-    const c = document.createElement('button');
-    c.type = 'button';
-    c.className = 'wChip' + (w.asText && !w.ids.length ? ' unmatched' : '') + (w.fuzzy || (w.guess && w.asText) ? ' fuzzy' : '') +
-      (w.skip ? ' skipped' : '') + (i === wOpen ? ' on' : '');
-    const note = w.skip ? '' : w.via ? `<span class="note">≈ ${escXml(w.via)}</span>` : w.derived ? `<span class="note">${tr('derived', 'härlett')}</span>` : '';
-    c.innerHTML = w.skip
-      ? `<span class="skipWord">${escXml(w.token)}</span><span class="cap">${tr('left out', 'utelämnat')}</span>`
-      : `${wChipSVG(w)}<span class="cap">${escXml(w.label || w.token)}${w.ind ? ' ·' : ''}</span>${note}`;
-    c.title = w.skip
-      ? (w.future ? tr('Left out — the verb after it gets the future form. Click to change', 'Utelämnat — verbet efter får framtidsform. Klicka för att ändra')
-                  : tr('Left out of the Bliss text — click to show it', 'Utelämnat ur blisstexten — klicka för att visa det'))
-      : w.guess && w.asText
-      ? tr('BCI does not have this word — click to see suggestions', 'BCI har inte ordet — klicka för att se förslag')
-      : w.fuzzy
-      ? tr('No exact match — click to see guesses, or let Interpret decide', 'Ingen exakt träff — klicka för att se gissningar, eller låt Tolka avgöra')
-      : w.ids.length
-      ? tr('Click to choose symbol, tense or text form', 'Klicka för att välja symbol, tempus eller textform')
-      : tr('No symbol matched — stays as text, or create your own', 'Ingen symbol matchade — förblir text, eller skapa en egen');
-    // what a screen reader says: the word, then the symbol and form chosen for it
-    c.setAttribute('aria-label', wChipName(w));
-    c.setAttribute('aria-expanded', String(i === wOpen));
-    c.setAttribute('aria-controls', 'wChooser');
-    c.onclick = () => { wOpen = wOpen === i ? -1 : i; wFocusNext = wOpen === i ? 'chooser' : null; wRender(); };
-    box.appendChild(c);
-  });
-}
 function wRender() {
   const spot = wFocusSpot();
   wMarksOf();
   wNoSymBar();
-  wRenderChips();
   wRenderChooser();
   wRenderPreview();
   wSaveDraft();
   wFocusBack(spot);
 }
 
-/* Keyboard focus survives a redraw (2026-11-12). The chips and the chooser are
+/* Keyboard focus survives a redraw (2026-11-12). The words (since 2026-12-25 those on the page) and the chooser are
    rebuilt on every choice, which dropped focus to <body>: the next Tab then
    jumped past the chooser that had just opened. Now the focused button is
    remembered by its place and focused again after the redraw; opening a word
@@ -1908,7 +1877,7 @@ function wFocusables(box) { return [...box.querySelectorAll('button,input')]; }
 function wFocusSpot() {
   const a = document.activeElement;
   if (!a || a === document.body) return null;
-  for (const id of ['wChips', 'wChooser']) {
+  for (const id of ['wChooser']) {      // the page looks after its own words (wRenderPreview)
     const box = $(id);
     if (box && box.contains(a)) return { id, i: wFocusables(box).indexOf(a) };
   }
@@ -1929,13 +1898,8 @@ function wFocusBack(spot) {
   go(all[Math.min(spot.i, all.length - 1)]);
 }
 let wOpenWas = -1;
-// the chip button for word i (line breaks have no chip, so count only chips)
-function wChipEl(i) {
-  if (i < 0) return null;
-  let k = -1;
-  for (let j = 0; j <= i && j < W.length; j++) if (!W[j].br) k++;
-  return $('wChips').querySelectorAll('button.wChip')[k] || null;
-}
+// word i on the page
+function wChipEl(i) { return i < 0 ? null : $('wPreview').querySelector('.wpHit[data-w="' + i + '"],.wSkipBtn[data-w="' + i + '"]'); }
 function wChipName(w) {
   const word = w.label || w.token;
   if (w.skip) return word + ' – ' + tr('left out', 'utelämnat');
@@ -1984,6 +1948,17 @@ window.addEventListener('storage', (ev) => {
   if (wLoadDraft()) { wOpen = -1; if (document.body.classList.contains('writing')) wParse(); }
 });
 
+/** The left-out words just before word i, and after it when no shown word follows in its row. */
+function wSkippedBy(i) {
+  if (W[i].skip) return [];
+  const out = [];
+  for (let k = i - 1; k >= 0 && W[k].skip; k--) out.unshift(k);
+  const after = [];
+  let k = i + 1;
+  for (; k < W.length && !W[k].br && (W[k].skip || W[k].punct); k++) if (W[k].skip) after.push(k);
+  return k >= W.length || W[k].br ? out.concat(after) : out;
+}
+const wSkipBtns = (list) => list.map(i => `<button type="button" class="wSkipBtn" data-w="${i}" title="${tr('Left out of the Bliss text — click to show it', 'Utelämnat ur blisstexten — klicka för att visa det')}">${escXml(W[i].token)}</button>`).join(' ');
 function wRenderChooser() {
   const ch = $('wChooser');
   if (!WS.chooser || wOpen < 0 || !W[wOpen]) { ch.hidden = true; return; }
@@ -2087,13 +2062,21 @@ function wRenderChooser() {
   };
   cands.appendChild(eb);
   ch.appendChild(cands);
+  // words left out of the Bliss text (an article, "ska") are not on the page: they are chosen from here
+  const out = wSkippedBy(wOpen);
+  if (out.length) {
+    const row = document.createElement('div'); row.className = 'wInds';
+    row.innerHTML = `<span>${tr('Left out beside it:', 'Utelämnat bredvid:')}</span>` + wSkipBtns(out);
+    for (const b of row.querySelectorAll('button')) b.onclick = () => { wOpen = +b.dataset.w; wFocusNext = 'chooser'; wRender(); };
+    ch.appendChild(row);
+  }
   if (!w.punct && !w.skip) {
     const lr = document.createElement('div'); lr.className = 'wInds';
     const ll = document.createElement('span'); ll.textContent = tr('Word under the symbol:', 'Ordet under symbolen:');
     const li = document.createElement('input');
     li.setAttribute('aria-label', ll.textContent);
     li.value = w.label || w.token; li.size = Math.max(8, (w.label || w.token).length + 2);
-    li.addEventListener('input', () => { w.label = li.value.trim() || null; w.autoLabel = false; wRenderChips(); wRenderPreview(); });
+    li.addEventListener('input', () => { w.label = li.value.trim() || null; w.autoLabel = false; wRenderPreview(); });
     lr.appendChild(ll); lr.appendChild(li); ch.appendChild(lr);
   }
   if (!w.punct && !w.skip && w.ids.length) {
@@ -2169,21 +2152,20 @@ document.addEventListener('keydown', (ev) => {
 /* Write-view display settings (Håkan's AAC field feedback, 2026-09-09):
    visibility of list/alternatives/forms + symbol size, text size, word gap,
    pen width. Applied to the live preview AND all exports. Persisted. */
-let WS = Object.assign({ list: true, chips: true, chooser: true, unit: 11, text: 100, gap: 8, pen: 35 },
+let WS = Object.assign({ list: true, chooser: true, unit: 11, text: 100, gap: 8, pen: 35 },
   JSON.parse(localStorage.getItem('wb-write') || '{}'));
 function saveWS() { localStorage.setItem('wb-write', JSON.stringify(WS)); }
 function applyWS() {
   document.body.classList.toggle('wnolist', !WS.list);
-  document.body.classList.toggle('wnochips', !WS.chips);
   document.body.classList.toggle('wnochooser', !WS.chooser);
   // header quick-toggles + the settings checkboxes mirror the same state
-  for (const [btn, key, box] of [['wtList', 'list', 'wsList'], ['wtChips', 'chips', 'wsChips'], ['wtChooser', 'chooser', 'wsChooser']]) {
+  for (const [btn, key, box] of [['wtList', 'list', 'wsList'], ['wtChooser', 'chooser', 'wsChooser']]) {
     const b = $(btn);
     if (b) { b.classList.toggle('on', WS[key]); b.setAttribute('aria-pressed', String(WS[key])); }
     const c = $(box); if (c) c.checked = WS[key];
   }
 }
-for (const [btn, key] of [['wtList', 'list'], ['wtChips', 'chips'], ['wtChooser', 'chooser']]) {
+for (const [btn, key] of [['wtList', 'list'], ['wtChooser', 'chooser']]) {
   $(btn).onclick = () => {
     WS[key] = !WS[key];
     saveWS(); applyWS();
@@ -2241,7 +2223,7 @@ function wLineSVG(words, unit = 14, withLabels = true, opts = {}) {
   }
   const vx = left - pad, vw = right - left + 2 * pad;
   const air = Math.min(60, WS.gap * 25);       // round the symbol, with room to click between two words
-  const press = hits.map(h => `<rect class="wpHit" data-w="${h.i}" role="button" aria-label="${escXml(h.t).replace(/"/g, '&quot;')}" x="${(h.l - air).toFixed(1)}" y="${vy + 20}" width="${(h.r - h.l + 2 * air).toFixed(1)}" height="${(vh - 40).toFixed(1)}" rx="80"/>`).join('');
+  const press = hits.map(h => `<rect class="wpHit" data-w="${h.i}" role="button" tabindex="0" aria-controls="wChooser" aria-label="${escXml(h.t).replace(/"/g, '&quot;')}" aria-description="${escXml(wChipName(W[h.i])).replace(/"/g, '&quot;')}" x="${(h.l - air).toFixed(1)}" y="${vy + 20}" width="${(h.r - h.l + 2 * air).toFixed(1)}" height="${(vh - 40).toFixed(1)}" rx="80"/>`).join('');
   const scale = unit / 100;
   const ink = exportInk();
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${(vw * scale).toFixed(1)}" height="${(vh * scale).toFixed(1)}" viewBox="${vx} ${vy} ${vw} ${vh}" stroke="${ink}" stroke-width="${WS.pen}" stroke-linecap="round" stroke-linejoin="round" style="color:${ink}"><style>.bfill{fill:${ink}}</style>${parts.join('')}${texts}${press}</svg>`,
@@ -2300,8 +2282,11 @@ function wRenderPreview() {
     .filter(x => x.r);
   W_PREV_LINES = items.map(x => x.l);
   const emptyRow = pl && pl.at < 0 && pl.prev < 0 && pl.next < 0;      // the caret on a row without words
+  // the word the keyboard or a switch is at is found again after the drawing
+  const focused = document.activeElement && pv.contains(document.activeElement) ? document.activeElement.dataset.w : null;
   if (!items.length && !emptyRow) {
-    pv.innerHTML = `<span style="color:var(--dim);font-size:13px">${tr('Click here and write', 'Klicka här och skriv')}</span>`;
+    const out = W.flatMap((w, i) => (w.skip ? [i] : []));
+    pv.innerHTML = out.length ? `<span style="color:var(--dim);font-size:13px">${tr('Left out of the Bliss text:', 'Utelämnat ur blisstexten:')}</span> ${wSkipBtns(out)}` : `<span style="color:var(--dim);font-size:13px">${tr('Click here and write', 'Klicka här och skriv')}</span>`;
     wpMarks();
     return;
   }
@@ -2314,6 +2299,7 @@ function wRenderPreview() {
     html.splice(k < 0 ? html.length : k, 0, `<div class="wpLine" style="height:${WS.unit * 20}px"></div>`);
   }
   pv.innerHTML = html.join('');
+  if (focused != null) { const el = wChipEl(+focused); if (el) el.focus({ preventScroll: true }); }
   wScrollToCaret();
   wpMarks();
 }
@@ -2401,7 +2387,7 @@ function wpMarks() {
   $('wPreviewWrap').classList.toggle('writing', on); $('wInBox').classList.toggle('onPage', wpOn);
   for (const e of pv.querySelectorAll('.wpHit')) {
     const i = +e.dataset.w, w = W[i];
-    e.classList.toggle('on', i === wOpen);
+    e.classList.toggle('on', i === wOpen); e.setAttribute('aria-expanded', String(i === wOpen));
     e.classList.toggle('sel', on && a !== b && w.off < b && w.end > a);
   }
   const old = pv.querySelector('.wpCaret'); if (old) old.remove();
@@ -2433,7 +2419,7 @@ $('wPreviewWrap').addEventListener('mousedown', (ev) => {
 });
 $('wPreviewWrap').addEventListener('click', (ev) => {
   if (ev.detail > 1) return;                     // a double click is one
-  const hit = ev.target.closest('.wpHit');
+  const hit = ev.target.closest('.wpHit,.wSkipBtn');
   if (!hit) { wpWriteAt(wpFrom(ev.clientX, ev.clientY)); return; }
   const i = +hit.dataset.w, t = $('wInput');
   if (!WS.chooser) { wpWriteAt(W[i].end); return; }     // the choices are switched off: write in the word
@@ -2441,6 +2427,12 @@ $('wPreviewWrap').addEventListener('click', (ev) => {
   t.setSelectionRange(W[i].end, W[i].end);       // the page stays at the word
   wOpen = wOpen === i ? -1 : i; wFocusNext = wOpen === i ? 'chooser' : null;
   wRender();
+});
+// a word on the page by the keyboard, as any button
+$('wPreview').addEventListener('keydown', (ev) => {
+  if ((ev.key !== 'Enter' && ev.key !== ' ') || !ev.target.matches('.wpHit')) return;
+  ev.preventDefault();
+  ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 });
 $('wInput').addEventListener('pointerdown', () => { if (wpOn) { wpOn = false; wpUnpad(); wRenderPreview(); } });
 $('wInput').addEventListener('focus', (ev) => { if (wpEntering || !wpOn) return; if (ev.relatedTarget) wpOn = false; wRenderPreview(); });
@@ -2688,10 +2680,9 @@ function wNoSymGo(step) {
     : ([...list].reverse().find(x => x < wOpen) ?? list[list.length - 1]);
   wOpen = i; wFocusNext = 'chooser';
   wRender();
-  const chip = $('wChips').children[i];
-  if (chip) chip.scrollIntoView({ block: 'nearest' });
   const w = W[i], ta = $('wInput'), m = w && wMarks.find(x => x.off === w.off);
   if (m) try { ta.setSelectionRange(m.off, m.off + m.word.length); } catch (_) {}
+  wScrollToCaret();
 }
 $('wNoSymNext').onclick = () => wNoSymGo(1);
 $('wNoSymPrev').onclick = () => wNoSymGo(-1);
@@ -2733,9 +2724,9 @@ if ($('wInMarks')) {
 $('wInput').addEventListener('keyup', wScrollToCaret);
 $('wInput').addEventListener('click', wScrollToCaret);
 /* drop targets: the input takes the browser's native text drop (position-exact,
-   payload is space-padded); chips and preview append at the end */
+   payload is space-padded); the page appends at the end */
 $('wInput').addEventListener('drop', () => setTimeout(wParse, 0));
-for (const id of ['wChips', 'wPreview']) {
+for (const id of ['wPreview']) {
   $(id).addEventListener('dragover', (ev) => {
     if ([...ev.dataTransfer.types].includes('text/plain')) ev.preventDefault();
   });
@@ -3277,13 +3268,12 @@ applyWS();
     // Embed DEFAULTS to the maximal writing surface (list, word alternatives
     // and form row OFF) — saved settings from the normal view do not apply
     // here, since ⚙ is unreachable. Turn things ON in the URL instead:
-    // ?skriv=1&lista=1&ordval=1&bojning=1&symbol=30&text=120&avstand=10&linje=60
+    // ?skriv=1&lista=1&bojning=1&symbol=30&text=120&avstand=10&linje=60
     // All in memory only — the normal view's saved settings stay untouched.
-    WS.list = false; WS.chips = false; WS.chooser = false;
+    WS.list = false; WS.chooser = false;
     const b = (k) => q.get(k) === null ? null : q.get(k) !== '0';
     const n = (k) => { const v = parseFloat(q.get(k)); return Number.isFinite(v) ? v : null; };
     if (b('lista') !== null) WS.list = b('lista');
-    if (b('ordval') !== null) WS.chips = b('ordval');
     if (b('bojning') !== null) WS.chooser = b('bojning');
     if (n('symbol') !== null) WS.unit = n('symbol');
     if (n('text') !== null) WS.text = n('text');

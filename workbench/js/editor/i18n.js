@@ -15,7 +15,6 @@ const SV = [
   ['#helpSwitch', 'Styrning…'],
   ['#wHelp', '? Hjälp'],
   ['#wtList', 'Lista'],
-  ['#wtChips', 'Ordval'],
   ['#wtChooser', 'Böjning'],
   ['#wClear', 'Rensa'],
   ['#wNoSymPrev', '◀ Förra'],
@@ -94,7 +93,6 @@ const SV = [
 const SV_LABELED = [
   // [label-text-en-prefix, sv]  — longer keys FIRST so startsWith can't mis-hit
   ['Show the word list', 'Visa ordlistan'],
-  ['Show word alternatives', 'Visa ordalternativen'],
   ['Show the form row', 'Visa böjningsraden'],
   ['Symbol size (px per square)', 'Symbolstorlek (px per ruta)'],
   ['Text size (%)', 'Textstorlek (%)'],
@@ -247,8 +245,7 @@ function applyLang() {
   const addL = sv ? 'Lägg till de markerade symbolerna i meningen' : 'Append the selected symbols to the sentence';
   $('wAddA').title = addL; $('wAddB').title = addL;
   $('wtList').title = sv ? 'Visa eller dölj ordlistan' : 'Show or hide the word list';
-  $('wtChips').title = sv ? 'Visa eller dölj ordalternativen' : 'Show or hide the word alternatives';
-  $('wtChooser').title = sv ? 'Visa eller dölj böjningsraden' : 'Show or hide the form row';
+  $('wtChooser').title = sv ? 'Visa eller dölj valen för ett ord: symbol och böjning' : 'Show or hide the choices for a word: symbol and form';
   $('homeLink').title = sv ? 'Till startsidan' : 'To the start page';
   $('writeView').dataset.drop = sv ? 'Släpp PDF:en från BlissOnline, eller ett WinBliss-dokument, här' : 'Drop the PDF from BlissOnline, or a WinBliss document, here';
   // names for screen readers (2026-11-12): fields that only had a placeholder,
@@ -257,7 +254,6 @@ function applyLang() {
     ['search', 'Search the symbol list', 'Sök i symbollistan'],
     ['wInput', 'Text to write in Bliss', 'Text att skriva i Bliss'],
     ['wMic', 'Dictate', 'Diktera'],
-    ['wChips', 'The words of the sentence', 'Meningens ord'],
     ['listPanel', 'Symbol list', 'Symbollista'],
     ['writeView', 'Write in Bliss', 'Skriv i Bliss'],
     ['paneB', 'Second list', 'Andra listan'],

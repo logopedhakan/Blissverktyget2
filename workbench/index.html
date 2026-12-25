@@ -190,7 +190,6 @@ body.writing #moveBtns{display:none}
 /* AAC writing-surface modes (Håkan's field feedback 2026-09-09): each part of
    the apparatus can be switched off to give the text every pixel */
 body.writing.wnolist #listPanel,body.writing.wnolist #paneB{display:none}
-body.wnochips #wChips{display:none}
 body.wnochooser #wChooser{display:none !important}
 /* EMBED MODE (?skriv=1 — Philip's MindExpress web window, 2026-09-11): the
    page IS the writing surface. Header, footer and hint go; paddings shrink.
@@ -314,9 +313,7 @@ body.writing #editor{display:none}
 #wNoSymBar[hidden]{display:none}
 #wNoSymCount{flex:1;min-width:10em;color:var(--sel);font-weight:700}
 #wNoSymBar button{min-height:36px;font-weight:600}
-.wChip.on.unmatched,.wChip.on.fuzzy{outline:3px solid var(--sel);outline-offset:2px}
 #wInMarks .noSym{color:var(--sel);text-decoration:underline 2px;text-underline-offset:3px;text-decoration-skip-ink:none}
-#wChips{flex:0 1 auto;max-height:40%;overflow-y:auto}
 @media (max-width: 900px){
   body.writing main{flex-direction:column}
   body.writing #listPanel,body.writing #paneB.open{width:auto;flex:0 1 auto;max-height:30vh}
@@ -325,7 +322,6 @@ body.writing #editor{display:none}
   body.writing #writeView > *{flex-shrink:0}
   /* the text field stays in sight at the top while the surface scrolls */
   body.writing #wInputRow{position:sticky;top:0;z-index:3;background:var(--panel)}
-  body.writing #wChips{max-height:none}
   body.writing #wPreviewWrap{min-height:240px}
   /* the header buttons (Skriv, ⚙, ?) wrap to a second row instead of going off screen */
   header{flex-wrap:wrap;row-gap:6px}
@@ -338,22 +334,9 @@ body.writing #editor{display:none}
   animation:micPulse 1.2s ease-in-out infinite}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.45)}50%{box-shadow:0 0 0 7px rgba(198,40,40,0)}}
 @media (prefers-reduced-motion: reduce){#wMic.recording{animation:none}}
-#wChips{display:flex;gap:10px;padding:6px 14px;flex-wrap:wrap;align-items:flex-end;min-height:64px}
-.wChip{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--rule);
-  border-radius:10px;padding:6px 9px 3px;background:var(--panel-2);cursor:pointer;color:var(--ink)}
-.wChip:hover{border-color:var(--accent)}
-.wChip.on{border-color:var(--accent);outline:2px solid var(--accent-soft)}
-.wChip.unmatched{border-style:dashed;color:var(--dim)}
-.wChip.fuzzy{border-style:dashed;border-color:#c99b2e}
-.wBr{flex-basis:100%;height:0}
-.wChip .cap{font-size:10.5px;color:var(--dim)}
-/* Bliss-glosor's writing rules (2026-11-19): a left-out word (an article, "ska"
-   before a verb in the future) and the note under a synonym or derived verb */
-.wChip.skipped{border-style:dashed;opacity:.75}
-.wChip .skipWord{font-size:15px;text-decoration:line-through;color:var(--dim);padding:6px 4px}
-.wChip .note,.varBtn .note{font-size:10px;color:var(--accent)}
+/* a synonym or a derived verb among the choices has a note under it */
+.varBtn .note{font-size:10px;color:var(--accent)}
 .wGuessHead{flex:1 0 100%;margin:0 0 4px;font-size:12.5px;color:var(--dim)}
-.wChip svg{max-height:42px;width:auto}
 #wChooser{margin:0 14px 6px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--panel-2)}
 #wChooser .wCands{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 #wChooser .wInds{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--dim)}
@@ -373,6 +356,8 @@ body.writing #editor{display:none}
 #wInBox.onPage #wInput:focus,#wInBox.onPage #wInput:focus-visible{outline:none}
 .wpHit{fill:transparent;stroke:none;cursor:pointer}
 .wpHit:hover,.wpHit.wb-looking{stroke:var(--accent);stroke-width:30}
+.wpHit:focus{outline:none}
+.wpHit:focus-visible{stroke:var(--accent);stroke-width:50;stroke-dasharray:90 60}
 .wpHit.on{stroke:var(--accent);stroke-width:50}
 .wpHit.sel{fill:var(--accent);fill-opacity:.25}
 .wpCaret{position:absolute;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--accent);pointer-events:none;animation:wpCaret 1.1s steps(1) infinite}
@@ -429,7 +414,6 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
   <!-- Skriv: what the writing surface shows, one row of on/off choices (pressed = shown) -->
   <span id="wtSeg" class="seg" role="group" aria-label="Show">
     <button id="wtList" class="wToggle" title="Show or hide the word list" aria-pressed="true">List</button>
-    <button id="wtChips" class="wToggle" title="Show or hide the word alternatives" aria-pressed="true">Words</button>
     <button id="wtChooser" class="wToggle" title="Show or hide the form row" aria-pressed="true">Forms</button>
   </span>
   <button id="btnWrite">✎ Write</button>
@@ -480,7 +464,6 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
       <button id="wNoSymPrev">◀ Previous</button>
       <button id="wNoSymNext">Next ▶</button>
     </div>
-    <div id="wChips" role="group" aria-label="Sentence words"></div>
     <div id="wChooser" hidden></div>
     <div id="wPreviewWrap"><div id="wPreview"></div></div>
     <!-- the tools under the page, in named groups (2026-11-26): the small visible
@@ -710,8 +693,6 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
   <div class="dlgRows">
     <label class="dlgRow"><span>Show the word list</span>
       <input type="checkbox" id="wsList" checked></label>
-    <label class="dlgRow"><span>Show word alternatives</span>
-      <input type="checkbox" id="wsChips" checked></label>
     <label class="dlgRow"><span>Show the form row</span>
       <input type="checkbox" id="wsChooser" checked></label>
     <label class="dlgRow"><span>Symbol size (px per square)</span>
