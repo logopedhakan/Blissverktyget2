@@ -280,18 +280,18 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [ratio(v(light, 'dim'), v(light, 'bg')) >= 4.5, ratio(v(light, 'dim'), v(light, 'panel-2')) >= 4.5, ratio(v(dark, 'dim'), v(dark, 'bg')) >= 4.5], [true, true, true]);
   check('Palett: text on an accent button, light and dark (≥ 4.5)',
     [ratio(v(light, 'on-accent'), v(light, 'accent')) >= 4.5, ratio(v(dark, 'on-accent'), v(dark, 'accent')) >= 4.5], [true, true]);
-  const whiteOnAccent = ['start.html', 'bildspel.html', 'almanacka.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'css/wb-blisstext.css', 'js/shared/window.js']
+  const whiteOnAccent = ['start.html', 'bildspel.html', 'almanacka.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'css/wb-blisstext.css', 'js/shared/window.js']
     .filter(f => /var\(--accent\)[^}]*?color:#fff/i.test(read(f)));
   check('Palett: no white text on the accent colour', whiteOnAccent, []);
   check('Palett: a visible focus ring for every part', /:focus-visible\{outline:3px solid var\(--accent\)/.test(css), true);
   // the shared look (2026-11-26): control edges at 3:1 on every background, light and dark
   check('Palett: the edge of a button or field shows (≥ 3 on panel, panel-2 and bg, light and dark)',
     ['panel', 'panel-2', 'bg'].every(b => ratio(v(light, 'line'), v(light, b)) >= 3 && ratio(v(dark, 'line'), v(dark, b)) >= 3), true);
-  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
+  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
   check('Formspråk: every part uses the shared look', pages.filter(f => !read(f).includes('<link rel="stylesheet" href="css/wb-base.css">')), []);
   check('Formspråk: no part keeps its own copy of the base button rule', pages.filter(f => /^button\{font:inherit/m.test(read(f))), []);
   check('Formspråk: a part\'s name and what it is for sit together in the top bar',
-    ['index.html', 'memory.html', 'svara.html', 'gissa.html', 'former.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
+    ['index.html', 'memory.html', 'svara.html', 'gissa.html', 'blissbitar.html', 'gravyr.html', 'installningar.html'].filter(f => !/<div class="wbTitle"><h1/.test(read(f))), []);
   check('Formspråk: the window buttons come after the name, Läs vid muspekare before ⚙ and Help',
     [/\(title\.closest\('\.wbTitle'\) \|\| title\)\.after\(bar\)/.test(read('js/shared/window.js')),
      /\/\^\(btnSettings\|btnHelp\|btnKeys\)\$\/\.test\(el\.id\)/.test(read('js/shared/hovertal.js'))], [true, true]);
@@ -312,16 +312,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   ], ['ville – vilja, dåtid', 'glass – ice cream, plural', 'Lisa – som text', 'vill – som text']);
   check('Skriv: focus is put back after a redraw', /const spot = wFocusSpot\(\);[\s\S]*?wFocusBack\(spot\);/.test(app), true);
   check('Skriv: preview lines are images with the sentence as text', /role="img" aria-label="\$\{said\(x\.l\)\}"/.test(app), true);
-
-  // Formfamiljer: a form is named by its key and count, and says whether it is chosen
-  const fm = read('former.html');
-  check('Formfamiljer: forms have a name and a pressed state',
-    [/chip\.setAttribute\('aria-label', key \+/.test(fm), /chip\.setAttribute\('aria-pressed', String\(on\)\)/.test(fm)], [true, true]);
 }
 
-/* ---------- 5b. The new design, step 2c: Hänga gubbe and Formfamiljer (2026-11-26) ---------- */
+/* ---------- 5b. The new design, step 2c: Hänga gubbe (2026-11-26) ---------- */
 {
-  const gi = read('gissa.html'), fm = read('former.html');
+  const gi = read('gissa.html');
   const markup = (h) => h.slice(h.indexOf('<body>'), h.indexOf('<script'));
   const ids = (h) => [...markup(h).matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   const order = (h, list) => { const m = ids(h); return list.map(id => m.indexOf(id)); };
@@ -330,11 +325,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const giKeep = ['nWon', 'nStreak', 'picker', 'pickSearch', 'pickRows', 'pickCount', 'left', 'word', 'btnHide', 'msg', 'wrongRow', 'wrongList',
     'mid', 'board', 'tray', 'palette', 'famRow', 'varRow', 'right', 'quip', 'gallows', 'controls', 'theme', 'diff', 'famModeRow', 'famMode',
     'btnHint', 'btnList', 'btnPick', 'btnSound', 'btnNext', 'btnReveal'];
-  const fmKeep = ['palTools', 'btnClear', 'palette', 'mid', 'statsRow', 'stats', 'speakAll', 'words', 'side', 'detail', 'dSym', 'dName', 'dSpeak',
-    'dEn', 'dForms', 'copyText', 'dCopy', 'dCopyTxt', 'dCopyMsg', 'dSkriv', 'dSkrivMsg', 'dGravyr', 'famMode', 'speakPickRow', 'speakPick',
-    'speakHoverRow', 'speakHover'];
-  check('Design 2c: every id is kept', [giKeep.filter(id => !ids(gi).includes(id)), fmKeep.filter(id => !ids(fm).includes(id))], [[], []]);
-  check('Design 2c: no id is used twice', [ids(gi).filter((x, i, a) => a.indexOf(x) !== i), ids(fm).filter((x, i, a) => a.indexOf(x) !== i)], [[], []]);
+  check('Design 2c: every id is kept', giKeep.filter(id => !ids(gi).includes(id)), []);
+  check('Design 2c: no id is used twice', ids(gi).filter((x, i, a) => a.indexOf(x) !== i), []);
   // Hänga gubbe: the game first (New word is the one main action), then Words and Settings that fold
   check('Hänga gubbe: the game first, then the Words and Settings tabs',
     rising(order(gi, ['gallows', 'btnNext', 'btnHint', 'btnSound', 'btnReveal', 'sideTabs', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
@@ -352,23 +344,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     /@media \(max-width:760px\)\{[\s\S]*?#picker,#left,#right\{grid-column:auto\}/.test(gi), true);
   check('Hänga gubbe: no empty "Wrong guesses" row', /#wrongRow\[hidden\]\{display:none\}/.test(gi), true);
   check('Hänga gubbe: the board lines have English names', /tr\('sky', 'himmel'\)/.test(gi) && /tr\('earth', 'jord'\)/.test(gi), true);
-  // Formfamiljer: on/off settings are switches, the match is one row of choices
   const sw = (h, id) => new RegExp(`<input type="checkbox" id="${id}"[^>]*role="switch"`).test(h);
-  check('Formfamiljer: the on/off settings are switches', ['famMode', 'speakPick', 'speakHover', 'copyText'].filter(id => !sw(fm, id)), []);
   check('Hänga gubbe: "Rätt familj räcker" is a switch', sw(gi, 'famMode'), true);
-  check('Formfamiljer: the match is three choices with a pressed state and its symbol',
-    [/<div id="matchBtns" class="choices" role="group" aria-labelledby="matchHead">/.test(fm),
-     ['only', 'all', 'any'].filter(v => !new RegExp(`class="choice" data-v="${v}" aria-pressed=`).test(fm)),
-     ['matchOnly', 'matchAll', 'matchAny'].filter(id => !new RegExp(`'#${id}': '\\d+'`).test(fm)),
-     /b\.setAttribute\('aria-pressed', String\(b\.dataset\.v === r\.value\)\)/.test(fm),
-     /<label><input type="radio" name="mode" value="all" checked>/.test(fm)],
-    [true, [], [], true, true]);
-  check('Formfamiljer: what the English translation changes is in the page',
-    ['#famModeRow .tt', '#speakPickRow .tt', '#speakHoverRow .tt', '#copyTextRow > span', "$('modeHead')", "$('matchHead')"].filter(sel => !fm.includes(sel)).concat(
-    ['id="famModeRow"', 'id="copyTextRow"', 'id="modeHead"', 'id="matchHead"', 'class="tt"'].filter(x => !fm.includes(x))), []);
-  check('Formfamiljer: a narrow window lets the page scroll (a valid rule)',
-    [/\};body\{/.test(fm), /@media \(max-width:900px\)\{\s*body\{height:auto;min-height:100vh\}/.test(fm)], [false, true]);
-  check('Formfamiljer: Send to Skriv is the one primary button', [(markup(fm).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="dSkriv" class="primary">/.test(fm)], [1, true]);
   // the switch steps over what a closed <details> hides (it has boxes, but cannot take focus)
   check('Brytare: nothing inside a closed folding part is a stop', /\(!el\.checkVisibility \|\| el\.checkVisibility\(\)\)/.test(read('js/shared/switch.js')), true);
 }
@@ -674,12 +651,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('switch: the parts are the top bar, the work area and the panel; the settings page can turn it off', (() => {
     const sw = read('js/shared/switch.js'), set = read('installningar.html');
     return [/const GROUP_SEL = 'body > header, main > \*, body > aside, \[data-wb-group\]'/.test(sw), /T\('⤴ Back out to the parts', '⤴ Tillbaka ut till delarna'\)/.test(sw),
-      /SW\.setGroups\(\$\('optGroups'\)\.checked\)/.test(set), /row\.setAttribute\('data-wb-group', ''\)/.test(read('former.html')),
+      /SW\.setGroups\(\$\('optGroups'\)\.checked\)/.test(set), !/<main id="words"/.test(read('blissbitar.html')),
       /<div id="palette" data-wb-group/.test(read('gissa.html')), /<div id="cards" aria-label="Verktygen">/.test(read('start.html'))];
   })(), [true, true, true, true, true, true]);
   check('switch: keys are heard before the page, keyups too', Object.keys(load().handlers).sort(), ['gamepadconnected', 'gamepaddisconnected', 'keydown', 'keyup', 'storage']);
   // in every part, and in the app offline
-  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html'];
+  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html', 'start.html'];
   check('switch: in every part, and kept offline', [parts.filter(p => !read(p).includes('<script src="js/shared/switch.js"></script>')), /'js\/shared\/switch\.js'/.test(read('sw.js'))], [[], true]);
 }
 
@@ -731,7 +708,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   handlers.storage.forEach(f => f({ key: 'wb-styrning' }));
   check('styrning: a change in another tab holds here at once', [S.settings.mode, heard, S.keyFor('bildspel', 'btnAdd')], ['oga', 1, 'Alt+N']);
   // the list itself: every button is on its page, no key twice in a part, none that must stay what it is
-  const pageOf = { skriv: 'index.html', bildspel: 'bildspel.html', memory: 'memory.html', svara: 'svara.html', gissa: 'gissa.html' };
+  const pageOf = { skriv: 'index.html', bildspel: 'bildspel.html', memory: 'memory.html', svara: 'svara.html', gissa: 'gissa.html', blissbitar: 'blissbitar.html' };
   const missing = [], twice = [], bad = [];
   const alla = MAP.find(g => g.tool === 'alla').keys.map(k => k.key);
   for (const g of MAP) {
@@ -742,7 +719,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   }
   check('styrning: the shortcut list matches the pages', [missing, twice, bad], [[], [], []]);
   // the pages: the module before the keys, the settings page offline, a way there from everywhere
-  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'start.html', 'installningar.html'];
+  const parts = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html', 'start.html', 'installningar.html'];
   const order = parts.filter(p => { const t = read(p), a = t.indexOf('js/shared/styrning.js'), b = t.indexOf('js/shared/switch.js'); return a < 0 || a > b; });
   check('styrning: in every part before the switches, the settings page offline and linked from the start page',
     [order, /'installningar\.html'/.test(read('sw.js')), /'js\/shared\/styrning\.js'/.test(read('sw.js')), /href="installningar\.html"/.test(read('start.html'))],
@@ -774,7 +751,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   vm.runInContext(read('js/data/bliss-data.js') + ';this.D = BLISS_DATA;', ctx);
   const known = new Set(ctx.D.map(s => String(s.id)));
   const bad = [], lost = [], none = [];
-  for (const page of ['bildspel.html', 'memory.html', 'svara.html', 'gissa.html', 'gravyr.html', 'almanacka.html', 'former.html', 'index.html']) {
+  for (const page of ['bildspel.html', 'memory.html', 'svara.html', 'gissa.html', 'gravyr.html', 'almanacka.html', 'blissbitar.html', 'index.html']) {
     // Editera and Skriv keep their list in js/editor/ikoner.js
     const html = read(page), t = page === 'index.html' ? html + read('js/editor/ikoner.js') : html, i = t.indexOf('wbIcons.put({');
     if (i < 0 || !html.includes('<script src="js/shared/ikoner.js"></script>')) { none.push(page); continue; }
@@ -1251,7 +1228,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const all = load('js/data/glosses.js'), sv = load('js/data/glosses-sv.js');
   check('glosses-sv.js is the Swedish of glosses.js (node tools/glosor-sv.js)',
     [JSON.stringify(sv.BLISS_GLOSSES.sv) === JSON.stringify(all.BLISS_GLOSSES.sv), Object.keys(sv.BLISS_GLOSSES), sv.GLOSS_LANGS], [true, ['sv'], [['sv', 'Svenska']]]);
-  const full = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html']
+  const full = ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html']
     .filter(f => read(f).includes('src="js/data/glosses.js"'));
   check('only Skriv/Editera loads every language\'s glosses; the other tools only Swedish', full, ['index.html']);
   check('the Swedish glosses are kept for offline use', /'js\/data\/glosses-sv\.js'/.test(read('sw.js')), true);
@@ -1297,7 +1274,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
 
 /* ---------- 10e. read aloud what the mouse points at, in every part (hovertal.js, 2026-11-26) ---------- */
 {
-  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
+  const pages = ['start.html', 'index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html', 'installningar.html'];
   check('Läs vid muspekare: every part loads hovertal.js right after speak.js',
     pages.filter(f => !/<script src="js\/shared\/speak\.js"><\/script>\n<script src="js\/shared\/hovertal\.js"><\/script>/.test(read(f))), []);
   check('Läs vid muspekare: kept for offline use', /'js\/shared\/hovertal\.js'/.test(read('sw.js')), true);
@@ -1331,7 +1308,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /id="btnDup" class="tb"><span class="bi" data-bliss="std:copy">/.test(bsp), /id="btnDel" class="tb"><span class="bi" data-bliss="std:delete">/.test(bsp),
      ['plus', 'copy', 'delete'].every(n => /<path/.test(ik.wbIcons.svg('std:' + n)))], [true, true, true, true]);
   check('Start: the house is a big icon in every part, and Skriv\'s translation keeps it',
-    ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'former.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
+    ['index.html', 'bildspel.html', 'gissa.html', 'memory.html', 'svara.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html', 'installningar.html']
       .filter(f => !/class="(bIcon )?homeIco" aria-hidden="true"><svg/.test(read(f))), []);
   check('Start: Skriv translates only the word', /\['#homeLink', 'Start'\]/.test(read('js/editor/i18n.js')), true);
   // the step-by-step key (2026-12-09): + by default, chosen on the Styrning page, $ still works
@@ -1367,10 +1344,26 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [true, true, true, true, true]);
   check('Läs vid muspekare: says the words, not the pictures', hv.H.clean('🔊 Läs  upp\n◀ Förra  ↓'), 'Läs upp Förra');
   // the parts' own switches from before are the shared one now
-  check('Läs vid muspekare: Almanacka and Formfamiljer use the shared switch',
-    [/id="hoverToggle"/.test(read('almanacka.html')), /wbHover\.say/.test(read('almanacka.html')), /wbHover\.set\(\$\('speakHover'\)\.checked\)/.test(read('former.html')),
+  check('Läs vid muspekare: Almanacka and Blissbitar use the shared switch',
+    [/id="hoverToggle"/.test(read('almanacka.html')), /wbHover\.say/.test(read('almanacka.html')), /wbHover\.set\(!wbHover\.on\(\)\)/.test(read('blissbitar.html')),
      /id="optHover"/.test(read('installningar.html'))],
     [false, true, true, true]);
+}
+
+/* ---------- 10e2. Blissbitar in place of Formfamiljer (2026-12-25) ---------- */
+{
+  const bb = read('blissbitar.html'), bs = read('bildspel.html');
+  const RULES = ['js/shared/sv-morph.js', 'js/shared/bliss-grammar.js', 'js/data/bliss-skriv-data.js', 'js/data/bliss-synonymer.js',
+    'js/data/bliss-harledda.js', 'js/shared/bliss-skriv.js', 'js/shared/skriv-glosor.js', 'js/shared/blisstext.js'];
+  check('Blissbitar: the same writing rules as Bildspel, the same files in the same order',
+    [bb, bs].map(t => RULES.map(f => t.indexOf('src="' + f + '"')).every((x, i, a) => x > 0 && (!i || x > a[i - 1]))), [true, true]);
+  check('Blissbitar: the shared voice, speed, mouse-over reading and language, no copies of its own',
+    [/wbSetVoice\(/.test(bb), /wbSetRate\(/.test(bb), /wbHover\.on\(\)/.test(bb), /wbLang\(\)/.test(bb), /new SpeechSynthesisUtterance/.test(bb)], [true, true, true, true, false]);
+  check('Blissbitar: its own settings are kept apart from the program Blissbitar', [/'wb-bitar-'/.test(bb), /'blissbitar-/.test(bb)], [true, false]);
+  const left = ['start.html', 'index.html', 'gravyr.html', 'manifest.webmanifest', 'sw.js', 'js/editor/app.js', 'js/shared/styrning.js', 'js/shared/window.js']
+    .filter(f => /former\.html/.test(read(f)));
+  check('Formfamiljer is gone, and nothing points to it', [fs.existsSync(path.join(WB, 'former.html')), left], [false, []]);
+  check('Blissverktyget2: a cache and an app id of its own', [/'blissverktyget2-' \+ VERSION/.test(read('sw.js')), JSON.parse(read('manifest.webmanifest')).id], [true, 'blissverktyget2']);
 }
 
 /* ---------- 10f. the window keeps the size Windows docked it to (2026-11-26) ---------- */
@@ -1411,7 +1404,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /\.wToggle:not\(\.on\)\{opacity/.test(html)],
     [true, ['wtList', 'wtChips', 'wtChooser'], false]);
   const cls = (id) => ((html.match(new RegExp(`<button id="${id}"[^>]*?class="([^"]*)"`)) || [])[1] || '');
-  check('design 2a: beside the text, Diktera and Läs upp stand out and Formfamiljer, Rensa and ⚙ are quiet',
+  check('design 2a: beside the text, Diktera and Läs upp stand out and Blissbitar, Rensa and ⚙ are quiet',
     [['wMic', 'wSpeak'].map(cls), ['wFam', 'wClear', 'wSettings', 'wHelp'].map(cls),
      /<div id="wInActs">/.test(html), /tr\('Dictate', 'Diktera'\)/.test(app)],
     [['wMain', 'wMain'], ['quiet', 'quiet', 'quiet', 'quiet'], true, true]);
@@ -1558,7 +1551,7 @@ const asyncChecks = (async () => {
   const end = st.slice(st.indexOf('<div id="startEnd">'), st.indexOf('</header>'));
   check('Start: the settings are one row at the top right — Läs vid muspekare joins them',
     [/<div data-wb-end>/.test(end), ['installApp', 'btnSwitch', 'langRow'].filter(id => !end.includes(`id="${id}"`)), /id="langRow" class="seg"/.test(end),
-     /<div class="wbTitle"><h1>WinBliss/.test(st), st.includes('<script src="js/shared/ikoner.js"></script>')],
+     /<div class="wbTitle"><h1>Blissverktyget2/.test(st), st.includes('<script src="js/shared/ikoner.js"></script>')],
     [true, [], true, true, true]);
   check('Start: a card shows when it is pointed at or reached with Tab',
     /\.card:hover,\.card:focus-visible\{/.test(st) && /\.card:focus-visible\{outline:3px solid var\(--accent\)/.test(st), true);

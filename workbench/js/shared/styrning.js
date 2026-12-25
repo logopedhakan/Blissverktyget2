@@ -33,7 +33,7 @@ const WB_KEYMAP = [
   ] },
   { tool: 'skriv', sv: 'Skriv', en: 'Write', keys: [
     { id: 'wMic', b: '23902', key: 'Alt+M', sv: 'diktera', en: 'dictate' },
-    { id: 'wFam', b: '16940,20572', key: 'Alt+O', sv: 'hämta ett ord ur Formfamiljer', en: 'fetch a word from Form families' },
+    { id: 'wFam', b: '16940,20572', key: 'Alt+O', sv: 'skriv med Blissbitar', en: 'write with Blissbitar' },
     { id: 'wOpenDoc', b: '15922,23479', key: 'Ctrl+O', sv: 'öppna ett dokument', en: 'open a document' },
     { id: 'wSaveDoc', b: '23648,23479', key: 'Ctrl+S', sv: 'spara dokumentet', en: 'save the document' },
     { id: 'wPrint', b: '23624', key: 'Ctrl+P', sv: 'skriv ut eller PDF', en: 'print or PDF' },
@@ -71,6 +71,15 @@ const WB_KEYMAP = [
   { tool: 'gissa', sv: 'Hänga gubbe', en: 'Hangman', keys: [
     { id: 'btnNext', b: '15710,18272', key: 'Alt+N', sv: 'nytt ord', en: 'new word' },
     { id: 'btnHint', b: '25278', key: 'Alt+L', sv: 'ledtråd', en: 'hint' },
+  ] },
+  { tool: 'blissbitar', sv: 'Blissbitar', en: 'Blissbitar', keys: [
+    { id: 'bSkriv', b: '16759,18285', key: 'Alt+S', sv: 'skicka texten till Skriv', en: 'send the text to Write' },
+    { id: 'bImg', b: '16487,16172', key: 'Alt+B', sv: 'kopiera texten som bild', en: 'copy the text as an image' },
+    { id: 'bTxt', b: '16487,29846', key: 'Alt+C', sv: 'kopiera texten', en: 'copy the text' },
+    { id: 'bClear', b: '23864', key: 'Alt+R', sv: 'rensa valda delar', en: 'clear the chosen parts' },
+    { id: 'bNew', b: '17498', key: 'Alt+N', sv: 'töm skrivytan', en: 'empty the writing area' },
+    { id: 'bUp', b: '17983', key: 'Alt+ArrowUp', sv: 'rulla orden uppåt', en: 'roll the words up' },
+    { id: 'bDown', b: '13869', key: 'Alt+ArrowDown', sv: 'rulla orden nedåt', en: 'roll the words down' },
   ] },
 ];
 

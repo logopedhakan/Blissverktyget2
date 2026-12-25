@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#28558C">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>WinBliss² — start</title>
+<title>Blissverktyget2 — start</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
@@ -21,7 +21,7 @@
     sessionStorage.setItem('wb-igang', '1');
     if (/[?&]start\b/.test(location.search)) return;
     const last = localStorage.getItem('wb-senast') || '';
-    if (/^(index|bildspel|bildspel-ny|almanacka|gissa|memory|svara|former|gravyr)\.html(\?[\w=&%-]*)?$/.test(last)) {
+    if (/^(index|bildspel|bildspel-ny|almanacka|gissa|memory|svara|blissbitar|gravyr)\.html(\?[\w=&%-]*)?$/.test(last)) {
       window.wbGoingBack = true;
       location.replace(last);
     }
@@ -85,7 +85,7 @@ footer a:hover{color:var(--accent)}
 </head>
 <body>
 <header>
-  <div class="wbTitle"><h1>WinBliss<sup>2</sup></h1>
+  <div class="wbTitle"><h1>Blissverktyget2</h1>
     <span class="sub" data-sv="välj ett verktyg"
           data-en="pick a tool">välj ett verktyg</span></div>
   <!-- 2026-11-26: every setting in one row at the top right; js/shared/hovertal.js puts
@@ -145,11 +145,11 @@ footer a:hover{color:var(--accent)}
       <p data-sv="quiz, enkäter, utvärderingar"
          data-en="quizzes, surveys, evaluations">quiz, enkäter, utvärderingar</p>
     </a>
-    <a class="card" href="former.html">
+    <a class="card" href="blissbitar.html">
       <span class="icon" aria-hidden="true" data-elements="1"></span>
-      <h2 data-sv="Formfamiljer" data-en="Form families">Formfamiljer</h2>
-      <p data-sv="välj former, se orden"
-         data-en="pick shapes, see the words">välj former, se orden</p>
+      <h2 data-sv="Blissbitar" data-en="Blissbitar">Blissbitar</h2>
+      <p data-sv="skriv med symboldelar"
+         data-en="write with symbol parts">skriv med symboldelar</p>
     </a>
     <a class="card" href="gravyr.html">
       <span class="icon" aria-hidden="true" data-gloss="gift,jewellery,name"></span>
@@ -168,8 +168,8 @@ footer a:hover{color:var(--accent)}
   <!-- 2026-12-10: Furuboda's Bliss site, for more about Bliss -->
   <span class="more"><span data-sv="Mer om Bliss:" data-en="More about Bliss:">Mer om Bliss:</span>
   <a href="https://bliss.furuboda.se">bliss.furuboda.se</a></span>
-  <span data-sv="WinBliss² · Blissverktyget 1997–2026 · © 2026 AnyCom AB · CC BY 4.0"
-        data-en="WinBliss² · THE Bliss tool 1997–2026 · © 2026 AnyCom AB · CC BY 4.0">WinBliss² · Blissverktyget 1997–2026 · © 2026 AnyCom AB · CC BY 4.0</span>
+  <span data-sv="WinBliss² · Blissverktyget2 · 1997–2026 · © 2026 AnyCom AB · CC BY 4.0"
+        data-en="WinBliss² · THE Bliss tool 1997–2026 · © 2026 AnyCom AB · CC BY 4.0">WinBliss² · Blissverktyget2 · 1997–2026 · © 2026 AnyCom AB · CC BY 4.0</span>
   <span><span data-sv="Blissymbolics © C.K. Bliss 1949, 1965 · symbolerna © Blissymbolics Communication International (BCI),
   distribuerade under CC BY-SA 4.0 — följer BCI:s auktoriserade ordförråd (BCI Authorized Vocabulary),"
         data-en="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI),
@@ -194,7 +194,7 @@ footer a:hover{color:var(--accent)}
 'use strict';
 // Language (PeO, 2026-09-25): the switch translates this page AND sets the same
 // wb-lang that WinBliss itself reads, so Editera/Skriv open in the chosen language.
-// The Swedish-only parts (Gissa, Formfamiljer, Gravyrkort) are unaffected.
+// The Swedish-only parts (Gissa, Gravyrkort) are unaffected.
 let lang = wbLang();
 function applyStartLang() {
   document.documentElement.lang = lang;
@@ -224,7 +224,7 @@ for (const b of document.querySelectorAll('#langRow button'))
   }
 }
 applyStartLang();
-// Card icons drawn by the real engine: a Bliss symbol per part, forms for former.html.
+// Card icons drawn by the real engine: a Bliss symbol per part, forms for blissbitar.html.
 for (const el of document.querySelectorAll('.icon[data-gloss]')) {
   const names = el.dataset.gloss.split(',');
   let sym = null;

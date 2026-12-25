@@ -1,5 +1,5 @@
 /* WinBliss² — reading aloud with the browser's own speech synthesis
-   (Håkan, 2026-11-04). Shared by Skriv, Bildspel and Formfamiljer. It uses
+   (Håkan, 2026-11-04). Shared by Skriv, Bildspel and Blissbitar. It uses
    the voices installed on the device (on Windows e.g. "Microsoft Bengt",
    in Edge also the natural online voices), so it works offline wherever
    such a voice exists. A Swedish voice is chosen for Swedish, an English one

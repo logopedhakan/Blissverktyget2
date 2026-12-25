@@ -7,7 +7,7 @@
    What is read, after a short pause (passing over things stays quiet): a button's,
    link's or setting's words (its aria-label first), a picture's text, a heading.
    A part that has something better to say marks the element data-hover-own and
-   calls wbHover.say(text) itself (Formfamiljer, Almanacka).
+   calls wbHover.say(text) itself (Blissbitar, Almanacka).
    Needs speak.js and styrning.js. */
 'use strict';
 const wbHover = (() => {

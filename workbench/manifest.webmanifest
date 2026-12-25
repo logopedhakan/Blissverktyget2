@@ -1,8 +1,8 @@
 {
-  "id": "start.html",
-  "name": "Blissverktyget",
-  "short_name": "Blissverktyget",
-  "description": "WinBliss² — skriv, skapa och visa Blissymboler: editor, Skriv, Bildspel, Hänga gubbe, Formfamiljer och Gravyrkort.",
+  "id": "blissverktyget2",
+  "name": "Blissverktyget2",
+  "short_name": "Blissverktyget2",
+  "description": "WinBliss² — skriv, skapa och visa Blissymboler: editor, Skriv, Bildspel, Hänga gubbe, Blissbitar och Gravyrkort.",
   "lang": "sv",
   "start_url": "start.html",
   "scope": "./",

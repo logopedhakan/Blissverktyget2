@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>WinBliss² — Blissbitar</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// light or dark as chosen in Skriv/Editera's settings ('wb-theme'); auto follows the system
+try { const t = localStorage.getItem('wb-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (_) {}
+</script>
+<link rel="stylesheet" href="css/wb-base.css">
+<link rel="stylesheet" href="css/wb-fonts.css">
+<style>
+/* Blissbitar (Håkan, 2026-12-25; first a program of its own, 2026-12-22): a keyboard of
+   symbol parts at the bottom of the screen, 12 × 2 keys of 2 × 2 cm. A key stands for a
+   whole form family. Over it the word suggestions, and at the top the writing area. */
+:root{--cm:1cm;      /* corrected under ⚙ when the screen does not show true centimetres */
+  --head:64px;       /* the top bar's height, measured by the script */
+  --cols:12;--rows:2;--sidegap:4px;--write:max(33.333dvh,210px);
+  /* a narrow or low window: the keys shrink so that all of them show and at least
+     one row of words fits (118 px = one row and some air) */
+  --key:max(28px,min(calc(var(--cm)*2),calc((100vw - 12px - 2*var(--sidegap))/(var(--cols) + 2)),calc((100dvh - var(--head) - var(--write) - 118px)/var(--rows))))}
+html,body{height:100%}
+body{line-height:1.35;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+[hidden]{display:none !important}
+body > header{flex:none}
+body > header #btnSettings{font-size:27px;line-height:1;padding:0 8px}
+#btnKeys{min-width:var(--target);font-weight:700}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+
+/* the writing area, as in Bildspel */
+#write{position:relative;flex:none;height:var(--write);display:grid;grid-template-columns:minmax(180px,28%) minmax(0,1fr) auto;gap:10px;padding:4px 14px 10px}
+#txt{font-size:18px;resize:none;min-height:0;padding:9px 11px;border-radius:10px}
+#sheet{min-height:0;overflow-y:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;
+  display:flex;flex-wrap:wrap;align-items:flex-end;align-content:center;justify-content:center;gap:4px var(--gap,20px)}
+#sheet .br{flex-basis:100%;height:0}
+#sheet .hint{color:var(--dim)}
+.w{border-color:transparent;background:transparent;padding:3px var(--padx,6px);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
+.w svg{display:block;overflow:visible}
+.w .cap{font-size:15px;line-height:1.2;min-height:1.2em}
+.w.guess{border:1px dashed var(--line)}
+.w.skip{opacity:.6}
+.w.punct{margin-left:calc(var(--gap,20px)*-.7)}
+.w[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+#tools{display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+#tools button{flex:1 1 0;min-height:33px;padding-block:3px;max-height:56px;font-size:14px;white-space:nowrap}
+#msg{flex:none;font-size:13.5px;color:var(--dim);padding:0 14px 6px}
+#msg:empty{display:none}
+
+/* the words, rolled two rows at a time with two keys */
+#mid{flex:1;min-height:0;display:flex}
+#roll{flex:none;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px 8px 0}
+#roll .key{flex:0 1 var(--key);min-height:0}
+#roll svg{width:60%;height:60%}
+#stats{color:var(--dim);font-size:13.5px;line-height:1.2;text-align:center;max-width:var(--key)}
+#stats b{color:var(--ink)}
+#words{flex:1;min-width:0;min-height:0;position:relative;scrollbar-width:none;overflow-y:auto;padding:2px 14px 12px;display:grid;gap:8px;
+  grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-content:start}
+#words::-webkit-scrollbar{display:none}
+#words .word{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0;min-height:88px;padding:10px 6px 7px;
+  border-color:var(--rule);border-width:2px}
+#words .word svg{max-width:100%}
+#words .nm{font-size:14.5px;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+.empty{grid-column:1/-1;color:var(--dim);padding:10px 2px}
+
+/* choosing the symbol or the form for a word in the writing area */
+#pick{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 12px}
+#pickHead{display:flex;justify-content:flex-end;margin-bottom:6px}
+#pickHead button{min-height:40px}
+#chooser{display:flex;flex-direction:column;gap:8px}
+#chooser .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#chooser .top .word{font-size:18px;font-weight:700}
+#chooser .top .rm{display:inline-flex;align-items:center;gap:6px}
+#chooser .top .rm svg{width:18px;height:18px}
+#chooser .lbl{font-size:13.5px;color:var(--dim)}
+#chooser .row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#chooser .row button{min-width:44px;min-height:40px}
+#chooser .row .sel{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#chooser .cand{display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:64px !important}
+#chooser .cap{font-size:12.5px}
+#chooser input{padding:7px 10px;max-width:340px}
+
+/* the keyboard. Beside it: Point over Read aloud on the left, Clear over Empty on the right */
+#kbWrap{flex:none;display:flex;justify-content:center;align-items:center;gap:var(--sidegap);padding:8px 0 0;background:var(--panel-2);border-top:1px solid var(--rule)}
+#kb{display:grid;grid-template-columns:repeat(var(--cols),var(--key));grid-auto-rows:var(--key)}
+.key{position:relative;width:var(--key);height:var(--key);padding:0;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.key svg{display:block;max-width:82%;max-height:82%}
+.key .t{font-size:calc(var(--key)*.36);font-weight:600;letter-spacing:.02em}
+.key[aria-pressed=true],.key.speaking{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#kbLeft,#kbRight{flex:none;display:flex;flex-direction:column}
+.key.side{flex:none;flex-direction:column;gap:2%}
+.key.side svg{width:54%;height:54%}
+.key.side span{font-size:calc(var(--key)*.19);line-height:1.1;white-space:nowrap}
+.key.fn{background:var(--panel-2)}
+.key.fn .t{font-size:calc(var(--key)*.45)}
+.key.side:disabled,.key.fn:disabled{color:var(--dim);cursor:default;opacity:.55}
+.key .n{position:absolute;top:4%;right:6%;min-width:1.5em;padding:0 .3em;border-radius:1em;font-size:calc(var(--key)*.2);font-weight:700;line-height:1.5;background:var(--on-accent);color:var(--accent)}
+.key:focus-visible{z-index:1;outline-offset:-1px}
+/* eye control: the pause button beside the words, not over the keyboard */
+html.wb-oga #wbDwellPause{bottom:auto;top:calc(var(--head) + var(--write) + 6px)}
+html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
+
+/* the settings */
+#dlg{margin:auto;max-width:min(92vw,450px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel);color:var(--ink)}
+#dlg::backdrop{background:rgba(0,0,0,.35)}
+#dlg h2{font-size:18px;margin-bottom:4px}
+#dlg h3{font-size:15px;margin:16px 0 4px}
+#dlg h2 + h3{margin-top:8px}
+#dlg h2.all{margin-top:20px;padding-top:14px;border-top:1px solid var(--rule)}
+#dlg p{font-size:14px;color:var(--dim)}
+#dlg .row{display:flex;align-items:center;gap:10px;margin-top:10px}
+#dlg .row button{min-width:44px;min-height:40px}
+#dlg label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+#dlg .sl > span{flex:0 0 165px}
+#dlg .sl input{flex:1;min-width:0}
+#match{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#match button{font-size:14px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#match .wbi{margin:0}
+#matchHelp{margin-top:6px}
+#sample{height:92px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--rule);border-radius:10px;margin:6px 0}
+#sample svg{max-width:96%;max-height:84px}
+#ruler{height:14px;width:calc(var(--cm)*5);border:solid var(--ink);border-width:0 2px 2px;margin-top:12px}
+#voice{flex:1;min-width:0;min-height:40px}
+#voiceMsg:empty{display:none}
+#dlg footer{font-size:11.5px;color:var(--dim);margin-top:16px}
+
+@media (max-width:640px){
+  :root{--cols:6;--rows:4;--write:max(30dvh,215px)}
+  body > header{padding:6px 10px;gap:6px}
+  #write{grid-template-columns:1fr;grid-template-rows:52px minmax(0,1fr) auto;gap:6px;padding:4px 10px 8px}
+  #tools{flex-direction:row}
+  #tools button{padding:4px;font-size:13px}
+  #tools .wbi,body > header .sub{display:none}
+}
+/* a touch screen without a mouse: there is no pointing without pressing */
+@media (any-hover:none){#bHover{display:none}}
+/* low windows */
+@media (max-height:640px){body > header{min-height:52px;padding-block:4px}body > header .sub{display:none}}
+@media (max-width:640px) and (max-height:640px){
+  :root{--cols:8;--rows:3;--write:max(33.333dvh,170px)}
+  #write{grid-template-rows:42px minmax(0,1fr) auto;gap:5px;padding:2px 10px 6px}
+}
+@media (min-width:641px) and (max-height:520px){
+  :root{--write:max(33.333dvh,118px)}
+  #write{padding:2px 14px 5px}
+  #tools{gap:4px}
+  #tools button{min-height:32px;padding:2px 8px;font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
+  <div class="wbTitle"><h1>Blissbitar</h1>
+    <span class="sub" data-en="write with symbol parts">skriv med symboldelar</span></div>
+  <span class="grow"></span>
+  <button id="btnKeys" title="Kortkommandon" aria-label="Kortkommandon" data-en-title="Keyboard shortcuts" data-en-aria="Keyboard shortcuts">?</button>
+  <button id="btnSettings" title="Inställningar" aria-label="Inställningar" data-en-title="Settings" data-en-aria="Settings">⚙</button>
+</header>
+<main>
+  <section id="write" aria-label="Skrivyta" data-en-aria="Writing area">
+    <textarea id="txt" aria-label="Text" placeholder="Skriv texten här…" data-en-ph="Write the text here…" spellcheck="false"></textarea>
+    <div id="sheet" aria-label="Blisstext" data-en-aria="Bliss text"></div>
+    <div id="tools">
+      <button id="bSkriv" class="primary" data-en="To Write →">Till Skriv →</button>
+      <button id="bImg" data-en="Copy image">Kopiera bild</button>
+      <button id="bTxt" data-en="Copy text">Kopiera text</button>
+    </div>
+  </section>
+  <div id="msg" role="status"></div>
+  <section id="mid" aria-label="Ordförslag" data-en-aria="Word suggestions">
+    <div id="words"></div>
+    <div id="roll" hidden>
+      <div id="stats" role="status"></div>
+      <button id="bUp" class="key fn" title="Rulla uppåt två rader" aria-label="Rulla uppåt två rader" data-en-title="Two rows up" data-en-aria="Two rows up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15.5 12 8.5l7 7"/></svg></button>
+      <button id="bDown" class="key fn" title="Rulla nedåt två rader" aria-label="Rulla nedåt två rader" data-en-title="Two rows down" data-en-aria="Two rows down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.5l7 7 7-7"/></svg></button>
+    </div>
+  </section>
+  <section id="pick" aria-label="Välj symbol och böjning" data-en-aria="Choose symbol and form" hidden>
+    <div id="pickHead"><button id="bDone" data-en="Done">Klar</button></div>
+    <div id="chooser"></div>
+  </section>
+  <section id="kbWrap" aria-label="Tangentbordet" data-en-aria="The keyboard">
+    <div id="kbLeft">
+      <!-- the same switch as "Läs vid muspekare" in the top bar: it holds in every part -->
+      <button id="bHover" class="key side" aria-pressed="false" title="Läs vid muspekare, i alla delar" aria-label="Läs vid muspekare" data-en-title="Read on mouse-over, in every part" data-en-aria="Read on mouse-over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="10.5" height="15.5" rx="5.25"/><path d="M7.75 8.5v3M16 9.7a4.2 4.2 0 0 1 0 6M18.7 7.2a7.8 7.8 0 0 1 0 11"/></svg><span data-en="Point">Peka</span></button>
+      <button id="bSpeak" class="key side" title="Läs upp texten" data-en-title="Read the text aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span class="lbl" data-en="Read">Läs upp</span></button>
+    </div>
+    <div id="kb" role="group" aria-label="Tangentbord med symboldelar" data-en-aria="Keyboard with symbol parts"></div>
+    <div id="kbRight">
+      <button id="bClear" class="key side" title="Rensa valda delar" data-en-title="Clear the chosen parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-en="Clear">Rensa val</span></button>
+      <button id="bNew" class="key side" title="Töm skrivytan" data-en-title="Empty the writing area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5 7.5 20h9l1-13.5M10.2 10.2l.3 6.3M13.8 10.2l-.3 6.3"/></svg><span data-en="Empty">Töm</span></button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgH">
+  <h2 id="dlgH" data-en="Only in Blissbitar">Bara i Blissbitar</h2>
+  <h3 data-en="Which words show">Vilka ord visas</h3>
+  <div id="match" role="group" aria-label="Vilka ord visas" data-en-aria="Which words show">
+    <button id="matchAll" data-v="all" data-en="All chosen">Alla valda</button>
+    <button id="matchOnly" data-v="only" data-en="Only chosen">Bara valda</button>
+    <button id="matchAny" data-v="any" data-en="Any chosen">Någon vald</button>
+  </div>
+  <p id="matchHelp"></p>
+  <h3 data-en="The symbols">Symbolerna</h3>
+  <div id="sample" aria-hidden="true"></div>
+  <label class="sl"><span data-en="Symbol spacing">Symbolavstånd</span><input id="optGap" type="range" min="1" max="24" step="1"></label>
+  <label class="sl"><span data-en="Line thickness">Linjetjocklek</span><input id="optPen" type="range" min="15" max="100" step="1"></label>
+  <div class="row"><button id="symReset" data-en="Reset">Återställ</button></div>
+  <h3 data-en="Choices">Val</h3>
+  <label id="speakPickRow"><input type="checkbox" id="speakPick"><span data-en="Read the word aloud when I click it">Läs upp ordet när jag klickar på det</span></label>
+  <label><input type="checkbox" id="imgWord"><span data-en="Words under the symbols in the copied image">Orden under symbolerna i den kopierade bilden</span></label>
+  <h3 data-en="The size of the keys">Rutornas storlek</h3>
+  <p data-en="Measure the line with a ruler. Change it until it is 5 cm. Then every key is 2 × 2 cm on this screen, when the window is big enough.">Mät linjen med en linjal. Ändra tills den är 5 cm. Då är varje ruta 2 × 2 cm på just den här skärmen, om fönstret är tillräckligt stort.</p>
+  <div id="ruler"></div>
+  <div class="row"><button id="cmLess" aria-label="Kortare linje" data-en-aria="Shorter line">−</button><button id="cmMore" aria-label="Längre linje" data-en-aria="Longer line">+</button><button id="cmReset" data-en="Reset">Återställ</button></div>
+  <h2 class="all" data-en="In every part">I alla delar</h2>
+  <div id="voiceSet">
+    <h3 data-en="Voice">Talsyntes</h3>
+    <div class="row"><select id="voice" aria-label="Röst" data-en-aria="Voice"></select><button id="voiceTry" data-en="🔊 Try">🔊 Prova</button></div>
+    <label class="sl"><span data-en="Speed">Hastighet</span><input id="rate" type="range" min="0.5" max="1.6" step="0.05"></label>
+    <p id="voiceMsg"></p>
+  </div>
+  <div class="row"><button id="bStyr" data-en="Steering, switches and shortcuts…">Styrning, brytare och kortkommandon…</button></div>
+  <form method="dialog" class="row" style="justify-content:flex-end"><button data-en="Close">Stäng</button></form>
+  <footer>WinBliss² · 2026 AnyCom AB · CC BY 4.0 · Blissymbolics © C.K. Bliss 1949, 1965 · © Blissymbolics Communication International (BCI), CC BY-SA 4.0</footer>
+</dialog>
+
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/shortcuts.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<script src="js/data/glosses-sv.js"></script>
+<!-- the writing rules: the very files Skriv, Bildspel, Gravyrkort and Almanacka use -->
+<script src="js/shared/sv-morph.js"></script>
+<script src="js/shared/bliss-grammar.js"></script>
+<script src="js/data/bliss-skriv-data.js"></script>
+<script src="js/data/bliss-synonymer.js"></script>
+<script src="js/data/bliss-harledda.js"></script>
+<script src="js/shared/bliss-skriv.js"></script>
+<script src="js/shared/skriv-glosor.js"></script>
+<script src="js/shared/blisstext.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const LNG = wbLang();
+const tr = (en, sv) => (LNG === 'sv' ? sv : en);
+document.documentElement.lang = LNG;
+if (LNG !== 'sv') {
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  for (const el of document.querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
+  for (const el of document.querySelectorAll('[data-en-aria]')) el.setAttribute('aria-label', el.dataset.enAria);
+  for (const el of document.querySelectorAll('[data-en-ph]')) el.placeholder = el.dataset.enPh;
+}
+// what only Blissbitar remembers; language, voice, steering and picks are the shared ones
+const store = {
+  get: (k, d) => { try { return localStorage.getItem('wb-bitar-' + k) ?? d; } catch (_) { return d; } },
+  set: (k, v) => { try { localStorage.setItem('wb-bitar-' + k, v); } catch (_) {} },
+};
+/* inside Skriv's overlay (blissbitar.html?iskriv=1): the text goes straight to the Skriv
+   page around us. It starts empty there and leaves Blissbitar's own saved text alone. */
+const IN_SKRIV = new URLSearchParams(location.search).get('iskriv') === '1' && window.parent !== window;
+const say = (m) => { $('msg').textContent = m; };
+
+/* the symbols: line thickness in hundredths of a unit, spacing in units, as in Bildspel */
+const PEN = 42, GAP = 6;
+const numOf = (k, d, lo, hi) => { const v = parseFloat(store.get(k, '')); return v >= lo && v <= hi ? v : d; };
+let pen = numOf('linje', PEN, 15, 100), symGap = numOf('avstand', GAP, 1, 24);
+
+/* ---- the keys (Håkan's list, 2026-12-22) ----
+   show = the form drawn, fams = the families the key stands for. Family Y is split:
+   Y1–Y20 are digits, Y21–Y25 punctuation. */
+const KEYS = [
+  { show: 'A1', fams: 'A' }, { show: 'B1', fams: 'B' }, { show: 'C1', fams: 'C' }, { show: 'D1', fams: 'D' },
+  { show: 'E1', fams: 'E' }, { show: 'F1', fams: 'F' }, { show: 'G2', fams: 'G' }, { show: 'H3', fams: 'HI' },
+  { show: 'J1', fams: 'JK' }, { show: 'L1', fams: 'LM' }, { show: 'N1', fams: 'NO' }, { show: 'P1', fams: 'P' },
+  { show: 'Q1', fams: 'Q' }, { show: 'R1', fams: 'R' }, { show: 'S1', fams: 'S' }, { show: 'T1', fams: 'T' },
+  { show: 'U1', fams: 'U' }, { show: 'V1', fams: 'V' }, { show: 'W4', fams: 'W' },
+  { text: '123', fams: '1', name: tr('Digits', 'Siffror') }, { text: ',!?', fams: '!', name: tr('Punctuation', 'Skiljetecken') },
+  { text: 'ABC', fams: 'Z', name: tr('Letters', 'Bokstäver') },
+];
+const keyOfFam = new Map();
+KEYS.forEach((k, i) => { for (const f of k.fams) keyOfFam.set(f, i); });
+const keyOfElement = (e) => keyOfFam.get(e[0] === 'Y' ? (e[1] >= 21 ? '!' : '1') : e[0]);
+const keyName = (k) => k.name || tr('Family ', 'Familj ') + [...k.fams].join(tr(' and ', ' och '));
+
+/* ---- the words: every symbol with the keys it is built from ---- */
+const SV = BLISS_GLOSSES.sv;
+// the first name; a comma inside a parenthesis belongs to it
+const nameOf = (s) => (LNG === 'sv' ? SV[s.id] || s.n || '' : s.n || SV[s.id] || '').split(/,(?![^(]*\))/)[0]
+  .replace(/_/g, ' ').replace(/-\(to\)$/, '').trim();
+const WORDS = BLISS_DATA.filter(s => s.e && s.e.length)
+  .map(s => {
+    const keys = new Map();                      // key -> how many of the symbol's forms come from it
+    for (const i of s.e.map(keyOfElement)) if (i !== undefined) keys.set(i, (keys.get(i) || 0) + 1);
+    return { s, name: nameOf(s), keys };
+  })
+  // simplest first: fewest parts, then by name
+  .sort((a, b) => a.s.e.length - b.s.e.length || a.name.localeCompare(b.name, LNG));
+
+/* ---- the keyboard ---- */
+// indexes in KEYS, in the order chosen. The same key twice = two forms from the family
+const chosenKeys = [];
+const keyBtns = [];
+function toggleKey(i) {
+  if (!chosenKeys.includes(i)) chosenKeys.push(i);
+  else for (let k = chosenKeys.length - 1; k >= 0; k--) if (chosenKeys[k] === i) chosenKeys.splice(k, 1);
+  update();
+}
+// ⌫ takes away the last part; with no parts chosen, the word before the caret
+const undo = () => { if (chosenKeys.length) { chosenKeys.pop(); update(); } else removeLastWord(); };
+const onceMore = () => { if (chosenKeys.length) { chosenKeys.push(chosenKeys[chosenKeys.length - 1]); update(); } };
+const clearAll = () => { if (chosenKeys.length) { chosenKeys.length = 0; update(); } };
+
+function drawKey(k) {
+  if (k.text) return '<span class="t">' + k.text + '</span>';
+  return blissSVG({ e: [[k.show[0], +k.show.slice(1), 1, 0, 0, 0, 0, 0, '', 0, 4]] },
+    // the dot (Q) is drawn bigger than it is, else it hardly shows on a key
+    { unit: keyBtns[0].offsetWidth * (k.show === 'Q1' ? 0.25 : 0.09), strokeUnits: 0.55 * pen / PEN, color: 'currentColor' });
+}
+function drawKeys() { KEYS.forEach((k, i) => { keyBtns[i].innerHTML = drawKey(k); }); paintCounts(); }
+function paintCounts() {
+  KEYS.forEach((k, i) => {
+    const n = chosenKeys.filter(x => x === i).length, b = keyBtns[i], old = b.querySelector('.n');
+    if (old) old.remove();
+    b.setAttribute('aria-pressed', String(n > 0));
+    b.setAttribute('aria-label', keyName(k) + (n > 1 ? ', ' + n + tr(' times', ' stycken') : ''));
+    if (n > 1) b.insertAdjacentHTML('beforeend', '<span class="n">' + n + '</span>');
+  });
+}
+KEYS.forEach((k, i) => {
+  const b = document.createElement('button');
+  b.className = 'key'; b.title = keyName(k); b.onclick = () => toggleKey(i);
+  keyBtns.push(b); $('kb').appendChild(b);
+});
+function fnKey(text, name, run) {
+  const b = document.createElement('button');
+  b.className = 'key fn'; b.title = name; b.setAttribute('aria-label', name);
+  b.innerHTML = '<span class="t">' + text + '</span>'; b.onclick = run;
+  $('kb').appendChild(b); return b;
+}
+const bMore = fnKey('+1', tr('Choose the last part once more', 'Välj den senaste delen en gång till'), onceMore);
+const bUndo = fnKey('⌫', tr('Remove the last part, or the last word', 'Ta bort den senaste delen, eller det senaste ordet'), undo);
+$('bClear').onclick = clearAll;
+
+/* ---- which words show ---- */
+const MATCH = {
+  all: tr('Words that have all the chosen parts.', 'Ord där alla valda delar finns med.'),
+  only: tr('Words built only from the chosen parts.', 'Ord som är byggda bara av de valda delarna.'),
+  any: tr('Words that have at least one chosen part.', 'Ord där minst en vald del finns med.'),
+};
+let mode = store.get('urval', 'all');
+if (!MATCH[mode]) mode = 'all';
+for (const b of $('match').children) b.onclick = () => { mode = b.dataset.v; store.set('urval', mode); update(); };
+function matches() {
+  const sel = new Map();                         // key -> at least this many forms
+  for (const k of chosenKeys) sel.set(k, (sel.get(k) || 0) + 1);
+  const need = [...sel], has = (w, [k, n]) => (w.keys.get(k) || 0) >= n;
+  const test = {
+    all: (w) => need.every(x => has(w, x)),
+    only: (w) => [...w.keys.keys()].every(k => sel.has(k)) && need.every(x => x[1] < 2 || has(w, x)),
+    any: (w) => need.some(x => has(w, x)),
+  }[mode];
+  return WORDS.filter(test);
+}
+
+const BATCH = 60;
+let hits = [], shown = 0;
+function update() { fillWords(); paintRoll(); }
+function fillWords() {
+  paintCounts();
+  for (const b of $('match').children) b.setAttribute('aria-pressed', String(b.dataset.v === mode));
+  $('matchHelp').textContent = MATCH[mode];
+  $('bClear').disabled = bMore.disabled = !chosenKeys.length; bUndo.disabled = !chosenKeys.length && !state.text.trim();
+  const box = $('words'); box.innerHTML = ''; box.scrollTop = 0; shown = 0; goal = null;
+  if (openAt >= 0) openWord(-1);
+  if (!chosenKeys.length) {
+    hits = []; $('stats').textContent = '';
+    box.innerHTML = '<p class="empty">' + tr('Choose symbol parts on the keyboard. The words show here. Click a word and it goes into the text.',
+      'Välj symboldelar på tangentbordet. Orden visas här. Klicka på ett ord så hamnar det i texten.') + '</p>';
+    return;
+  }
+  hits = matches();
+  $('stats').innerHTML = '<b>' + hits.length + '</b> ' + tr('words', 'ord') + (mode === 'all' ? '' : ' · ' + $('match').querySelector('[data-v=' + mode + ']').textContent.trim());
+  if (!hits.length) { box.innerHTML = '<p class="empty">' + tr('No word fits. Take away a part with ⌫.', 'Inget ord passar. Ta bort en del med ⌫.') + '</p>'; return; }
+  showMore();
+}
+function showMore() {
+  const box = $('words');
+  for (const end = Math.min(hits.length, shown + BATCH); shown < end; shown++) {
+    const w = hits[shown], b = document.createElement('button');
+    b.className = 'word'; b.dataset.hoverOwn = '';
+    b.innerHTML = blissSVG(w.s, { unit: 4, strokeUnits: pen / 100, color: 'currentColor' });
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = w.name;
+    b.appendChild(nm);
+    b.onclick = () => { wbHover.stop(); insertWord(w); if ($('speakPick').checked) speak(w.name); };
+    box.appendChild(b);
+  }
+}
+
+/* ---- roll the words two rows at a time ----
+   The top row always ends up fully in view. More words are drawn as they are needed. */
+let goal = null;                                 // where a roll under way is going
+const topNow = () => goal ?? $('words').scrollTop;
+function rowTops() {
+  const pad = parseFloat(getComputedStyle($('words')).paddingTop);
+  return [...new Set([...$('words').querySelectorAll('.word')].map(b => b.offsetTop - pad))];
+}
+function roll(step) {
+  const box = $('words');
+  while (shown < hits.length && box.scrollHeight < topNow() + 3 * box.clientHeight) showMore();
+  const rows = rowTops(), max = box.scrollHeight - box.clientHeight;
+  let at = rows.findLastIndex(y => y <= topNow() + 2);
+  // at the very end, in the middle of a row: it counts as begun when rolling up
+  if (step < 0 && rows[at] < topNow() - 2) at++;
+  goal = Math.min(max, rows[Math.max(0, Math.min(rows.length - 1, at + step))]);
+  box.scrollTo({ top: goal, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  paintRoll();
+}
+function paintRoll() {
+  const box = $('words'), y = topNow();
+  $('roll').hidden = !box.querySelector('.word');
+  $('bUp').disabled = y <= 1;
+  $('bDown').disabled = shown >= hits.length && y >= box.scrollHeight - box.clientHeight - 1;
+}
+$('bUp').onclick = () => roll(-2);
+$('bDown').onclick = () => roll(2);
+$('words').addEventListener('scrollend', () => { goal = null; paintRoll(); });
+$('words').addEventListener('scroll', () => {     // the wheel and a finger work too
+  const box = $('words');
+  if (shown < hits.length && box.scrollTop + 2 * box.clientHeight > box.scrollHeight) showMore();
+  paintRoll();
+});
+$('words').addEventListener('wheel', () => { goal = null; }, { passive: true });
+$('words').addEventListener('touchstart', () => { goal = null; }, { passive: true });
+
+/* ---- the writing area ----
+   BT (js/shared/blisstext.js) reads the text by the same rules as Skriv and Bildspel. */
+const state = { text: '', words: [] };
+let openAt = -1;                                 // the word whose choices show
+const noLoop = (k, v) => (k === 'futureOf' ? undefined : v);
+function save() { if (!IN_SKRIV) store.set('text', JSON.stringify({ text: state.text, words: state.words }, noLoop)); }
+function textChanged() {
+  BT.parse(state, $('txt'));
+  if (openAt >= state.words.length) openAt = -1;
+  renderSheet(); renderPick(); save();
+  bUndo.disabled = !chosenKeys.length && !state.text.trim();
+}
+$('txt').addEventListener('input', () => { state.text = $('txt').value; say(''); textChanged(); });
+
+/* a word from the list goes in at the caret. "#id" is that very symbol, never a guess */
+function insertWord(w) {
+  const t = $('txt'), a = t.selectionStart, b = t.selectionEnd;
+  const before = state.text.slice(0, a), after = state.text.slice(b).replace(/^ /, '');
+  const put = (before && !/\s$/.test(before) ? ' ' : '') + '#' + w.s.id + ' ';
+  state.text = before + put + after;
+  t.value = state.text; t.selectionStart = t.selectionEnd = before.length + put.length;
+  say('');
+  chosenKeys.length = 0;                        // ready for the next word
+  textChanged(); update();
+  const added = $('sheet').querySelector('[data-i="' + wordBeforeCaret() + '"]');
+  if (added) added.scrollIntoView({ block: 'nearest' });
+}
+function wordBeforeCaret() {
+  const at = $('txt').selectionStart;
+  return state.words.reduce((i, w, k) => (!w.br && w.off != null && w.off < at ? k : i), -1);
+}
+function removeLastWord() { const i = wordBeforeCaret(); if (i >= 0) removeWord(i); }
+function removeWord(i) {
+  if (!BT.removeWord(state, i, $('txt'))) return;
+  openAt = -1; textChanged(); update();
+}
+
+/* every word gets the same height in the area, so they stand on the same ground line */
+function renderSheet() {
+  const box = $('sheet'); box.innerHTML = '';
+  if (!state.words.length) { box.innerHTML = '<span class="hint">' + tr('The text shows here in Bliss symbols.', 'Här visas texten med blissymboler.') + '</span>'; return; }
+  const boxes = state.words.map(w => { const e = BT.wordEls(w); return e.length ? BT.svgBox(e) : null; });
+  const used = boxes.filter(Boolean);
+  const top = Math.min(400, ...used.map(b => b.vy)), bottom = Math.max(1235, ...used.map(b => b.vy + b.vh));
+  const svgs = [];
+  state.words.forEach((w, i) => {
+    if (w.br) { const d = document.createElement('div'); d.className = 'br'; box.appendChild(d); return; }
+    const b = document.createElement('button'), sb = boxes[i];
+    b.className = 'w' + (w.fuzzy || (w.guess && w.asText) ? ' guess' : '') + (w.skip ? ' skip' : '') + (w.punct ? ' punct' : '');
+    b.dataset.i = i; b.dataset.hoverOwn = ''; b.setAttribute('aria-pressed', String(i === openAt));
+    b.title = w.skip ? tr('Left out – click to change', 'Utelämnat – klicka för att ändra')
+      : w.asText && w.ids.length ? tr('Click to choose a symbol', 'Klicka för att välja symbol')
+      : tr('Click to choose symbol or form', 'Klicka för att välja symbol eller böjning');
+    if (sb) {
+      const body = (sb.svg.match(/<\/style>([\s\S]*)<\/svg>/) || [, ''])[1];
+      b.innerHTML = `<svg viewBox="${sb.vx} ${top} ${sb.vw} ${bottom - top}" stroke="currentColor" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${body}</svg>`;
+      svgs.push([b.firstChild, sb.vw, bottom - top]);
+    }
+    const cap = document.createElement('span'); cap.className = 'cap';
+    cap.textContent = w.skip ? '(' + w.token + ')' : w.punct || w.asText ? '' : (w.label || w.token);
+    if (w.punct || w.asText) b.setAttribute('aria-label', w.token);
+    b.appendChild(cap);
+    b.onclick = () => openWord(openAt === i ? -1 : i);
+    b.onkeydown = (ev) => { if (ev.key === 'Delete') { ev.preventDefault(); removeWord(i); } };
+    box.appendChild(b);
+  });
+  // symbols as big as there is room for; a text that is too long scrolls
+  for (const unit of [9, 8, 7, 6, 5, 4.2, 3.5]) {
+    for (const [el, w, h] of svgs) { el.setAttribute('width', w * unit / 100); el.setAttribute('height', h * unit / 100); }
+    const air = unit * symGap, padx = Math.max(0, Math.min(6, air / 2 - 1));
+    box.style.setProperty('--padx', padx + 'px');
+    box.style.setProperty('--gap', Math.max(0, air - 2 * padx - 2) + 'px');
+    if (box.scrollHeight <= box.clientHeight) break;
+  }
+  box.style.alignContent = box.scrollHeight > box.clientHeight ? 'flex-start' : '';
+}
+function openWord(i) {
+  openAt = i;
+  for (const b of $('sheet').querySelectorAll('.w')) b.setAttribute('aria-pressed', String(+b.dataset.i === openAt));
+  renderPick();
+}
+function renderPick() {
+  const w = state.words[openAt], on = !!w && !w.br;
+  $('pick').hidden = !on; $('mid').hidden = on;
+  if (!on) return;
+  const redraw = () => { renderSheet(); save(); };
+  BT.renderChooser($('chooser'), state, openAt, { change: () => { redraw(); renderPick(); }, label: redraw, remove: removeWord });
+  for (const c of $('chooser').querySelectorAll('.cand')) c.dataset.hoverOwn = '';
+}
+$('bDone').onclick = () => openWord(-1);
+
+const plainText = () => state.text.replace(/#(\d+)/g, (m, id) => { const s = BT.symById(id); return s ? nameOf(s) : m; });
+$('bNew').onclick = () => {
+  if (!state.text) return;
+  $('txt').focus(); $('txt').select();
+  // through the text box, so Ctrl+Z brings the text back
+  if (!document.execCommand('delete')) { $('txt').value = ''; state.text = ''; textChanged(); }
+  say(tr('The text is gone. Undo with Ctrl+Z.', 'Texten är borta. Ångra med Ctrl+Z.'));
+};
+
+/* ---- reading aloud: the shared voice, speed and switches (speak.js, hovertal.js) ---- */
+// the words that stand under the symbols, as Skriv reads them; a new line is a pause
+function spokenText() {
+  const lines = [[]];
+  for (const w of state.words) {
+    if (w.br) lines.push([]);
+    else if (!w.punct) lines[lines.length - 1].push((w.label || w.token).replace(/#(\d+)/g, (m, id) => { const s = BT.symById(id); return s ? nameOf(s) : m; }));
+  }
+  return lines.filter(l => l.length).map(l => l.join(' ')).join('. ');
+}
+function speak(text) { const res = wbSpeak(text); if (res === 'novoice') say(wbSpeakProblem(res)); }
+wbSpeakButton($('bSpeak'), spokenText, say);
+wbSpeakHotkey(() => $('bSpeak').click());          // Alt+P
+$('bHover').hidden = !WB_SPEECH; $('speakPickRow').hidden = $('voiceSet').hidden = !WB_SPEECH;
+const paintHover = () => $('bHover').setAttribute('aria-pressed', String(wbHover.on()));
+$('bHover').onclick = () => wbHover.set(!wbHover.on());
+wbStyr.onChange(paintHover); paintHover();
+// the words are read by their names only; everything else by hovertal.js itself
+let hoverEl = null;
+function hoverText(el) {
+  if (el.matches('.w')) { const w = state.words[+el.dataset.i]; return w ? w.label || w.token : ''; }
+  return [...el.querySelectorAll('span')].filter(s => !s.closest('svg') && !s.querySelector('svg')).map(s => s.textContent).join(' ');
+}
+document.addEventListener('pointerout', (ev) => { if (hoverEl && !hoverEl.contains(ev.relatedTarget)) { hoverEl = null; wbHover.stop(); } });
+document.addEventListener('pointerover', (ev) => {
+  if (ev.pointerType === 'touch') return;
+  const el = ev.target.closest && ev.target.closest('[data-hover-own]');
+  if (!el || el === hoverEl) return;
+  hoverEl = el;
+  const text = hoverText(el);
+  if (/[\p{L}\p{N}]/u.test(text)) wbHover.say(text, el);
+});
+
+/* ---- to Skriv ----
+   The text as it is, so Skriv reads it by the same rules. A word whose symbol or form was
+   chosen here, and that Skriv would read in another way, goes as Skriv's own code:
+   "#12345" is that very symbol and "#3" puts form 3 on it. */
+function skrivText() {
+  const fresh = { text: state.text, words: [] }; BT.parse(fresh);
+  const at = new Map(fresh.words.filter(w => !w.br).map(w => [w.off + ':' + w.end, w]));
+  const what = (w) => (w.asText ? 'text' : w.skip ? 'skip' : w.ids[w.pick] + '|' + (w.ind || ''));
+  let t = state.text;
+  for (const w of [...state.words].reverse()) {
+    if (w.br || w.punct || w.asText || w.skip || w.parts || w.off == null || !w.ids.length) continue;
+    const f = at.get(w.off + ':' + w.end);
+    if (f && what(f) === what(w)) continue;
+    const forms = BT.indKeys(w.ind).map(k => ' #' + BT.IND_CHOICES.findIndex(c => c[0] === k)).join('');
+    t = t.slice(0, w.off) + '#' + w.ids[w.pick] + forms + t.slice(w.end);
+  }
+  return t.trim();
+}
+const EMPTY = tr('Write something first.', 'Skriv något först.');
+$('bSkriv').onclick = () => {
+  if (!state.text.trim()) { say(EMPTY); return; }
+  const text = skrivText();
+  if (IN_SKRIV) {
+    window.parent.postMessage({ type: 'wb-add-text', text }, location.origin);
+    $('txt').value = state.text = ''; clearAll(); textChanged();      // empty for the next time
+    return;
+  }
+  const openSkriv = () => {
+    try { localStorage.setItem('wb-skriv-fran-blissbitar', text); } catch (_) {}
+    const w = window.open('index.html?vy=skriv&from=blissbitar', 'wb-skriv');
+    say(w ? tr('Write opened with the text.', 'Skriv öppnades med texten.')
+          : tr('The browser blocked the new tab — allow pop-ups for this page.', 'Webbläsaren stoppade den nya fliken — tillåt popup-fönster för sidan.'));
+  };
+  if (!('BroadcastChannel' in window)) return openSkriv();
+  // an open Skriv answers and gets the text at the end of its own
+  const ch = new BroadcastChannel('wb-skriv');
+  let target = null;
+  ch.onmessage = (ev) => { if (ev.data && ev.data.type === 'pong' && !target) target = ev.data.tab; };
+  ch.postMessage({ type: 'ping-text' });
+  setTimeout(() => {
+    if (target) {
+      ch.postMessage({ type: 'add', to: target, text });
+      say(tr('Sent to Write ✓ (added at the end of the text)', 'Skickat till Skriv ✓ (lagt sist i texten)'));
+    } else openSkriv();
+    setTimeout(() => ch.close(), 500);
+  }, 250);
+};
+
+/* a row of symbols as SVG, with the chosen spacing and line. A long word under a
+   narrow symbol takes room, so the words never run into each other. */
+const FS = 300, FONT = '"Atkinson Hyperlegible Next", Helvetica, Arial, sans-serif';
+const meter = document.createElement('canvas').getContext('2d');
+function rowSVG(words, unit, labels) {
+  const pad = 60, parts = [], texts = [];
+  let x = 0, top = 300, bottom = 0;
+  meter.font = FS + 'px ' + FONT;
+  for (const w of words) {
+    const els = BT.wordEls(w); if (!els.length) continue;
+    const b = BT.svgBox(els), body = (b.svg.match(/<\/style>([\s\S]*)<\/svg>/) || [, ''])[1];
+    const cap = labels && !w.punct && !w.asText ? w.label || w.token : '';
+    const width = Math.max(b.vw, cap ? meter.measureText(cap).width : 0);
+    if (parts.length) x += symGap * 100 * (w.punct ? 0.4 : 1);
+    parts.push(`<g transform="translate(${(x + (width - b.vw) / 2 - b.vx).toFixed(1)} 0)">${body}</g>`);
+    if (cap) texts.push([x + width / 2, cap]);
+    x += width; top = Math.min(top, b.vy); bottom = Math.max(bottom, b.vy + b.vh);
+  }
+  if (!parts.length) return '';
+  const textY = Math.max(bottom, 1600) + 400, vy = top - pad, vw = x + 2 * pad;
+  const vh = (texts.length ? textY + FS * 0.3 : bottom) - vy + pad, k = unit / 100;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${(vw * k).toFixed(1)}" height="${(vh * k).toFixed(1)}" viewBox="${-pad} ${vy} ${vw} ${vh}" ` +
+    `stroke="currentColor" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round" fill="none" style="color:currentColor"><style>.bfill{fill:currentColor}</style>` +
+    parts.join('') + texts.map(([tx, s]) => `<text x="${tx.toFixed(1)}" y="${textY}" text-anchor="middle" font-size="${FS}" font-family='${FONT}' stroke="none" class="bfill">${esc(s)}</text>`).join('') + '</svg>';
+}
+/* the whole text as a PNG on white, with the same rows as in the writing area */
+async function sheetPNG(labels) {
+  const rows = []; let lastTop = null;
+  for (const b of $('sheet').querySelectorAll('.w')) {
+    const mid = b.offsetTop + b.offsetHeight;
+    if (lastTop === null || Math.abs(mid - lastTop) > 8) rows.push([]);
+    lastTop = mid;
+    rows[rows.length - 1].push(state.words[+b.dataset.i]);
+  }
+  const imgs = [];
+  for (const r of rows) {
+    const svg = rowSVG(r, 16, labels);
+    if (!svg) continue;
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    imgs.push(img);
+  }
+  if (!imgs.length) throw new Error('empty');
+  const pad = 20, gap = 30, cv = document.createElement('canvas');
+  cv.width = Math.ceil(Math.max(...imgs.map(i => i.width)) + 2 * pad);
+  cv.height = Math.ceil(imgs.reduce((a, i) => a + i.height, 0) + gap * (imgs.length - 1) + 2 * pad);
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  let y = pad;
+  for (const i of imgs) { cx.drawImage(i, pad, y); y += i.height + gap; }
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
+}
+$('bImg').onclick = async () => {
+  if (!state.text.trim()) { say(EMPTY); return; }
+  try {
+    // the picture is given as a promise: the click still counts when it is ready
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': sheetPNG($('imgWord').checked) })]);
+    say(tr('The image is copied. Paste with Ctrl+V.', 'Bilden är kopierad. Klistra in med Ctrl+V.'));
+  } catch (_) { say(tr('The image could not be copied here.', 'Det gick inte att kopiera bilden här.')); }
+};
+$('bTxt').onclick = async () => {
+  if (!state.text.trim()) { say(EMPTY); return; }
+  try {
+    await navigator.clipboard.writeText(plainText());
+    say(tr('The text is copied. Paste with Ctrl+V.', 'Texten är kopierad. Klistra in med Ctrl+V.'));
+  } catch (_) { say(tr('The text could not be copied here.', 'Det gick inte att kopiera texten här.')); }
+};
+
+/* ---- the settings ---- */
+for (const [id, key, d] of [['speakPick', 'las', '0'], ['imgWord', 'bildord', '1']]) {
+  $(id).checked = store.get(key, d) === '1';
+  $(id).onchange = () => store.set(key, $(id).checked ? '1' : '0');
+}
+const sample = { text: tr('I want to eat', 'jag vill äta'), words: [] };
+function paintSample() {
+  $('optGap').value = symGap; $('optPen').value = pen;
+  if (!sample.words.length) BT.parse(sample);
+  $('sample').innerHTML = rowSVG(sample.words, 3.2, true);
+}
+function setSymbols(g, p) {
+  symGap = g; pen = p; store.set('avstand', String(g)); store.set('linje', String(p));
+  paintSample(); renderSheet();
+}
+$('optGap').oninput = $('optPen').oninput = () => setSymbols(+$('optGap').value, +$('optPen').value);
+const redrawAll = () => { drawKeys(); update(); };  // the keys and the list, when the slider is let go
+$('optPen').onchange = redrawAll;
+$('symReset').onclick = () => { setSymbols(GAP, PEN); redrawAll(); };
+// voice and speed are kept in 'wb-tal' and used by every part (speak.js)
+function listVoices() {
+  const sel = $('voice'), list = wbVoiceChoices(LNG), want = wbChosenVoice(LNG);
+  sel.innerHTML = '';
+  for (const c of list) sel.add(new Option(c.label, c.name));
+  sel.value = list.some(c => c.name === want) ? want : '';
+  $('rate').value = String(wbRate());
+  $('voiceMsg').textContent = list.length > 1 ? '' : wbSpeakProblem('novoice');
+}
+if (WB_SPEECH) {
+  listVoices(); speechSynthesis.addEventListener('voiceschanged', listVoices);
+  $('voice').onchange = () => wbSetVoice(LNG, $('voice').value);
+  $('rate').onchange = () => wbSetRate($('rate').value);
+  $('voiceTry').onclick = () => speak(tr('Hello! This is how I sound.', 'Hej! Så här låter jag.'));
+}
+$('bStyr').onclick = () => { $('dlg').close(); wbStyr.open(); };
+$('btnSettings').onclick = () => { paintSample(); if (WB_SPEECH) listVoices(); $('dlg').showModal(); $('dlg').scrollTop = 0; };
+// a click outside closes, but not when a slider is let go there
+let downOutside = false;
+const outside = (ev) => { const r = $('dlg').getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
+$('dlg').addEventListener('pointerdown', (ev) => { downOutside = outside(ev); });
+$('dlg').addEventListener('click', (ev) => { if (downOutside && ev.target === $('dlg')) $('dlg').close(); });
+
+/* 1 cm: the browser counts 96 points to the inch, but few screens are exact.
+   The line under ⚙ is measured and corrected; kept for this screen. */
+const CSS_CM = 96 / 2.54;
+let cm = parseFloat(store.get('cm', '')) || CSS_CM;
+function setCm(v) {
+  cm = Math.min(90, Math.max(20, v));
+  document.documentElement.style.setProperty('--cm', cm + 'px');
+  drawKeys();
+}
+const saveCm = (v) => { setCm(v); store.set('cm', String(cm)); };
+$('cmLess').onclick = () => saveCm(cm - 0.4);
+$('cmMore').onclick = () => saveCm(cm + 0.4);
+$('cmReset').onclick = () => saveCm(CSS_CM);
+
+/* ---- keys and shortcuts, the shared way (shortcuts.js, styrning.js) ---- */
+const BK = wbButtonKeys([
+  { id: 'bSkriv' }, { id: 'bImg' }, { id: 'bTxt' }, { id: 'bClear' }, { id: 'bNew' }, { id: 'bUp' }, { id: 'bDown' },
+  { id: 'bSpeak', of: 'alla:speak', name: () => tr('read the text aloud / stop reading', 'läs upp texten / stoppa uppläsningen') },
+  { id: 'btnKeys', key: '?', run: () => SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
+], { tool: 'blissbitar' });
+const SC = wbShortcuts({
+  title: () => 'Blissbitar',
+  actions: {
+    C: { run: () => $('bImg').click(), desc: () => tr('copy the text as an image', 'kopiera texten som bild') },
+    H: { run: () => { location.href = 'start.html'; }, desc: () => tr('to the start page', 'till startsidan') },
+  },
+  extra: () => [
+    [tr('Buttons', 'Knappar')], ...BK.rows(),
+    [tr('The symbol parts, outside the text box', 'Symboldelarna, utanför textrutan')],
+    ['A–X', tr('choose the family', 'välj familjen')],
+    ['Z', tr('letters (ABC)', 'bokstäver (ABC)')],
+    ['0–9 · , . !', tr('digits (123) · punctuation', 'siffror (123) · skiljetecken')],
+    ['*', tr('the last part once more (+1)', 'den senaste delen en gång till (+1)')],
+    [tr('Backspace', 'Backsteg'), tr('remove the last part or word', 'ta bort den senaste delen eller ordet')],
+    ['Esc', tr('clear the chosen parts', 'rensa valda delar')],
+  ],
+});
+$('btnKeys').onclick = () => SC.openList();
+let stepAt = 0;                                  // the step key was pressed: the next key is a shortcut's
+document.addEventListener('keydown', (ev) => {
+  if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.repeat || document.querySelector('dialog[open]')) return;
+  if (ev.target.closest && ev.target.closest('textarea,input,select')) return;      // there one writes text
+  if (ev.key === wbStyr.settings.step || ev.key === '$') { stepAt = Date.now(); return; }
+  const stepping = Date.now() - stepAt < 4000;
+  if (ev.key.length === 1) stepAt = 0;
+  if (ev.defaultPrevented || (stepping && ev.key.length === 1)) return;
+  if (ev.key === 'Backspace') { ev.preventDefault(); undo(); return; }
+  if (ev.key === 'Escape') {
+    if (openAt >= 0) openWord(-1); else if (chosenKeys.length) clearAll();
+    else if (IN_SKRIV) window.parent.postMessage({ type: 'wb-fam-close' }, location.origin);
+    return;
+  }
+  if (ev.key === '*') { ev.preventDefault(); onceMore(); return; }
+  if (ev.key.length !== 1 || ev.key === ' ') return;
+  const c = ev.key.toUpperCase();
+  const i = keyOfFam.get(/[\dY]/.test(c) ? '1' : /[.,:;!]/.test(c) ? '!' : c);
+  if (i !== undefined) { ev.preventDefault(); toggleKey(i); }
+});
+
+/* ---- start ---- */
+if (IN_SKRIV) document.querySelector('header').hidden = true;
+let laidOut = '';
+function layout() {
+  const h = document.querySelector('header').offsetHeight;
+  document.documentElement.style.setProperty('--head', h + 'px');
+  const now = [innerWidth, innerHeight, h].join();
+  if (now === laidOut) return;
+  laidOut = now; drawKeys(); renderSheet(); goal = null; paintRoll();
+}
+/* a Bliss symbol beside the settings and buttons (js/shared/ikoner.js) */
+wbIcons.put({
+  '#bSkriv': '16759,18285', '#bImg': '16487,16172', '#bTxt': '16487,29846',
+  '#optGap': '25996', '#optPen': '15214,18250', '#speakPick': '16728', '#imgWord': '16487,29846',
+  '#matchOnly': '12363', '#matchAll': '12360', '#matchAny': '17207', '#bStyr': '25987',
+});
+setCm(cm);
+if (!IN_SKRIV) try { Object.assign(state, JSON.parse(store.get('text', '{}'))); } catch (_) {}   // the text from last time
+$('txt').value = state.text;
+layout();
+textChanged();
+update();
+new ResizeObserver(layout).observe(document.querySelector('header'));
+addEventListener('resize', layout);
+document.fonts.ready.then(renderSheet);
+</script>
+</body>
+</html>

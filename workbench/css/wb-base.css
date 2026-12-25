@@ -1,5 +1,5 @@
 /* WinBliss² — the suite's shared palette and base rules (start page, Bildspel,
-   Gissa, Formfamiljer, Gravyrkort). The editor (index.html) keeps its own,
+   Gissa, Blissbitar, Gravyrkort). The editor (index.html) keeps its own,
    richer palette. A page's own <style> comes after this file and adds to it.
    Dark mode follows the system, and an explicit data-theme on <html> (as the
    claude.ai viewer sets it) wins in both directions. */

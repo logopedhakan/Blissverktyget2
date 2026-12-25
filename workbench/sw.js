@@ -1,4 +1,4 @@
-/* Blissverktyget (WinBliss²) — service worker.
+/* Blissverktyget2 (WinBliss²) — service worker.
    "Online med cache" (Håkan, 2026-10-28): with a network, a page comes from the
    network so the newest version is always what you get; without one (or on a
    very slow one) the kept copy is served. CORE is cached up front at install,
@@ -7,10 +7,10 @@
    When you add a file the app needs, add it to CORE and bump VERSION — the
    new version then replaces the old cache on the next visit. */
 'use strict';
-const VERSION = '2026-12-18.6';
-const CACHE = 'blissverktyget-' + VERSION;
+const VERSION = '2026-12-25.1';
+const CACHE = 'blissverktyget2-' + VERSION;
 const CORE = [
-  'start.html', 'index.html', 'skriv.html', 'bildspel.html', 'bildspel-ny.html', 'gissa.html', 'memory.html', 'svara.html', 'installningar.html', 'former.html', 'gravyr.html', 'almanacka.html',
+  'start.html', 'index.html', 'skriv.html', 'bildspel.html', 'bildspel-ny.html', 'gissa.html', 'memory.html', 'svara.html', 'installningar.html', 'blissbitar.html', 'gravyr.html', 'almanacka.html',
   'manifest.webmanifest', 'css/wb-base.css', 'css/wb-fonts.css',
   'fonts/atkinson-hyperlegible-next-latin.woff2', 'fonts/atkinson-hyperlegible-next-latin-ext.woff2',
   'fonts/atkinson-hyperlegible-mono-latin.woff2', 'fonts/atkinson-hyperlegible-mono-latin-ext.woff2',
@@ -35,7 +35,7 @@ self.addEventListener('install', (ev) => {
 });
 self.addEventListener('activate', (ev) => {
   ev.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('blissverktyget-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('blissverktyget2-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

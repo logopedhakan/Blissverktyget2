@@ -20,7 +20,7 @@ const SV = [
   ['#wClear', 'Rensa'],
   ['#wNoSymPrev', '◀ Förra'],
   ['#wNoSymNext', 'Nästa ▶'],
-  ['#wFam', '⬡ Formfamiljer…'],
+  ['#wFam', '⬡ Blissbitar…'],
   ['#wSpeak', '🔊 Läs upp'],
   // the top bar's line under the name, and the named groups of buttons (2026-11-26)
   ['#subWrite', 'Skriv i Bliss'],
@@ -32,8 +32,8 @@ const SV = [
   ['#edgEditL', 'Redigera'],
   ['#edgExportL', 'Export'],
   ['#btnSaveAsNew', 'Spara som ny symbol…'],
-  ['#famTitle', 'Formfamiljer'],
-  ['#famSub', 'välj ett ord — det läggs sist i texten'],
+  ['#famTitle', 'Blissbitar'],
+  ['#famSub', 'välj ord och tryck Till Skriv — de läggs sist i texten'],
   ['#famClose', '✕ Stäng'],
   ['#wAI', '✨ Tolka'],
   ['#wClip', 'Urklipp ↓'],
@@ -157,7 +157,7 @@ const HELP_SV = `
       <table class="keys">
         <tr><td><kbd>?</kbd></td><td>den här hjälpen</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>stäng alla dialogrutor</td></tr>
-        <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>läs upp / stoppa uppläsningen (Skriv, Bildspel, Formfamiljer)</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>läs upp / stoppa uppläsningen (Skriv, Bildspel, Blissbitar)</td></tr>
         <tr><td><kbd class="stepKey">+</kbd> sedan <kbd>C</kbd>/<kbd>S</kbd>/<kbd>O</kbd>/<kbd>H</kbd></td>
           <td>kopiera · spara · öppna · startsidan — en tangent i taget, inget hålls ner;
           samma tangenter i alla WinBliss-delar (<kbd class="stepKey">+</kbd><kbd>?</kbd> visar listan)</td></tr>

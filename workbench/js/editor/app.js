@@ -1692,6 +1692,14 @@ function wEditDist(a, b) {
   }
   return prev[n];
 }
+/* a symbol code that stays in the text keeps the form chosen for it — as BT.keepCode in
+   js/shared/blisstext.js (2026-12-25) */
+function wKeepCode(w, prev) {
+  const old = prev.find(o => o.code === w.code && !W.some(x => x.from === o));
+  if (!old) return w;
+  Object.defineProperty(w, 'from', { value: old });            // not stored with the text
+  return Object.assign(w, { ind: old.ind, label: old.label, autoLabel: old.autoLabel, manual: old.manual, asText: old.asText });
+}
 const W_PUNCT = { '?': 8485, '!': 8483, '.': 8486, ',': 8487 };
 
 let W = [];                 // [{token, ids, pick, ind, asText}]
@@ -1740,9 +1748,11 @@ function wParse() {
     if (mcode) {
       const sym = wSymById(+mcode[1]);
       if (sym) {
-        const gw = displayGloss(sym).split(',')[0].trim();
+        // named in the language that is written, also when the list shows the English names
+        const wl = wWriteLang(), std = BLISS_DATA.find(x => x.id === sym.id), own = std && std.n === sym.n && wl !== 'en' && BLISS_GLOSSES[wl] && BLISS_GLOSSES[wl][sym.id];
+        const gw = (own || displayGloss(sym)).split(',')[0].replace(/_/g, ' ').trim();
         if (!/\s/.test(gw)) subs.push({ off, raw: word, rep: gw });
-        W.push({ token: gw, ids: [sym.id], pick: 0, ind: '', label: gw, asText: false, off });
+        W.push(wKeepCode({ token: gw, code: sym.id, ids: [sym.id], pick: 0, ind: '', label: gw, autoLabel: true, asText: false, off }, prev));
       } else {
         W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off });
       }
@@ -2367,7 +2377,7 @@ $('wInput').addEventListener('paste', (ev) => {
 });
 
 /* ---- symbols sent from the other parts (Håkan, 2026-10-30: Formfamiljer →
-   Skriv). index.html?vy=skriv&ord=12345[,678] adds them when Skriv opens; an
+   Skriv, since 2026-12-25 Blissbitar). index.html?vy=skriv&ord=12345[,678] adds them when Skriv opens; an
    open Skriv tab gets them over the 'wb-skriv' channel instead, so the text
    already written stays. "#id" is Skriv's own BCI-code syntax: it resolves to
    exactly that symbol, never a guess. */
@@ -2379,10 +2389,20 @@ function wAddSymbols(ids) {
   wParse();
   return codes.length;
 }
-/* Formfamiljer inside Skriv (Håkan, 2026-10-30): former.html?iskriv=1 in an
-   overlay. Its "Skicka till Skriv" posts the symbol here; it is added at the
-   end of the text and the overlay closes — the Skriv window never changes.
-   The frame is loaded once and kept, so the chosen shapes stay between uses. */
+/* a text from Blissbitar goes last in Skriv's own and is read by the same rules. The space
+   after it makes a form code at the very end ("#2") count. */
+function wAddText(text) {
+  text = String(text || '').trim();
+  if (!text) return 0;
+  if (!document.body.classList.contains('writing')) setWriting(true);
+  const v = $('wInput').value;
+  $('wInput').value = v + (v && !/\s$/.test(v) ? ' ' : '') + text + ' ';
+  wParse();
+  return 1;
+}
+/* Blissbitar inside Skriv (Håkan, 2026-10-30; Formfamiljer before 2026-12-25):
+   blissbitar.html?iskriv=1 in an overlay. Its "Till Skriv" posts the text here; it is added
+   at the end and the overlay closes — the Skriv window never changes. */
 /* read the text aloud (Håkan, 2026-11-04): ONLY the text that stands under
    the symbols — the same words the preview prints ("gick" for gå + dåtid).
    Never the symbols' own content: punctuation symbols carry no text under
@@ -2425,7 +2445,7 @@ if (WB_SPEECH) speechSynthesis.addEventListener('voiceschanged', fillVoiceSelect
 $('wSpeak').title = tr('Read the text aloud (click again, or Alt+P, to stop)', 'Läs upp texten (klicka igen, eller Alt+P, för att stoppa)');
 function famOpen() {
   const fr = $('famFrame');
-  if (!fr.getAttribute('src')) fr.src = 'former.html?iskriv=1';
+  if (!fr.getAttribute('src')) fr.src = 'blissbitar.html?iskriv=1';
   $('famOverlay').hidden = false;
   try { fr.contentWindow.focus(); } catch (_) {}
 }
@@ -2434,7 +2454,7 @@ function famClose() {
   $('wInput').focus();
 }
 $('wFam').onclick = famOpen;
-$('wFam').title = tr('Fetch a word from Form families without leaving Write', 'Hämta ett ord från Formfamiljer utan att lämna Skriv');
+$('wFam').title = tr('Write with symbol parts without leaving Write', 'Skriv med symboldelar utan att lämna Skriv');
 $('famClose').onclick = famClose;
 $('famOverlay').addEventListener('click', (ev) => { if (ev.target === $('famOverlay')) famClose(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('famOverlay').hidden) famClose(); });
@@ -2442,9 +2462,9 @@ window.addEventListener('message', (ev) => {
   if (ev.origin !== location.origin || ev.source !== $('famFrame').contentWindow) return;
   const m = ev.data || {};
   if (m.type === 'wb-fam-close') famClose();
-  else if (m.type === 'wb-add' && Array.isArray(m.ids)) {
+  else if (m.type === 'wb-add-text') {
     famClose();
-    if (wAddSymbols(m.ids.map(Number))) toast(tr('Added at the end of the text', 'Lagt sist i texten'));
+    if (wAddText(m.text)) toast(tr('Added at the end of the text', 'Lagt sist i texten'));
   }
 });
 if ('BroadcastChannel' in window) {
@@ -2453,10 +2473,10 @@ if ('BroadcastChannel' in window) {
   ch.onmessage = (ev) => {
     const m = ev.data || {};
     // only a tab that is in Skriv answers — an editor tab is not "Skriv"
-    if (m.type === 'ping' && document.body.classList.contains('writing')) ch.postMessage({ type: 'pong', tab: tabId });
-    else if (m.type === 'add' && m.to === tabId && Array.isArray(m.ids)) {
-      if (wAddSymbols(m.ids.map(Number))) {
-        toast(tr('Symbol received from Form families', 'Symbol mottagen från Formfamiljer'));
+    if (m.type === 'ping-text' && document.body.classList.contains('writing')) ch.postMessage({ type: 'pong', tab: tabId });
+    else if (m.type === 'add' && m.to === tabId) {
+      if (wAddText(m.text)) {
+        toast(tr('Text received from Blissbitar', 'Text mottagen från Blissbitar'));
         try { window.focus(); } catch (_) {}
       }
     }
@@ -3111,7 +3131,13 @@ applyWS();
     // chrome-free embed remains the skriv.html / MindExpress route.
     setWriting(true);
   }
-  // &ord=<BCI id>[,<id>…]: symbols sent from another part (Formfamiljer)
+  // &from=blissbitar: the text sent from Blissbitar when no Skriv was open
+  if (q.get('from') === 'blissbitar') {
+    try { wAddText(localStorage.getItem('wb-skriv-fran-blissbitar')); localStorage.removeItem('wb-skriv-fran-blissbitar'); } catch (_) {}
+    q.delete('from');                       // a reload must not add it again
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  }
+  // &ord=<BCI id>[,<id>…]: symbols sent in by their ids
   const ord = q.get('ord');
   if (ord) {
     wAddSymbols(ord.split(',').map(Number).filter(Boolean));

@@ -277,7 +277,7 @@ body.writing #editor{display:none}
 #wInput{flex:1;font-size:15px;font:inherit;resize:vertical;min-height:38px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink)}
 #wMic{line-height:1}
 /* beside the text field (2026-11-26): Diktera and Läs upp are the clear main
-   actions; Formfamiljer, Rensa and ⚙ are quiet (css/wb-base.css .quiet). They
+   actions; Blissbitar, Rensa and ⚙ are quiet (css/wb-base.css .quiet). They
    move as one block: on a narrow window the block goes under the text field. */
 #wInActs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:flex-start;flex:0 1 auto;min-width:0}
 #wInActs > button{white-space:nowrap;min-height:var(--target)}
@@ -391,7 +391,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
   padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 #colophon a{color:var(--dim);text-decoration-color:var(--rule)}
 #colophon a:hover{color:var(--accent)}
-/* Formfamiljer inside Skriv (Håkan, 2026-10-30): an overlay over the writing
+/* Blissbitar inside Skriv (Håkan, 2026-10-30; Formfamiljer before 2026-12-25): an overlay over the writing
    page, so a word is fetched without leaving the Skriv window */
 #famOverlay{position:fixed;inset:0;z-index:40;background:rgba(20,21,24,.45);display:flex;
   align-items:center;justify-content:center;padding:2vh 2vw}
@@ -455,7 +455,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
         <button id="wMic" class="wMain" title="Dictate" aria-label="Dictate">🎤 Dictate</button>
         <button id="wAI" title="Let AI interpret the sentence into Bliss grammar — every choice stays editable" style="display:none">✨ Interpret</button>
         <button id="wSpeak" class="wMain" title="Read the text aloud (click again to stop)">🔊 Read aloud</button>
-        <button id="wFam" class="quiet" title="Fetch a word from Form families without leaving Write">⬡ Form families…</button>
+        <button id="wFam" class="quiet" title="Write with symbol parts without leaving Write">⬡ Blissbitar…</button>
         <button id="wClear" class="quiet">Clear</button>
         <button id="wSettings" class="quiet" title="Settings" aria-label="Settings">⚙</button>
         <!-- the header (and its ? Help) is hidden when embedded: help in the tools row instead -->
@@ -581,11 +581,11 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
 <div id="famOverlay" hidden>
   <div id="famBox" role="dialog" aria-modal="true" aria-labelledby="famTitle">
     <div id="famHead">
-      <b id="famTitle">Form families</b>
-      <span class="grow" id="famSub">pick a word — it is added at the end</span>
+      <b id="famTitle">Blissbitar</b>
+      <span class="grow" id="famSub">choose words, then To Write — they are added at the end</span>
       <button id="famClose" title="Back to Write (Esc)">✕ Close</button>
     </div>
-    <iframe id="famFrame" title="Form families"></iframe>
+    <iframe id="famFrame" title="Blissbitar"></iframe>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -626,7 +626,7 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
       <table class="keys">
         <tr><td><kbd>?</kbd></td><td>this help</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>close any dialog</td></tr>
-        <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>read aloud / stop reading (Write, Slideshow, Form families)</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>read aloud / stop reading (Write, Slideshow, Blissbitar)</td></tr>
         <tr><td><kbd class="stepKey">+</kbd> then <kbd>C</kbd>/<kbd>S</kbd>/<kbd>O</kbd>/<kbd>H</kbd></td>
           <td>copy · save · open · start page — pressed one at a time, nothing held down;
           the same keys in every WinBliss part (<kbd class="stepKey">+</kbd><kbd>?</kbd> lists them)</td></tr>

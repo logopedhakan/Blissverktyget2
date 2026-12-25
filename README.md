@@ -1,6 +1,9 @@
-# Blissverktyget (WinBliss²)
+# Blissverktyget2 (WinBliss²)
 
-Blissverktyget är WinBliss² i webbläsaren: en editor för Blissymboler, en skrivyta
+En kopia av Blissverktyget (2026-12-18.6) där **Blissbitar** har ersatt Formfamiljer.
+Den har egen historik och påverkar inte originalet.
+
+Blissverktyget2 är WinBliss² i webbläsaren: en editor för Blissymboler, en skrivyta
 som gör text till bliss, bildspel, övningar och gravyrkort. Allt körs i webbläsaren
 och kan installeras som app (PWA). Den fungerar också utan nät när den har öppnats
 en gång.
@@ -13,7 +16,7 @@ Se [LICENSE](LICENSE) för vad som gäller för koden och för symbolerna.
 ## Mappar
 
 ```
-winbliss-web-beta/
+Blissverktyget2/
 ├─ workbench/               själva appen — allt här publiceras
 │  ├─ start.html            startsidan (appen öppnar här)
 │  ├─ index.html            Editera och Skriv (index.html?vy=skriv)
@@ -37,7 +40,8 @@ winbliss-web-beta/
 │  │                        visas under Äldre formulär (.github/workflows/facitrad.yml). Svaren kan skickas till en adress som
 │  │                        postats med formuläret och räknas ihop under Formulär och facit
 │  ├─ installningar.html    Styrning och kortkommandon — gäller alla delar (js/shared/styrning.js)
-│  ├─ former.html           Formfamiljer
+│  ├─ blissbitar.html       Blissbitar — tangentbord med symboldelar, ordförslag och skrivyta. Samma skrivregler
+│  │                        som Skriv och Bildspel; egna inställningar under ⚙, i webbläsarnycklarna wb-bitar-…
 │  ├─ gravyr.html           Gravyrkort för laser
 │  ├─ manifest.webmanifest  appens namn, ikoner och genvägar
 │  ├─ sw.js                 service worker: nätet först, cachen när nätet saknas
@@ -131,7 +135,7 @@ Höj `VERSION` i `workbench/kontoret/sw.js` vid varje ändring och lägg nya fil
 
 ## Skrivreglerna kommer från Bliss-glosor
 
-Skriv, Bildspel, Gravyrkort och Almanacka skriver svensk och engelsk text med
+Skriv, Bildspel, Blissbitar, Gravyrkort och Almanacka skriver svensk och engelsk text med
 samma regler som Bliss-glosors "Skriv en egen mening": fraser som är en symbol
 (*tycker om*), *ska* + verb (utelämna *ska* så får verbet framtidsform), artiklar
 som kan utelämnas, BCI:s egennamn bara med stor bokstav, synonymer (Swesaurus) och

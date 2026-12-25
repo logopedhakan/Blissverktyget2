@@ -26,7 +26,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {} };
   const sv = (typeof wbLang === 'function' ? wbLang() : (document.documentElement.lang || 'sv')) !== 'en';
   const tr = (en, s) => sv ? s : en;
-  const NAME = 'blissverktyget';
+  const NAME = 'blissverktyget2';
   const own = () => window.name === NAME ||
     ['standalone', 'window-controls-overlay', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches);
 
@@ -53,8 +53,8 @@
     const g = geometry();
     const w = window.open(location.href, NAME, `popup=yes,left=${g[0]},top=${g[1]},width=${g[2]},height=${g[3]}`);
     if (!w) {
-      tell(tr('The browser stopped the window — allow pop-ups for Blissverktyget, or install it as an app.',
-              'Webbläsaren stoppade fönstret — tillåt popup-fönster för Blissverktyget, eller installera det som app.'));
+      tell(tr('The browser stopped the window — allow pop-ups for Blissverktyget2, or install it as an app.',
+              'Webbläsaren stoppade fönstret — tillåt popup-fönster för Blissverktyget2, eller installera det som app.'));
       return;
     }
     // the first one closes (Håkan, 2026-11-08): only one Blissverktyget open.
@@ -70,10 +70,10 @@
     let id = setTimeout(() => {}, 0);
     while (id > 0) { clearTimeout(id); clearInterval(id); id--; }
     try { if (typeof wbStopSpeaking === 'function') wbStopSpeaking(); } catch (_) {}
-    document.title = tr('Blissverktyget — moved', 'Blissverktyget — flyttat');
+    document.title = tr('Blissverktyget2 — moved', 'Blissverktyget2 — flyttat');
     document.body.innerHTML = `<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
       font-family:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;background:var(--bg);color:var(--ink);text-align:center;padding:20px">
-      <p style="font-size:20px;font-weight:700">${tr('Blissverktyget is now open in a window of its own.', 'Blissverktyget är nu öppet i ett eget fönster.')}</p>
+      <p style="font-size:20px;font-weight:700">${tr('Blissverktyget2 is now open in a window of its own.', 'Blissverktyget2 är nu öppet i ett eget fönster.')}</p>
       <p style="font-size:15px;color:var(--dim)">${tr('You can close this tab.', 'Du kan stänga den här fliken.')}</p></div>`;
   }
 
@@ -162,9 +162,8 @@
      width a part is laid out for, everything is drawn smaller (CSS zoom) — the
      same picture as in a big window, not columns squeezed or cut off. The
      part's own narrow-screen rules are judged by the width it is drawn at. ---- */
-  // (Bildspel is not listed: since 2026-11-19 it lays itself out for narrow windows)
-  const BASE = { 'index.html': 1100, 'almanacka.html': 900, 'gissa.html': 960,
-    'former.html': 1000, 'gravyr.html': 960 };
+  // (Bildspel and Blissbitar are not listed: they lay themselves out for narrow windows)
+  const BASE = { 'index.html': 1100, 'almanacka.html': 900, 'gissa.html': 960, 'gravyr.html': 960 };
   const page = (location.pathname.split('/').pop() || 'start.html').toLowerCase();
   const base = BASE[page] || 0;
   let rules = null;                     // [CSSMediaRule, original media text]

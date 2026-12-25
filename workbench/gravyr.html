@@ -378,7 +378,7 @@ function textChanged() {
   renderAll();
 }
 $('txt').addEventListener('input', () => { state.text = $('txt').value; textChanged(); });
-/* add a symbol at the end of the text — the search list, Formfamiljer, the editor.
+/* add a symbol at the end of the text — the search list, the editor.
    "#id" is the exact symbol, never a guess (Skriv's own code syntax) */
 function addSymbol(s) {
   if (!s || !s.e || !s.e.length) return;
@@ -678,7 +678,7 @@ function fitToTag() {
   return { from: s0, to: +sym.value, ok: lastFit.ok };
 }
 /* bridges, all into the Bliss text:
-   ?w=id,id,id — standard symbols (Formfamiljer → gravyr);
+   ?w=id,id,id — standard symbols (sent in by their ids);
    ?from=editor — the symbol WinBliss's editor left in localStorage (any
    composition, incl. text elements — the "person Lisa" case);
    ?from=skriv — Skriv's whole text with every word's choice (symbol, form,
