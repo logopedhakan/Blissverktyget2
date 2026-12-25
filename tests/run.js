@@ -323,7 +323,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const rising = (a) => a.every((x, i) => x >= 0 && (i === 0 || x > a[i - 1]));
   // every element the scripts, shortcuts and symbols use is still there
   const giKeep = ['nWon', 'nStreak', 'picker', 'pickSearch', 'pickRows', 'pickCount', 'left', 'word', 'btnHide', 'msg', 'wrongRow', 'wrongList',
-    'mid', 'board', 'tray', 'palette', 'famRow', 'varRow', 'right', 'quip', 'gallows', 'controls', 'theme', 'diff', 'famModeRow', 'famMode',
+    'mid', 'board', 'tray', 'palette', 'kb', 'varRow', 'bHover', 'bSpeak', 'right', 'quip', 'gallows', 'controls', 'theme', 'diff', 'famModeRow', 'famMode',
     'btnHint', 'btnList', 'btnPick', 'btnSound', 'btnNext', 'btnReveal'];
   check('Design 2c: every id is kept', giKeep.filter(id => !ids(gi).includes(id)), []);
   check('Design 2c: no id is used twice', ids(gi).filter((x, i, a) => a.indexOf(x) !== i), []);
@@ -1371,6 +1371,23 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Skriv: a word left out of the Bliss text is reached from the word beside it', [1, 2, 7].map(i => c.wSkippedBy(i).join()), ['0', '3', '6']);
   check('Skriv, the page: its words are reached by the keyboard and by switches',
     [/class="wpHit"[^>]*tabindex="0"/.test(app), /ev\.target\.matches\('\.wpHit'\)/.test(app), /if \(el\.click\) el\.click\(\);/.test(read('js/shared/switch.js'))], [true, true, true]);
+}
+
+/* ---------- Hänga gubbe has Blissbitar's keyboard (2026-12-25) ---------- */
+{
+  const ctx = vm.createContext({ wbLang: () => 'sv' });
+  vm.runInContext(read('js/shared/bitar-tangenter.js') + ';this.wbBitar = wbBitar', ctx);
+  vm.runInContext(read('js/engine/bliss-shapes.js') + ';this.SH = BLISS_SHAPES', ctx);
+  const B = ctx.wbBitar, gi = read('gissa.html'), bb = read('blissbitar.html');
+  check('Hänga gubbe: the keyboard is the one in Blissbitar, one source for both',
+    [gi, bb].map(p => [/src="js\/shared\/bitar-tangenter\.js"/.test(p), /href="css\/wb-bitar\.css"/.test(p), /show: 'A1'/.test(p)]), [[true, true, false], [true, true, false]]);
+  check('the keyboard: 22 keys, the split of digits and punctuation, and a key for every shape in the game',
+    [B.KEYS.length, B.keyOfElement(['Y', 20]) === B.keyOfFam.get('1'), B.keyOfElement(['Y', 21]) === B.keyOfFam.get('!'),
+     Object.keys(ctx.SH).map(k => k.match(/^Element([A-WY])(\d+)$/)).filter(m => m && B.keyOfElement([m[1], +m[2]]) === undefined).map(m => m[0])],
+    [22, true, true, []]);
+  const pic = (src, id) => (src.match(new RegExp('<button id="' + id + '".*?(<svg.*?</svg>)')) || [])[1];
+  check('Hänga gubbe: Peka and Läs upp look as in Blissbitar, and a hidden word is not read aloud',
+    [['bHover', 'bSpeak'].every(i => pic(gi, i) && pic(gi, i) === pic(bb, i)), /hideWord && !over \? tr\('The word is hidden'/.test(gi)], [true, true]);
 }
 
 /* ---------- 10e2. Blissbitar in place of Formfamiljer (2026-12-25) ---------- */

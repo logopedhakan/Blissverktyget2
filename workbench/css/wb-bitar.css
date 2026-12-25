@@ -1,0 +1,17 @@
+/* The keys of symbol parts (js/shared/bitar-tangenter.js): Blissbitar and Hänga gubbe.
+   The page sets --key (a key's side) and --cols. */
+#kb{display:grid;grid-template-columns:repeat(var(--cols),var(--key));grid-auto-rows:var(--key)}
+.key{position:relative;width:var(--key);height:var(--key);padding:0;border-radius:6px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.key svg{display:block;max-width:82%;max-height:82%}
+.key .t{font-size:calc(var(--key)*.36);font-weight:600;letter-spacing:.02em}
+.key[aria-pressed=true],.key.speaking{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#kbLeft,#kbRight{flex:none;display:flex;flex-direction:column}
+.key.side{flex:none;flex-direction:column;gap:2%}
+.key.side svg{width:54%;height:54%}
+.key.side span{font-size:calc(var(--key)*.19);line-height:1.1;white-space:nowrap}
+.key.fn{background:var(--panel-2)}
+.key.fn .t{font-size:calc(var(--key)*.45)}
+.key.side:disabled,.key.fn:disabled{color:var(--dim);cursor:default;opacity:.55}
+.key .n{position:absolute;top:4%;right:6%;min-width:1.5em;padding:0 .3em;border-radius:1em;font-size:calc(var(--key)*.2);font-weight:700;line-height:1.5;background:var(--on-accent);color:var(--accent)}
+.key:focus-visible{z-index:1;outline-offset:-1px}

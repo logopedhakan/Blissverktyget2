@@ -10,6 +10,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="css/wb-base.css">
+<link rel="stylesheet" href="css/wb-bitar.css">
 <style>
 body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
   background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
@@ -61,12 +62,21 @@ body.picker #picker{display:flex}
 /* board + tray centred in the free space — shortens the travel between
    picking an element and placing it (PeO, 2026-08-25) */
 #mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0}
-#palette{background:var(--panel-2);border-radius:14px;padding:8px 12px 12px}
-#famRow{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px}
-#famRow button{border-color:transparent;background:transparent;min-width:38px;height:34px;
-  display:inline-flex;align-items:center;justify-content:center;line-height:0}
-#famRow button.on{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#varRow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;min-height:64px}
+/* the keyboard is Blissbitar's own (2026-12-25): the same keys in the same places, 2 × 2 cm where
+   there is room, narrower in a narrow or low window */
+#palette{--cm:1cm;--cols:12;container-type:inline-size;flex:none}
+#kbWrap{--key:max(28px,min(calc(var(--cm)*2),calc((100cqw - 4px)/(var(--cols) + 1)),calc((100dvh - 450px)/2)));
+  display:flex;justify-content:center;align-items:center;gap:4px}
+/* right: green; wrong: faint and struck through; the key whose shapes show: marked */
+.key.found{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}
+.key.wrong{color:var(--dim);background:var(--panel-2);opacity:.6}
+.key.wrong::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:3px;background:var(--sel);transform:rotate(-38deg)}
+#kb .key:disabled{opacity:.35;cursor:default}
+/* the shapes of the chosen key, when the exact shape is asked for */
+#varRow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;min-height:64px;max-height:max(90px,20vh);overflow-y:auto;
+  background:var(--panel-2);border-radius:14px;padding:8px 12px;margin-bottom:8px}
+#varRow[hidden]{display:none}
+#varRow .lbl{align-self:center;color:var(--dim);font-size:13px}
 .varBtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 9px 4px}
 .varBtn.wrong{opacity:.35;text-decoration:line-through;pointer-events:none}
 .varBtn.found{border-color:var(--ok)}
@@ -137,6 +147,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   #board{flex:none;height:260px}
   #right{overflow:visible}
   #gallows{flex:none;height:240px}
+  #palette{--cols:6}
 }
 </style>
 </head>
@@ -166,8 +177,14 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
       <div id="tray"><span class="lbl">Hittat — klicka för att placera:</span></div>
     </div>
     <div id="palette" data-wb-group aria-label="Formerna att gissa">
-      <div id="famRow" role="tablist" aria-label="Formfamiljer"></div>
-      <div id="varRow"></div>
+      <div id="varRow" role="group" aria-label="Delens former" hidden></div>
+      <div id="kbWrap">
+        <div id="kbLeft">
+          <button id="bHover" class="key side" aria-pressed="false" title="Läs vid muspekare, i alla delar" aria-label="Läs vid muspekare" data-en-title="Read on mouse-over, in every part" data-en-aria="Read on mouse-over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="10.5" height="15.5" rx="5.25"/><path d="M7.75 8.5v3M16 9.7a4.2 4.2 0 0 1 0 6M18.7 7.2a7.8 7.8 0 0 1 0 11"/></svg><span data-en="Point">Peka</span></button>
+          <button id="bSpeak" class="key side" title="Läs upp ordet" data-en-title="Read the word aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span class="lbl" data-en="Read">Läs upp</span></button>
+        </div>
+        <div id="kb" role="group" aria-label="Tangentbord med symboldelar" data-en-aria="Keyboard with symbol parts"></div>
+      </div>
     </div>
   </section>
   <aside id="right" aria-label="Spelet och inställningar">
@@ -208,7 +225,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
             </select>
           </label>
           <label id="famModeRow" class="tgl"><input type="checkbox" id="famMode" role="switch" checked> Rätt familj räcker</label>
-          <div id="keyHint"><b>#</b> + bokstav väljer familj</div>
+          <div id="keyHint"><b>#</b> + bokstav väljer en tangent</div>
         </div>
       </div>
     </div>
@@ -233,6 +250,7 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 <script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
 <script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
 <script src="js/data/glosses-sv.js"></script>
+<script src="js/shared/bitar-tangenter.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -259,7 +277,10 @@ if (LNG === 'en') {
   $('left').setAttribute('aria-label', 'Game board');
   $('board').setAttribute('aria-label', "The symbol's grid");
   $('gallows').setAttribute('aria-label', 'The hangman figure');
-  $('famRow').setAttribute('aria-label', 'Form families');
+  $('varRow').setAttribute('aria-label', "The part's shapes");
+  for (const el of $('palette').querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  for (const el of $('palette').querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
+  for (const el of $('palette').querySelectorAll('[data-en-aria]')) el.setAttribute('aria-label', el.dataset.enAria);
   document.querySelector('#wrongRow .lbl').textContent = 'Wrong guesses:';
   $('theme').parentElement.firstChild.nodeValue = 'Theme';
   $('diff').parentElement.firstChild.nodeValue = 'Level';
@@ -267,7 +288,7 @@ if (LNG === 'en') {
                  diff: ['Easy · everyday words', 'Medium · all yellow words', 'Hard · all words'] };
   for (const id in opts) [...$(id).options].forEach((o, i) => { o.textContent = opts[id][i]; });
   $('famModeRow').lastChild.nodeValue = ' Family is enough';
-  $('keyHint').innerHTML = '<b>#</b> + a letter picks a family';
+  $('keyHint').innerHTML = '<b>#</b> + a letter picks a key';
   $('btnHint').textContent = 'Hint';
   $('btnHint').title = 'Shows a shape — costs a miss';
   $('btnList').textContent = 'Own word list…';
@@ -352,13 +373,13 @@ function pool() {
 let target = null;        // the symbol
 let T = [];               // [{fam,sub,clock,x,y,placed}]
 let wrong = new Set();    // wrong-guessed keys "F/s/c"
-let wrongFams = new Set();// wrong-guessed families (family mode)
+let wrongKeys = new Set();// wrong-guessed keys of the keyboard (family mode), as indexes in KEYS
 let foundQueue = [];      // tray tokens: keys waiting to be placed
 let activeTok = null;     // key being placed
 let ghost = null;         // {x,y} in half-units
 let misses = 0, over = false, wonRound = false;
 let nWon = 0, nStreak = 0;
-let curFam = 'B';
+let curKey = -1;          // the key whose shapes show, when the exact shape is asked for
 const key = (f, s, c) => f + '/' + s + '/' + canonClock(f, s, +c);
 
 function newWord() {
@@ -370,7 +391,7 @@ function newWord() {
 function startWord(sym) {
   target = sym;
   T = target.e.map(e => ({ fam: e[0], sub: e[1], clock: e[2], x: e[4], y: e[5], placed: false }));
-  wrong = new Set(); wrongFams = new Set(); foundQueue = []; activeTok = null; ghost = null; misses = 0; over = false; wonRound = false;
+  wrong = new Set(); wrongKeys = new Set(); curKey = -1; foundQueue = []; activeTok = null; ghost = null; misses = 0; over = false; wonRound = false;
   setQuip('');
   renderWord();
   say('');
@@ -497,30 +518,58 @@ function renderGallows() {
 }
 
 /* ---- palette ---- */
-function renderFams() {
-  const row = $('famRow'); row.innerHTML = '';
-  for (const f of Object.keys(families).sort()) {
-    const b = document.createElement('button');
-    b.innerHTML = glyph(f, families[f][0], 3.0)
-      .replace(/stroke-width="([\d.]+)"/, (m, w) => `stroke-width="${Math.round(w * 1.7)}"`);
-    b.className = f === curFam ? 'on' : '';
-    b.title = f;
-    // choosing a family lands focus IN the element row (the workbench
-    // pattern): next stop is picking an element, never the groups again
-    b.onclick = () => { curFam = f; renderFams(); renderVars(true); };
-    row.appendChild(b);
-  }
+/* the keys are Blissbitar's (js/shared/bitar-tangenter.js). With "the right family is enough" a
+   key is the guess; otherwise it shows its shapes, and one of them is the guess */
+const PARTS = wbBitar.KEYS, keyOf = (t) => wbBitar.keyOfElement([t.fam, t.sub]);
+$('palette').style.setProperty('--cm', wbBitar.own('cm', 96 / 2.54, 15, 120) + 'px');
+const keyBtns = PARTS.map((k, i) => {
+  const b = document.createElement('button');
+  b.className = 'key'; b.title = wbBitar.keyName(k);
+  b.onclick = () => pressKey(i);
+  $('kb').appendChild(b);
+  return b;
+});
+// a key with no shape to guess (the letters: no word in the game is built from them)
+const playable = PARTS.map((k, i) => Object.keys(families).some(f => families[f].some(n => wbBitar.keyOfElement([f, n]) === i)));
+let keyPx = 0;
+function drawKeys() {
+  const px = keyBtns[0].offsetWidth;
+  if (!px || px === keyPx) return;
+  keyPx = px;
+  PARTS.forEach((k, i) => { keyBtns[i].innerHTML = wbBitar.draw(k, px, 0.55 * wbBitar.own('linje', 42, 15, 100) / 42); });
+}
+function renderKeys() {
+  drawKeys();
+  const exact = !$('famMode').checked;
+  PARTS.forEach((k, i) => {
+    const b = keyBtns[i], mine = T.filter(t => keyOf(t) === i);
+    const found = mine.some(t => t.placed && !t.revealed) && !mine.some(t => !t.placed);
+    const bad = wrongKeys.has(i);
+    b.classList.toggle('found', found); b.classList.toggle('wrong', bad);
+    b.disabled = !playable[i];
+    if (exact) b.setAttribute('aria-pressed', String(i === curKey)); else b.removeAttribute('aria-pressed');
+    b.setAttribute('aria-label', wbBitar.keyName(k) + (found ? tr(', right', ', rätt') : bad ? tr(', wrong', ', fel') : ''));
+  });
+}
+function pressKey(i) {
+  if (!playable[i]) return;
+  if ($('famMode').checked) { guessKey(i); return; }
+  curKey = i; renderKeys(); renderVars(true);
 }
 function renderVars(focusFirst = false) {
   const row = $('varRow'); row.innerHTML = '';
-  for (const sub of families[curFam]) {
-    for (const clock of distinctClocks(curFam, sub)) {
-      const k = key(curFam, sub, clock);
+  row.hidden = $('famMode').checked;
+  if (row.hidden) return;
+  if (curKey < 0) { row.innerHTML = '<span class="lbl">' + tr('Choose a key — its shapes show here.', 'Välj en tangent — dess former visas här.') + '</span>'; return; }
+  for (const fam of Object.keys(families).sort()) for (const sub of families[fam]) {
+    if (wbBitar.keyOfElement([fam, sub]) !== curKey) continue;
+    for (const clock of distinctClocks(fam, sub)) {
+      const k = key(fam, sub, clock);
       const b = document.createElement('button');
-      b.className = 'varBtn' + (wrong.has(k) || wrongFams.has(curFam) ? ' wrong' : '') +
+      b.className = 'varBtn' + (wrong.has(k) ? ' wrong' : '') +
         (T.some(t => t.placed && key(t.fam, t.sub, t.clock) === k) ? ' found' : '');
-      b.innerHTML = `${glyph(curFam, sub, 4.6, clock)}<span style="font-size:10px;color:var(--dim)">${curFam}${sub}</span>`;
-      b.title = 'Gissa: ingår denna form?';
+      b.innerHTML = `${glyph(fam, sub, 4.6, clock)}<span style="font-size:10px;color:var(--dim)">${fam}${sub}</span>`;
+      b.title = tr('Guess: is this shape in it?', 'Gissa: ingår denna form?');
       b.onclick = () => guess(k);
       row.appendChild(b);
     }
@@ -541,40 +590,42 @@ function renderTray() {
   });
 }
 function renderWrong() {
-  const has = wrong.size || wrongFams.size;
+  const has = wrong.size || wrongKeys.size;
   $('wrongRow').hidden = !has;
   if (!has) return;
   let h = '';
   const bold = (s) => s.replace(/stroke-width="([\d.]+)"/, (m, w) => `stroke-width="${Math.round(w * 1.7)}"`);
-  for (const fam of wrongFams) h += `<span class="wrongG">${bold(glyph(fam, families[fam][0], 3.0))}</span>`;
+  for (const i of wrongKeys) h += `<span class="wrongG">${wbBitar.draw(PARTS[i], 34, 0.7)}</span>`;
   for (const k of wrong) {
     const [fam, sub, clock] = k.split('/');
     h += `<span class="wrongG">${bold(glyph(fam, +sub, 3.0, +clock))}</span>`;
   }
   $('wrongList').innerHTML = h;
 }
-function renderAll() { renderBoard(); renderGallows(); renderFams(); renderVars(); renderTray(); renderWrong();
+function renderAll() { renderBoard(); renderGallows(); renderKeys(); renderVars(); renderTray(); renderWrong();
   $('nWon').textContent = nWon; $('nStreak').textContent = nStreak; }
 
 /* ---- game logic ---- */
-function autoPlaceFamily(fam) {
-  const hits = T.filter(t => !t.placed && t.fam === fam);
+function autoPlaceKey(i) {
+  const hits = T.filter(t => !t.placed && keyOf(t) === i);
   for (const h of hits) { h.placed = true; h.justPlaced = true; }
   return hits.length;
 }
+// Tillval (Håkan, 2026-08-26): rätt FAMILJ räcker — formen sätts på rätt plats. Since
+// 2026-12-25 the guess is a key of Blissbitar's keyboard; some keys stand for two families
+function guessKey(i) {
+  if (over || wrongKeys.has(i)) return;
+  const n = autoPlaceKey(i);
+  if (n) {
+    say(n > 1 ? tr(`Right! ${n} shapes placed.`, `Rätt! ${n} former på plats.`) : tr('Right! Shape placed.', 'Rätt! Formen på plats.'), 'good');
+    if (T.every(t => t.placed)) win();
+  } else if (T.some(t => keyOf(t) === i)) {
+    say(tr('Already in place.', 'Den är redan på plats.'), '');
+  } else { wrongKeys.add(i); miss(tr('No — no such shape is in it.', 'Nej — ingen sådan form ingår.')); }
+  renderAll();
+}
 function guess(k) {
   if (over || wrong.has(k)) return;
-  // Tillval (Håkan, 2026-08-26): rätt FAMILJ räcker — formen sätts på rätt plats
-  if ($('famMode').checked) {
-    const fam = k.split('/')[0];
-    if (wrongFams.has(fam)) return;
-    const n = autoPlaceFamily(fam);
-    if (n) {
-      say(n > 1 ? tr(`Right family! ${n} shapes placed.`, `Rätt familj! ${n} former på plats.`) : tr('Right family! Shape placed.', 'Rätt familj! Formen på plats.'), 'good');
-      if (T.every(t => t.placed)) win();
-    } else { wrongFams.add(fam); miss(tr('No — no shape from that family is in it.', 'Nej — ingen form ur den familjen ingår.')); }
-    renderAll(); return;
-  }
   const hits = T.filter(t => !t.placed && key(t.fam, t.sub, t.clock) === k &&
                              !foundQueue.includes(k) || false);
   const instances = T.filter(t => !t.placed && key(t.fam, t.sub, t.clock) === k).length;
@@ -782,8 +833,8 @@ $('btnHint').onclick = () => {
   const h = left[Math.floor(Math.random() * left.length)];
   misses++; renderGallows();
   if ($('famMode').checked) {
-    const n = autoPlaceFamily(h.fam);
-    say(tr(`Hint: the family was there — ${n} shape${n > 1 ? 's' : ''} placed. (${GALLOWS.length - misses} left)`, `Ledtråd: familjen fanns — ${n} form${n > 1 ? 'er' : ''} på plats. (${GALLOWS.length - misses} kvar)`), 'good');
+    const n = autoPlaceKey(keyOf(h));
+    say(tr(`Hint: ${n} shape${n > 1 ? 's' : ''} placed. (${GALLOWS.length - misses} left)`, `Ledtråd: ${n} form${n > 1 ? 'er' : ''} på plats. (${GALLOWS.length - misses} kvar)`), 'good');
     if (T.every(t => t.placed)) win();
     renderAll();
   } else {
@@ -852,10 +903,10 @@ $('pickSearch').addEventListener('input', renderPicker);
 $('btnNext').onclick = newWord;
 $('btnReveal').onclick = () => { if (!over) { misses = GALLOWS.length; lose(); } };
 /* arrows walk each palette row, like the workbench's shape row */
-for (const rowId of ['famRow', 'varRow', 'tray']) {
+for (const rowId of ['kb', 'varRow', 'tray']) {
   $(rowId).addEventListener('keydown', (ev) => {
     if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
-    const btns = [...$(rowId).querySelectorAll('button')];
+    const btns = [...$(rowId).querySelectorAll('button:not(:disabled)')];
     const i = btns.indexOf(document.activeElement);
     if (i < 0) return;
     ev.preventDefault();
@@ -884,7 +935,7 @@ document.addEventListener('keydown', (ev) => {
 /* Words and Settings are two tabs; the chosen one is remembered (2026-12-10) */
 const sideTabs = wbTabs($('sideTabs'), { key: 'gissa-tab' });
 /* Kortkommando (Håkans blissanvändare, 2026-09-24): # följt av en bokstav
-   väljer familjen — för fjärrstyrning, styrplatta och externa tangentbord.
+   väljer tangenten — för fjärrstyrning, styrplatta och externa tangentbord.
    I "familj räcker"-läget är det samtidigt gissningen. */
 let hashArmed = 0;
 document.addEventListener('keydown', (ev) => {
@@ -892,20 +943,28 @@ document.addEventListener('keydown', (ev) => {
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
   if (ev.key === '#') {
     hashArmed = Date.now(); ev.preventDefault();
-    say(tr('# — press the family letter (A–Y).', '# — tryck familjens bokstav (A–Y).'), ''); return;
+    say(tr('# — press the letter of the family (A–Y).', '# — tryck familjens bokstav (A–Y).'), ''); return;
   }
   if (!hashArmed) return;
   if (ev.key.length !== 1) return;                 // Shift/Alt etc: keep waiting
   if (Date.now() - hashArmed > 4000) { hashArmed = 0; return; }
   hashArmed = 0;
   const f = ev.key.toUpperCase();
-  if (!families[f]) { say(tr('No family is called ', 'Ingen familj heter ') + f + '.', 'bad'); return; }
+  const i = wbBitar.keyOfFam.get(f === 'Y' ? '1' : f);
+  if (i === undefined || !playable[i]) { say(tr('No family is called ', 'Ingen familj heter ') + f + '.', 'bad'); return; }
   ev.preventDefault();
-  curFam = f; renderFams(); renderVars();
-  if ($('famMode').checked && !over) guess(key(f, families[f][0], 1));
-  else say(tr('Family ', 'Familj ') + f + tr(' — pick a shape.', ' — välj en form.'), '');
+  pressKey(i);
+  if (!$('famMode').checked) say(wbBitar.keyName(PARTS[i]) + tr(' — pick a shape.', ' — välj en form.'), '');
 });
 $('diff').onchange = newWord;
+$('famMode').onchange = renderAll;               // a key is the guess, or shows its shapes
+/* Point and Read aloud beside the keys, as in Blissbitar. A hidden word is not given away */
+$('bHover').hidden = !WB_SPEECH;
+$('bHover').onclick = () => wbHover.set(!wbHover.on());
+const paintHover = () => $('bHover').setAttribute('aria-pressed', String(wbHover.on()));
+wbStyr.onChange(paintHover); paintHover();
+wbSpeakButton($('bSpeak'), () => (hideWord && !over ? tr('The word is hidden', 'Ordet är dolt') : wordText()), (m) => say(m, ''));
+wbSpeakHotkey(() => $('bSpeak').click());
 /* theme: the game's OWN setting (gissa-theme), independent of WinBliss (PeO's call) */
 function applyTheme(mode) {
   if (mode === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -920,9 +979,11 @@ newWord();
 /* the first render can run before layout settles (the frame then follows the
    svg's default size, not the real box) — redraw whenever the box changes */
 new ResizeObserver(() => renderBoard()).observe($('board'));
+new ResizeObserver(drawKeys).observe($('kb'));
 
 /* keys on New word and Hint (2026-11-20) — set in js/shared/styrning.js (WB_KEYMAP), changeable */
-const KEYS = wbButtonKeys([{ id: 'btnNext' }, { id: 'btnHint' }], { tool: 'gissa' });
+const KEYS = wbButtonKeys([{ id: 'btnNext' }, { id: 'btnHint' },
+  { id: 'bSpeak', of: 'alla:speak', name: () => tr('read the word aloud', 'läs upp ordet') }], { tool: 'gissa' });
 /* delade $-genvägar (shortcuts.js) */
 wbShortcuts({
   title: () => tr('Hangman', 'Hänga gubbe'),
@@ -932,7 +993,7 @@ wbShortcuts({
   },
   extra: () => [
     ...KEYS.rows(),
-    [tr('# + letter', '# + bokstav'), tr('pick a form family (A–Y) — in family mode this is the guess', 'välj formfamilj (A–Y) — i familjeläget är det gissningen')],
+    [tr('# + letter', '# + bokstav'), tr('press the key of a family (A–Y) — in family mode this is the guess', 'tryck på familjens tangent (A–Y) — i familjeläget är det gissningen')],
     [tr('Arrows + Enter', 'Pilar + Enter'), tr('place a found shape on the grid', 'placera en hittad form på rutnätet')],
   ],
 });
