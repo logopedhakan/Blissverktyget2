@@ -1437,17 +1437,17 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /\.wToggle:not\(\.on\)\{opacity/.test(html)],
     [true, ['wtList', 'wtChooser'], false]);
   const cls = (id) => ((html.match(new RegExp(`<button id="${id}"[^>]*?class="([^"]*)"`)) || [])[1] || '');
-  check('design 2a: beside the text, Diktera stands out and Blissbitar and ⚙ are quiet',
-    [['wMic'].map(cls), ['wFam', 'wSettings', 'wHelp'].map(cls),
+  check('design 2a: beside the text, Diktera stands out and ⚙ is quiet',
+    [['wMic'].map(cls), ['wSettings', 'wHelp'].map(cls),
      /<div id="wInActs">/.test(html), /tr\('Dictate', 'Diktera'\)/.test(app)],
-    [['wMain'], ['quiet', 'quiet', 'quiet'], true, true]);
+    [['wMain'], ['quiet', 'quiet'], true, true]);
   // 2026-12-25: the tools are in the top bar left of Lista; under the page is what is done while writing
   const head = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
   check('Skriv: open, save, share and send are in the top bar, left of Lista',
     [head.includes('id="wTools"'), head.indexOf('id="wTools"') < head.indexOf('id="wtSeg"'), /append\(\$\('wTools'\)\)/.test(app)], [true, true, true]);
   const ft = html.slice(html.indexOf('<div id="wFoot"'), html.indexOf('id="wHint"'));
-  check('Skriv: the row under the page — read, the caret, copy and paste, erase',
-    [...ft.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), ['wHover', 'wSpeak', 'wToStart', 'wToEnd', 'wCopy', 'wPaste', 'wErase', 'wEraseWord', 'wClear']);
+  check('Skriv: the row under the page — read, the caret, copy and paste, Blissbitar, erase',
+    [...ft.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), ['wHover', 'wSpeak', 'wToStart', 'wToEnd', 'wCopy', 'wPaste', 'wFam', 'wErase', 'wEraseWord', 'wClear']);
   const pic = (src, id) => (src.match(new RegExp('<button id="' + id + '".*?(<svg.*?</svg>)')) || [])[1];
   const bits = read('blissbitar.html');
   check('Skriv: Peka, Läs upp and Töm have the same pictures as in Blissbitar',

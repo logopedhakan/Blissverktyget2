@@ -196,7 +196,7 @@ body.wnochooser #wChooser{display:none !important}
    &verktyg=0 hides the tools row too. Licensing note: the attribution that
    the footer carried stays in every export and on the normal view. */
 body.embed header,body.embed #colophon,body.embed #wHint{display:none}
-/* the clean view still carries ONE settings button, beside Blissbitar (PeO
+/* the clean view still carries ONE settings button, beside Diktera (PeO
    2026-09-11): the URL sets the start state, ⚙ adjusts in the moment */
 #wSettings{display:none;font-size:18px;line-height:1;padding:4px 10px 6px}
 body.embed #wSettings{display:inline-block}
@@ -276,7 +276,7 @@ body.writing #editor{display:none}
 #wInput{flex:1;font-size:15px;font:inherit;resize:vertical;min-height:38px;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink)}
 #wMic{line-height:1}
 /* beside the text field (2026-11-26): Diktera is the clear main
-   action; Blissbitar and ⚙ are quiet (css/wb-base.css .quiet). They
+   action; ⚙ is quiet (css/wb-base.css .quiet). They
    move as one block: on a narrow window the block goes under the text field. */
 #wInActs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:flex-start;flex:0 1 auto;min-width:0}
 #wInActs > button{white-space:nowrap;min-height:var(--target)}
@@ -383,11 +383,15 @@ body.writing header #wtSeg > button,body.writing header #btnWrite,body.writing h
 body.writing header #wtSeg .bIcon,body.writing header #btnWrite .bIcon,body.writing header #btnHelp .bIcon{margin:0}
 body.writing header #wtSeg .bIcon svg,body.writing header #btnWrite .bIcon svg,body.writing header #btnHelp .bIcon svg{height:15px}
 /* under the page: a picture over the word, as Blissbitar's keys */
-#wFoot{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:center;padding:8px 14px 10px;border-top:1px solid var(--rule-soft)}
-#wFoot button{min-width:68px}
+/* one button's room between the groups (Håkan, 2026-12-25), less where the row would not fit */
+#wFoot{display:flex;flex-wrap:wrap;gap:var(--s2) clamp(12px,calc((100% - 738px)/4),64px);align-items:center;padding:8px 14px 10px;border-top:1px solid var(--rule-soft)}
+#wFoot button{min-width:64px;padding:5px 5px 4px}
 body.writing #toast{bottom:112px}    /* over the row, not on it */
 #wFoot button[hidden]{display:none}
+#wFoot .bIcon{margin:0}
 #wFoot .bIcon svg{height:26px;width:26px}
+#wFoot #wFam .bIcon svg{width:auto;height:22px}
+@media (max-width: 1700px){#wHint{display:none}}    /* the row goes first */
 #wFoot button[aria-pressed="true"],#wFoot button.speaking{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 @media (any-hover:none){#wHover{display:none}}
 body.writing:not(.embed) header .wbHoverBtn{display:none}    /* Peka is under the page; Editera keeps the one in the top bar */
@@ -504,7 +508,6 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
       <div id="wInActs">
         <button id="wMic" class="wMain" title="Dictate" aria-label="Dictate">🎤 Dictate</button>
         <button id="wAI" title="Let AI interpret the sentence into Bliss grammar — every choice stays editable" style="display:none">✨ Interpret</button>
-        <button id="wFam" class="quiet" title="Write with symbol parts without leaving Write">⬡ Blissbitar…</button>
         <button id="wSettings" class="quiet" title="Settings" aria-label="Settings">⚙</button>
         <!-- the header (and its ? Help) is hidden when embedded: help in the tools row instead -->
         <button id="wHelp" class="quiet" title="Help: all keyboard shortcuts">? Help</button>
@@ -532,6 +535,9 @@ kbd{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11
       <div class="tBtns" id="wgCopy" role="group" aria-label="Copy and paste">
         <button id="wCopy"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5"/></svg></span><span class="lbl">Copy</span></button>
         <button id="wPaste"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 5zM12 10v7M9 14.2l3 3 3-3"/></svg></span><span class="lbl">Paste</span></button>
+      </div>
+      <div class="tBtns" id="wgBits">
+        <button id="wFam" title="Write with symbol parts without leaving Write">Blissbitar</button>
       </div>
       <div class="tBtns" id="wgErase" role="group" aria-label="Erase">
         <button id="wErase"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5h11.5v13H9L3 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg></span><span class="lbl">Erase</span></button>

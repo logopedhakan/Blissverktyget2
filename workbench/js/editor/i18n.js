@@ -19,7 +19,7 @@ const SV = [
   ['#wClear .lbl', 'Töm'],
   ['#wNoSymPrev', '◀ Förra'],
   ['#wNoSymNext', 'Nästa ▶'],
-  ['#wFam', '⬡ Blissbitar…'],
+  ['#wFam', 'Blissbitar'],
   ['#wSpeak .lbl', 'Läs upp'],
   ['#wHover .lbl', 'Peka'],
   ['#wToStart .lbl', 'Till början'],
