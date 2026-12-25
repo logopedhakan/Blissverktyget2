@@ -329,8 +329,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Design 2c: no id is used twice', ids(gi).filter((x, i, a) => a.indexOf(x) !== i), []);
   // Hänga gubbe: the game first (New word is the one main action), then Words and Settings that fold
   check('Hänga gubbe: the game first, then the Words and Settings tabs',
-    rising(order(gi, ['gallows', 'btnNext', 'btnHint', 'btnSound', 'btnReveal', 'sideTabs', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
-  check('Hänga gubbe: New word is the one primary button', [(markup(gi).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="btnNext" class="primary">/.test(gi)], [1, true]);
+    rising(order(gi, ['kb', 'btnHint', 'btnNext', 'gallows', 'btnSound', 'btnReveal', 'sideTabs', 'secWords', 'btnList', 'btnPick', 'secSettings', 'theme', 'diff', 'famMode', 'keyHint'])), true);
+  check('Hänga gubbe: New word is the one primary button', [(markup(gi).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="btnNext" class="key side primary"/.test(gi)], [1, true]);
+  check("Hänga gubbe: Hint and New word one key's space to the right of the keyboard",
+    [/<div id="kbRight">\s*<button id="btnHint"[^\n]*\n\s*<button id="btnNext"/.test(gi), /#kbRight\{margin-left:calc\(var\(--key\) - 4px\)\}/.test(gi)], [true, true]);
   check('Hänga gubbe: Words and Settings are two tabs, the chosen one remembered',
     [/<div id="sideTabs" class="wbTabs" role="tablist"/.test(gi), /<div id="secWords" class="sec" role="tabpanel" aria-labelledby="tabWords">/.test(gi),
      /<div id="secSettings" class="sec" role="tabpanel" aria-labelledby="tabSettings" hidden>/.test(gi),

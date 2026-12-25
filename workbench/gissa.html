@@ -65,8 +65,13 @@ body.picker #picker{display:flex}
 /* the keyboard is Blissbitar's own (2026-12-25): the same keys in the same places, 2 × 2 cm where
    there is room, narrower in a narrow or low window */
 #palette{--cm:1cm;--cols:12;container-type:inline-size;flex:none}
-#kbWrap{--key:max(28px,min(calc(var(--cm)*2),calc((100cqw - 4px)/(var(--cols) + 1)),calc((100dvh - 450px)/2)));
+#kbWrap{--key:max(28px,min(calc(var(--cm)*2),calc((100cqw - 4px)/(var(--cols) + 3)),calc((100dvh - 450px)/2)));
   display:flex;justify-content:center;align-items:center;gap:4px}
+/* Hint and New word: one key's space to the right of the keyboard (2026-12-25) */
+#kbRight{margin-left:calc(var(--key) - 4px)}
+#kbRight .wbi{margin:0;gap:1px}
+#kbRight .wbi svg{width:auto;height:calc(var(--key)*.27);max-width:none;max-height:none}
+#btnNext .wbi svg{height:calc(var(--key)*.3)}
 /* right: green; wrong: faint and struck through; the key whose shapes show: marked */
 .key.found{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}
 .key.wrong{color:var(--dim);background:var(--panel-2);opacity:.6}
@@ -97,14 +102,12 @@ body.picker #picker{display:flex}
 /* tall stage: the gallows fills the column's full height */
 #gallows{background:var(--panel);border:1px solid var(--rule);border-radius:14px;width:100%;
   flex:1 1 auto;min-height:150px}
-/* the right column: the game first — New word, Hint, Sound, Give up, two by two under
-   New word — then the tabs Words (an own list, choosing a word) and Settings (2026-12-10) */
+/* the right column: the game first — Sound and Give up (New word and Hint are beside the
+   keyboard) — then the tabs Words (an own list, choosing a word) and Settings (2026-12-10) */
 #controls{display:flex;flex-direction:column;gap:var(--s2);flex:none}
 #controls > *{flex-shrink:0}
 #gameBtns{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
-#btnNext,#btnReveal{grid-column:1 / -1}
 #gameBtns > button,#controls .secBody > button{min-height:var(--target);text-align:left;display:flex;align-items:center}
-#btnNext{min-height:52px;font-size:17px;justify-content:center}
 /* Words and Settings: two tabs (2026-12-10), the open part in a card under them */
 #controls .sec{border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
 #controls .secBody{display:flex;flex-direction:column;gap:10px;padding:12px}
@@ -148,6 +151,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
   #right{overflow:visible}
   #gallows{flex:none;height:240px}
   #palette{--cols:6}
+  /* no room beside the keys: Hint and New word on a row of their own under them */
+  #kbWrap{--key:max(28px,min(calc(var(--cm)*2),calc((100cqw - 4px)/(var(--cols) + 1))));flex-wrap:wrap}
+  #kbRight{flex:0 0 100%;flex-direction:row;justify-content:center;gap:var(--s2);margin:var(--s2) 0 0}
 }
 </style>
 </head>
@@ -184,6 +190,10 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
           <button id="bSpeak" class="key side" title="Läs upp ordet" data-en-title="Read the word aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span class="lbl" data-en="Read">Läs upp</span></button>
         </div>
         <div id="kb" role="group" aria-label="Tangentbord med symboldelar" data-en-aria="Keyboard with symbol parts"></div>
+        <div id="kbRight">
+          <button id="btnHint" class="key side" title="Visar en form — kostar en miss"><span class="lbl" data-en="Hint">Ledtråd</span></button>
+          <button id="btnNext" class="key side primary" title="Nytt ord" data-en-title="New word"><span class="lbl" data-en="New word">Nytt ord</span></button>
+        </div>
       </div>
     </div>
   </section>
@@ -193,8 +203,6 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <div id="controls">
       <!-- the game first; then Words and Settings as two tabs (2026-12-10, js/shared/flikar.js) -->
       <div id="gameBtns">
-        <button id="btnNext" class="primary">Nytt ord</button>
-        <button id="btnHint" title="Visar en form — kostar en miss">Ledtråd</button>
         <button id="btnSound" title="Gubbens röst och ljudeffekter">🔊 Ljud på</button>
         <button id="btnReveal" title="Visar symbolen">Ge upp</button>
       </div>
@@ -289,14 +297,12 @@ if (LNG === 'en') {
   for (const id in opts) [...$(id).options].forEach((o, i) => { o.textContent = opts[id][i]; });
   $('famModeRow').lastChild.nodeValue = ' Family is enough';
   $('keyHint').innerHTML = '<b>#</b> + a letter picks a key';
-  $('btnHint').textContent = 'Hint';
   $('btnHint').title = 'Shows a shape — costs a miss';
   $('btnList').textContent = 'Own word list…';
   $('btnList').title = 'Open your own word list (.wbs)';
   $('btnPick').textContent = 'Choose a word…';
   $('btnSound').title = "The man's voice and sound effects";
   $('btnHide').title = 'Hide or show the word — a hidden word is revealed when the round ends';
-  $('btnNext').textContent = 'New word';
   $('btnReveal').textContent = 'Give up';
   $('btnReveal').title = 'Shows the symbol';
   document.querySelector('footer').firstChild.nodeValue = "WinBliss² · an exercise on Håkan Larsson's idea · 2026 AnyCom AB · CC BY 4.0 · ";
