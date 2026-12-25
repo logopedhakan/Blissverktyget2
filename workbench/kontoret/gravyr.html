@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Gravyr</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* Gravyr: a tag for a laser, with text and a picture. The card is shown in its
+   real proportion; the file is an SVG in millimetres (js/gravyr-logik.js). */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:0 16px 10px}
+#left{display:flex;flex-direction:column;gap:8px;min-height:0}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3)}
+#stage svg{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.2);display:block}
+/* the text is written right on the card: a text field over the card's text, in the same
+   typeface, size and place. While you write it shows the letters; otherwise the card's own text shows. */
+#cardBox{position:relative}
+#cardSvg{cursor:text}
+#txt{position:absolute;margin:0;padding:0;border:0;border-radius:2px;background:transparent;color:transparent;caret-color:#000;
+  white-space:pre-wrap;overflow:hidden;resize:none;text-align:center;letter-spacing:0;font-weight:400;
+  outline:2px dashed transparent;outline-offset:4px;cursor:text}
+#txt.start{text-align:left}
+#txt:hover{outline-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+#txt:focus{outline-color:var(--accent);color:#000;-webkit-text-stroke:var(--tw, 0px) #000}
+#txt::placeholder{color:#8a8a8a}
+#cardBox.editing #cardSvg text{visibility:hidden}
+.hint{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
+#fit{font-size:15px;font-weight:600;min-height:1.4em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#fit.bad{color:var(--sel)}
+#fit .hint{font-weight:400;color:var(--dim)}
+#side{display:flex;flex-direction:column;gap:8px;min-height:0}
+#panels{flex:1;min-height:0;overflow-y:auto;padding:2px}
+.pane{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:12px}
+/* under the card: read aloud, dictate, paste */
+#cardBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none}
+#cardBar .kr{justify-content:center;min-width:0}
+.lbl{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:600}
+.lbl .ic svg{width:20px;height:20px}
+.lbl output{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+/* a setting on one row: its name and value, then − slider + */
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.sl .lbl{font-size:14px;line-height:1.2;flex-wrap:wrap;row-gap:2px}
+.sl .lbl output{margin-left:6px;white-space:nowrap}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{flex:none;width:var(--target);padding:0;font-size:22px;font-weight:700;line-height:1}
+.stepper input{width:88px;min-width:0}
+/* width and height: write the millimetres; − and + change 1 mm (hold to go on) */
+.stepper input[type="number"]{width:88px;font-size:18px;font-weight:700;text-align:center;padding:6px 4px;font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14.5px;font-weight:600;min-height:var(--target)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:3px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
+.seg button{min-width:0;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:transparent;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+select{width:100%}
+/* the picture: what is chosen now, and three ways to choose */
+#picNow{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel-2);min-height:72px}
+#picNow .ph{width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;color:#000}
+#picNow .ph svg{width:40px;height:40px}
+#picNow .ph img{width:56px;height:56px;object-fit:contain;border-radius:8px}
+#picNow b{flex:1;min-width:0;font-size:15px}
+#picNow button{flex:none}
+.picBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.picBtns .kb{min-width:0;padding-left:2px;padding-right:2px}
+/* the dialog with the pictures */
+#picDlg{width:min(720px,94vw)}
+#picDlg h3{font-size:15.5px;margin:4px 0 8px}
+.picGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:12px}
+.picGrid button{padding:0;min-height:64px;display:flex;align-items:center;justify-content:center;position:relative}
+.picGrid button .ic svg{width:36px;height:36px}
+.picGrid button img{width:54px;height:54px;object-fit:contain;border-radius:6px;background:#fff}
+.picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
+/* taking a photo */
+#camDlg{width:min(680px,94vw)}
+#camVideo{display:block;width:100%;max-height:60vh;background:#000;border-radius:var(--r2)}
+.holeSides{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.holeSides button{font-size:20px}
+/* saving: as SVG (for the laser) or as PNG (a picture), in the picture folder */
+#saveBar{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#saveBar button{min-height:56px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+#about{font-size:13px;color:var(--dim);line-height:1.35}
+/* phones and tablets: one column, and the page scrolls */
+@media (max-width:860px){
+  html,body{height:auto} body{height:auto;min-height:100dvh;overflow:auto}
+  main{grid-template-columns:1fr}
+  #stage{flex:none;height:50vh}
+  #panels{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="tag"></span><span data-en="Engraving tag">Gravyr</span></h1>
+  <span class="grow"></span>
+  <div class="ktEnd">
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <section id="left" aria-label="Kortet" data-en-label="The tag">
+    <div id="stage"><div id="cardBox"><div id="cardSvg"></div><textarea id="txt" wrap="off" rows="1" maxlength="400" spellcheck="true" aria-label="Kortets text" data-en-label="The tag's text" placeholder="Skriv här…" data-en-ph="Write here…"></textarea></div></div>
+    <div id="cardBar">
+      <button id="btnSpeak" type="button" class="kr" data-ic="speak" data-en="Read aloud"><span class="w">Läs upp</span></button>
+      <button id="btnDict" type="button" class="kr" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden på kortet" data-en-title="Speak, and the words are written on the tag"><span class="w">Diktera</span></button>
+      <button id="btnPaste" type="button" class="kr" data-ic="paste" data-en="Paste" title="Klistra in en text eller en bild (Ctrl+V)" data-en-title="Paste a text or a picture (Ctrl+V)"><span class="w">Klistra in</span></button>
+      <button id="btnUndo" type="button" class="kr" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+    </div>
+    <div id="fit" role="status"></div>
+  </section>
+  <aside id="side" aria-label="Inställningar för kortet" data-en-label="Settings for the tag">
+    <div id="tabs" class="tabs" role="tablist" aria-label="Kortets delar" data-en-label="Parts of the tag">
+      <button id="tabText" role="tab" aria-controls="pText" aria-selected="true" data-ic="text" data-en="Text"><span class="w">Text</span></button>
+      <button id="tabPic" role="tab" aria-controls="pPic" aria-selected="false" data-ic="picture" data-en="Picture"><span class="w">Bild</span></button>
+      <button id="tabCard" role="tab" aria-controls="pCard" aria-selected="false" data-ic="card" data-en="Tag"><span class="w">Kort</span></button>
+      <button id="tabHoles" role="tab" aria-controls="pHoles" aria-selected="false" data-ic="holes" data-en="Holes"><span class="w">Hål</span></button>
+    </div>
+    <div id="panels">
+      <div id="pText" class="pane" role="tabpanel" aria-labelledby="tabText">
+        <p class="hint" data-en="Write right on the tag: click where it says “Write here…”. A new line is a new row.">Skriv direkt på kortet: klicka där det står ”Skriv här…”. Ny rad blir ny rad.</p>
+        <div class="sl" data-id="txtH" data-icon="size" data-sv="Texthöjd (mm)" data-en-t="Text height (mm)" data-min="2" data-max="60" data-step="0.5"></div>
+        <div class="sl" data-id="txtW" data-icon="thicker" data-sv="Bokstävernas linjetjocklek (mm)" data-en-t="Line thickness of the letters (mm)" data-min="0" data-max="2" data-step="0.1"></div>
+        <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the text (it may lie over the picture)">Flytta texten (den kan ligga över bilden)</span></span>
+        <div class="sl" data-id="txtX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
+        <div class="sl" data-id="txtY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
+        <button id="btnTxtMid" type="button" class="kr" data-ic="position" data-en="Text back in its place"><span class="w">Texten tillbaka på sin plats</span></button>
+        <button id="btnFit" type="button" class="kr" data-ic="fullscreen" data-en="Make the text fit"><span class="w">Anpassa texten till kortet</span></button>
+        <label class="lbl" for="font"><span class="ic" data-ic="font"></span><span data-en="Typeface">Typsnitt</span></label>
+        <select id="font">
+          <option value="atkinson">Atkinson Hyperlegible</option>
+          <option value="arial">Arial</option>
+          <option value="verdana">Verdana</option>
+        </select>
+      </div>
+      <div id="pPic" class="pane" role="tabpanel" aria-labelledby="tabPic" hidden>
+        <span class="lbl"><span class="ic" data-ic="picture"></span><span data-en="Picture on the tag">Bild på kortet</span></span>
+        <div id="picNow" aria-live="polite"><span class="ph" aria-hidden="true"></span><b></b>
+          <button id="btnPicOff" type="button" class="sq" data-ic="close" aria-label="Ingen bild" data-en-label="No picture" data-tip="Ingen bild" data-en-tip="No picture"></button></div>
+        <div class="picBtns">
+          <button id="btnPics" type="button" class="kb" data-ic="picture" data-en="Pictures"><span class="w">Bilder</span></button>
+          <button id="btnOwnPic" type="button" class="kb" data-ic="folder" data-en="Own picture" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="w">Egen bild</span></button>
+          <button id="btnPhoto" type="button" class="kb" data-ic="camera" data-en="Take photo" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="w">Ta foto</span></button>
+        </div>
+        <div class="sl" data-id="picH" data-icon="size" data-sv="Bildens storlek (mm)" data-en-t="Picture size (mm)" data-min="5" data-max="200" data-step="1"></div>
+        <div class="sl" data-id="picT" data-icon="contrast" data-sv="Transparens (%)" data-en-t="Transparency (%)" data-min="0" data-max="90" data-step="5"></div>
+        <span class="lbl"><span class="ic" data-ic="position"></span><span data-en="Move the picture">Flytta bilden</span></span>
+        <div class="sl" data-id="picX" data-icon="right" data-sv="I sidled (mm)" data-en-t="Sideways (mm)" data-min="-40" data-max="40" data-step="0.5"></div>
+        <div class="sl" data-id="picY" data-icon="up" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
+        <button id="btnPicMid" type="button" class="kr" data-ic="position" data-en="Picture back in its place"><span class="w">Bilden tillbaka på sin plats</span></button>
+      </div>
+      <div id="pCard" class="pane" role="tabpanel" aria-labelledby="tabCard" hidden>
+        <label class="lbl" for="fmt"><span class="ic" data-ic="card"></span><span data-en="Size">Storlek</span></label>
+        <select id="fmt">
+          <option value="" data-en="Own size">Egen storlek</option>
+          <option value="85x55">85 × 55 mm (visitkort)</option>
+          <option value="100x50">100 × 50 mm</option>
+          <option value="60x40">60 × 40 mm</option>
+          <option value="148x105">A6 liggande</option>
+          <option value="210x148">A5 liggande</option>
+        </select>
+        <div class="sl" data-num data-id="W" data-icon="size" data-sv="Bredd (mm)" data-en-t="Width (mm)" data-min="20" data-max="600" data-step="1"></div>
+        <div class="sl" data-num data-id="H" data-icon="size" data-sv="Höjd (mm)" data-en-t="Height (mm)" data-min="15" data-max="600" data-step="1"></div>
+        <label class="chk"><span class="lbl"><span class="ic" data-ic="frame"></span><span data-en="Cut out the tag">Skär ut kortet</span></span><input id="cutFrame" type="checkbox"></label>
+        <div class="sl" data-id="cornerR" data-icon="corner" data-sv="Rundade hörn (mm)" data-en-t="Round corners (mm)" data-min="0" data-max="30" data-step="0.5"></div>
+        <div class="sl" data-id="penW" data-icon="pen" data-sv="Linjens bredd (mm)" data-en-t="Line width (mm)" data-min="0.1" data-max="3" data-step="0.1"></div>
+        <div class="sl" data-id="posY" data-icon="position" data-sv="Upp och ner (mm)" data-en-t="Up and down (mm)" data-min="-30" data-max="30" data-step="0.5"></div>
+        <p id="about" data-en="The file: black is engraved, red is cut. The text is SVG text: check the typeface in the laser program.">Filen: svart graveras, rött skärs. Texten är SVG-text: kontrollera typsnittet i laserprogrammet.</p>
+      </div>
+      <div id="pHoles" class="pane" role="tabpanel" aria-labelledby="tabHoles" hidden>
+        <span class="lbl" id="holesHead"><span class="ic" data-ic="holes"></span><span data-en="Holes for a ring">Hål för ring</span></span>
+        <div class="holeSides" role="group" aria-labelledby="holesHead">
+          <button type="button" data-side="top" aria-label="Uppe" data-en-label="Top">↑</button>
+          <button type="button" data-side="right" aria-label="Höger" data-en-label="Right">→</button>
+          <button type="button" data-side="bottom" aria-label="Nere" data-en-label="Bottom">↓</button>
+          <button type="button" data-side="left" aria-label="Vänster" data-en-label="Left">←</button>
+        </div>
+        <div class="sl" data-id="holeD" data-icon="holes" data-sv="Hålets storlek (mm)" data-en-t="Hole size (mm)" data-min="1" data-max="20" data-step="0.5"></div>
+      </div>
+    </div>
+    <div id="saveBar">
+      <button id="btnSvg" type="button" class="primary" data-ic="download" data-en="Save as SVG" title="För lasern: svart graveras, rött skärs. Sparas i bildmappen." data-en-title="For the laser: black is engraved, red is cut. Saved in the picture folder."><span class="w">Spara som SVG</span></button>
+      <button id="btnPng" type="button" class="primary" data-ic="picture" data-en="Save as PNG" title="Kortet som en bild (300 punkter per tum). Sparas i bildmappen." data-en-title="The tag as a picture (300 dots per inch). Saved in the picture folder."><span class="w">Spara som PNG</span></button>
+    </div>
+  </aside>
+</main>
+
+<dialog id="picDlg" aria-labelledby="picHead">
+  <h2><span class="ic" data-ic="picture"></span><span id="picHead" data-en="Choose a picture">Välj en bild</span><button type="button" class="sq dlgX" id="btnPicX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <div id="ownWrap"><h3 data-en="Your own pictures">Dina egna bilder</h3><div class="picGrid" id="ownPics"></div></div>
+  <h3 data-en="Kontoret's pictures">Kontorets bilder</h3>
+  <div class="picGrid" id="pics"></div>
+</dialog>
+<dialog id="camDlg" aria-labelledby="camHead">
+  <h2><span class="ic" data-ic="camera"></span><span id="camHead" data-en="Take a photo">Ta foto</span><button type="button" class="sq dlgX" id="btnCamX" data-ic="close" aria-label="Stäng" data-en-label="Close" data-tip="Stäng" data-en-tip="Close"></button></h2>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="dlgBtns">
+    <button id="btnCamFlip" type="button" class="kr" data-ic="camera" data-en="Other camera" hidden><span class="w">Byt kamera</span></button>
+    <span class="grow"></span>
+    <button id="btnCamCancel" type="button" class="kr" data-en="Cancel">Avbryt</button>
+    <button id="btnSnap" type="button" class="kr primary" data-ic="camera" data-en="Take the photo"><span class="w">Ta bilden</span></button>
+  </div>
+</dialog>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/flikar.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/diktering.js"></script>
+<script src="js/gravyr-logik.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const G = KtGravyr;
+const sv = ktSv();
+
+/* ---- the sliders: − slider + , the value beside the name ---- */
+for (const el of document.querySelectorAll('.sl')) {
+  const id = el.dataset.id, num = el.hasAttribute('data-num');
+  const name = sv ? el.dataset.sv : el.dataset.enT;
+  el.innerHTML = `<label class="lbl" for="${id}"><span class="ic" data-ic="${el.dataset.icon}"></span><span>${ktEsc(name)}</span>${num ? '' : `<output id="${id}Out"></output>`}</label>` +
+    `<span class="stepper"><button type="button" data-d="-1" aria-label="${ktT('Mindre', 'Less')}: ${ktEsc(name)}">−</button>` +
+    `<input id="${id}" type="${num ? 'number' : 'range'}" ${num ? 'inputmode="decimal" ' : ''}min="${el.dataset.min}" max="${el.dataset.max}" step="${el.dataset.step}">` +
+    `<button type="button" data-d="1" aria-label="${ktT('Mer', 'More')}: ${ktEsc(name)}">+</button></span>`;
+}
+ktStart();
+
+/* ---- the card, kept in this browser ---- */
+const KEY = 'kt-gravyr';
+let card = G.clean((() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } })());
+// the picture stands above the text, and is moved with "Flytta bilden" (no more "to the left" or space)
+card.place = 'above'; card.gap = G.DEFAULT.gap;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (_) {} };
+
+/* the text's width in mm, measured as the browser draws it */
+const ctx = document.createElement('canvas').getContext('2d');
+function measure(text, h, family) {
+  ctx.font = `${h * 10}px ${family}`;
+  return ctx.measureText(text).width / 10;
+}
+const SLIDERS = ['txtH', 'txtW', 'txtX', 'txtY', 'picH', 'picT', 'picX', 'picY', 'W', 'H', 'cornerR', 'penW', 'posY', 'holeD'];
+const fmtNum = (v) => (Math.round(v * 10) / 10).toString().replace('.', sv ? ',' : '.');
+function syncControls() {
+  if (document.activeElement !== $('txt')) $('txt').value = card.text;
+  $('font').value = card.font;
+  $('cutFrame').checked = card.cutFrame;
+  const f = Object.keys(G.FORMATS).find(k => G.FORMATS[k][0] === card.W && G.FORMATS[k][1] === card.H);
+  $('fmt').value = f || '';
+  // up and down reaches from the bottom edge to the top
+  $('posY').min = String(-Math.floor(card.H / 2)); $('posY').max = String(Math.floor(card.H / 2));
+  // the text moves over the whole card
+  $('picX').min = String(-Math.floor(card.W / 2)); $('picX').max = String(Math.floor(card.W / 2));
+  $('picY').min = String(-Math.floor(card.H / 2)); $('picY').max = String(Math.floor(card.H / 2));
+  // the text moves from top to bottom and side to side of the card, wherever the picture is, never off it
+  const reach = G.textReach(card, G.layout(card, measure, G.hasPic(card, ktIconBody)));
+  $('txtX').min = String(reach.x[0]); $('txtX').max = String(reach.x[1]);
+  $('txtY').min = String(reach.y[0]); $('txtY').max = String(reach.y[1]);
+  $('btnTxtMid').disabled = !card.txtX && !card.txtY;
+  $('btnPicMid').disabled = !card.picX && !card.picY;
+  for (const id of SLIDERS) {
+    if (document.activeElement !== $(id) || $(id).type === 'range') $(id).value = String(card[id]);
+    if ($(id + 'Out')) $(id + 'Out').textContent = fmtNum(card[id]);
+  }
+  // at the card's edge the button that would move the text further is off
+  for (const id of ['txtX', 'txtY']) {
+    const [less, more] = $(id).closest('.sl').querySelectorAll('.stepper button');
+    less.disabled = card[id] <= +$(id).min; more.disabled = card[id] >= +$(id).max;
+  }
+  for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(card.holes.includes(b.dataset.side)));
+  showPic();
+}
+function render() {
+  const out = G.svg(card, measure, ktIconBody);
+  $('cardSvg').innerHTML = out.svg;
+  const svgEl = $('cardSvg').querySelector('svg');
+  // as big as the stage allows, in the card's real proportion
+  const st = $('stage'), k = Math.min((st.clientWidth - 36) / card.W, (st.clientHeight - 36) / card.H);
+  if (k > 0) { svgEl.setAttribute('width', String(Math.round(card.W * k))); svgEl.setAttribute('height', String(Math.round(card.H * k))); }
+  placeText(k);
+  svgEl.setAttribute('role', 'img');
+  svgEl.setAttribute('aria-label', ktT('Kortet: ', 'The tag: ') + (G.rows(card).join(', ') || ktT('tomt', 'empty')));
+  const fit = $('fit');
+  fit.classList.toggle('bad', !out.fits);
+  fit.innerHTML = out.fits
+    ? `<span>${fmtNum(card.W)} × ${fmtNum(card.H)} mm</span><span class="hint">${ktT('Verklig proportion', 'Real proportion')}</span>`
+    : `<span>${ktT('Det får inte plats på kortet.', 'It does not fit on the tag.')}</span><span class="hint">${ktT('Gör texten eller bilden mindre, eller kortet större.', 'Make the text or the picture smaller, or the tag bigger.')}</span>`;
+  save(); remember();
+}
+/* ---- Ångra: the card as it was. Changes close together (writing, holding + or −,
+   dragging a slider) are one step. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let snap = JSON.stringify(card), lastStep = 0;
+function remember() {
+  const s = JSON.stringify(card);
+  if (s === snap) return;
+  if (Date.now() - lastStep > 1000) { hist.push(snap); if (hist.length > 40) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); snap = s; $('btnUndo').disabled = !hist.length;
+}
+function goTo(from, to) {
+  if (!to.length) return false;
+  from.push(snap); snap = to.pop(); lastStep = 0;
+  card = G.clean(JSON.parse(snap)); card.place = 'above'; card.gap = G.DEFAULT.gap;
+  snap = JSON.stringify(card);
+  $('txt').value = card.text; syncControls(); render();
+  $('btnUndo').disabled = !hist.length;
+  return true;
+}
+function undo() { if (!goTo(again, hist)) ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+$('btnUndo').onclick = undo;
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); goTo(hist, again); }
+});
+/* the text field lies over the card's text: same typeface and size, its first row on the
+   same baseline (the card puts it 0.8 × the height down), the rows 1.25 × the height apart */
+function placeText(k) {
+  const t = $('txt');
+  if (!(k > 0)) return;
+  const h = card.txtH, fam = G.FONTS[card.font];
+  const L = G.layout(card, measure, G.hasPic(card, ktIconBody));
+  const at = G.textAt(card, L);
+  ctx.font = `${h * 10}px ${fam}`;
+  const m = ctx.measureText('Hg');
+  const asc = (m.fontBoundingBoxAscent || h * 8) / 10, desc = (m.fontBoundingBoxDescent || h * 2) / 10;
+  const lh = h * G.LINE, first = at.y + h * 0.8 - ((lh - asc - desc) / 2 + asc);
+  // the field shows every line, also empty ones the card leaves out; rows before the first word move it up
+  const lines = t.value.split('\n'), lead = lines.findIndex(r => r.trim());
+  const top = first - (lead > 0 ? lead : 0) * lh;
+  // a row too wide for the card breaks as on the card: the field is no wider than the card's text room
+  const wide = Math.min(Math.max(L.textW, ...lines.map(r => measure(r, h, fam)), measure(ktT('Skriv här…', 'Write here…'), h, fam)) + h, L.maxW + 0.2);
+  const shown = lines.reduce((n, r) => n + Math.max(1, G.wrapRow(r, L.maxW, (x) => measure(x, h, fam)).length), 0);
+  t.classList.toggle('start', at.anchor === 'start');
+  t.style.setProperty('--tw', card.txtW ? card.txtW * k + 'px' : '0px');
+  Object.assign(t.style, {
+    fontFamily: fam, fontSize: h * k + 'px', lineHeight: lh * k + 'px', 
+    left: (at.anchor === 'start' ? at.x : at.x - wide / 2) * k + 'px', top: top * k + 'px',
+    width: wide * k + 'px', height: Math.max(1, shown) * lh * k + 'px',
+  });
+}
+function set(patch) { card = G.clean(Object.assign({}, card, patch)); keepTextOn(); syncControls(); render(); }
+// a move the card has no room for is not kept: the text stays at the edge, so the next step back moves it at once
+function keepTextOn() {
+  const r = G.textReach(card, G.layout(card, measure, G.hasPic(card, ktIconBody)));
+  card.txtX = Math.min(Math.max(card.txtX, r.x[0]), r.x[1]); card.txtY = Math.min(Math.max(card.txtY, r.y[0]), r.y[1]);
+}
+
+/* ---- the controls ---- */
+$('txt').addEventListener('input', () => { card.text = $('txt').value.slice(0, 400); render(); });
+// while you write, the field shows the letters and the card's own text steps aside
+$('txt').addEventListener('focus', () => $('cardBox').classList.add('editing'));
+$('txt').addEventListener('blur', () => { $('cardBox').classList.remove('editing'); $('txt').value = card.text; render(); });
+// a click anywhere on the card: write, at the end of the text
+$('cardSvg').addEventListener('click', () => { const t = $('txt'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
+ktDikt.button($('btnDict'), () => $('txt'));
+$('font').onchange = () => set({ font: $('font').value });
+$('cutFrame').onchange = () => set({ cutFrame: $('cutFrame').checked });
+$('fmt').onchange = () => { const f = G.FORMATS[$('fmt').value]; if (f) set({ W: f[0], H: f[1] }); };
+for (const id of SLIDERS) {
+  const inp = $(id);
+  if (inp.type === 'range') { inp.addEventListener('input', () => set({ [id]: +inp.value })); continue; }
+  // a number written: when it is done (Enter, or leaving the box), within the limits
+  const take = () => {
+    const v = parseFloat(String(inp.value).replace(',', '.'));
+    if (Number.isFinite(v)) set({ [id]: Math.min(+inp.max, Math.max(+inp.min, Math.round(v))) }); else inp.value = String(card[id]);
+  };
+  inp.addEventListener('change', take);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); take(); inp.select(); } });
+}
+function stepOnce(b) {
+  const inp = b.parentElement.querySelector('input');
+  const v = +card[inp.id] + (+b.dataset.d) * (+inp.step);
+  set({ [inp.id]: Math.min(+inp.max, Math.max(+inp.min, Math.round(v * 10) / 10)) });
+}
+for (const b of document.querySelectorAll('.stepper button')) {
+  let hold = null, held = false;
+  const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    held = false; stop();
+    hold = setTimeout(() => { held = true; hold = setInterval(() => stepOnce(b), 90); }, 450);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+  // a click (also from the keyboard and the switches) is one step; after holding, the click is not one more
+  b.addEventListener('click', () => { if (held) { held = false; return; } stepOnce(b); });
+}
+$('btnPicMid').onclick = () => set({ picX: 0, picY: 0 });
+for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => {
+  const s = b.dataset.side;
+  set({ holes: card.holes.includes(s) ? card.holes.filter(h => h !== s) : card.holes.concat(s) });
+};
+$('btnTxtMid').onclick = () => set({ txtX: 0, txtY: 0 });
+$('btnFit').onclick = () => {
+  if (!G.rows(card).length) { ktToast(ktT('Skriv en text först.', 'Write a text first.')); return; }
+  set({ txtH: G.fitText(card, measure, G.hasPic(card, ktIconBody)), posY: 0, txtX: 0, txtY: 0, picX: 0, picY: 0 });
+  ktToast(ktT('Texten är anpassad till kortet', 'The text now fits the tag'));
+};
+/* ---- the picture: Kontoret's pictures, own pictures, a photo ---- */
+const picName = (id) => { const p = KT_PICTOS.find(x => x.id === id); return p ? (sv ? p.sv : p.en) : ''; };
+function showPic() {
+  const ph = $('picNow').querySelector('.ph'), name = $('picNow').querySelector('b');
+  if (card.pic === 'own') { ph.innerHTML = `<img src="${card.img}" alt="">`; name.textContent = ktT('Egen bild', 'Own picture'); }
+  else if (card.pic) { ph.innerHTML = ktIcon(card.pic); name.textContent = picName(card.pic); }
+  else { ph.innerHTML = ''; name.textContent = ktT('Ingen bild', 'No picture'); }
+  $('btnPicOff').hidden = !card.pic;
+}
+$('btnPicOff').onclick = () => set({ pic: '' });
+// own pictures used before, kept in this browser (at most 12)
+const OWN_KEY = 'kt-gravyr-egna';
+let own = (() => { try { const a = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && G.clean({ pic: 'own', img: x }).img) : []; } catch (_) { return []; } })();
+function keepOwn(img) {
+  own = [img].concat(own.filter(x => x !== img)).slice(0, 12);
+  for (let n = own.length; n > 0; n--) {
+    try { localStorage.setItem(OWN_KEY, JSON.stringify(own.slice(0, n))); own = own.slice(0, n); return; } catch (_) {}
+  }
+}
+function useOwn(img) {
+  keepOwn(img);
+  // a photo first goes above the text, a size that fits
+  set({ pic: 'own', img, picH: Math.max(card.picH, 22) });
+  // smaller until it fits the card with the text
+  let h = card.picH;
+  while (h > 5 && !G.svg(Object.assign({}, card, { picH: h }), measure, ktIconBody).fits) h--;
+  if (h !== card.picH) set({ picH: h });
+  try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (_) {
+    ktToast(ktT('Bilden är för stor för att sparas i webbläsaren. Spara filen för lasern nu.', 'The picture is too big to keep in the browser. Save the file for the laser now.'), 5000);
+  }
+}
+/* a picture for the laser: at most 600 px, in grey, on white (a laser engraves grey as dots) */
+function forLaser(src, w, h) {
+  const k = Math.min(1, 600 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.filter = 'grayscale(1)';
+  g.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('type'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(forLaser(img, img.naturalWidth, img.naturalHeight)); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('read')); };
+    img.src = url;
+  });
+}
+async function ownFromFile(file) {
+  try { useOwn(await readFile(file)); ktToast(ktT('Bilden är på kortet', 'The picture is on the tag')); }
+  catch (_) { ktToast(ktT('Det gick inte att läsa bilden. Välj en bild (png, jpg, gif eller webp).', 'The picture could not be read. Choose a picture (png, jpg, gif or webp).')); }
+}
+$('btnOwnPic').onclick = async () => { const [f] = await ktPickImages(); if (f) ownFromFile(f); };
+// a picture dropped on the card, or pasted
+$('stage').addEventListener('dragover', (e) => e.preventDefault());
+$('stage').addEventListener('drop', (e) => {
+  const f = [...(e.dataTransfer.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); ownFromFile(f); }
+});
+document.addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData && e.clipboardData.files || [])].find(x => x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); ownFromFile(f); }
+});
+/* Klistra in: a picture onto the tag, or a text at the end of the tag's text */
+function pasteText(t) {
+  t = String(t || '').replace(/\r\n?/g, '\n').trim();
+  if (!t) return false;
+  set({ text: ((card.text ? card.text.replace(/\s+$/, '') + '\n' : '') + t).slice(0, 400) });
+  $('txt').value = card.text; render();
+  ktToast(ktT('Texten är inklistrad', 'The text is pasted'));
+  return true;
+}
+$('btnPaste').onclick = async () => {
+  try {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find(t => /^image\/(png|jpeg|gif|webp)$/.test(t));
+        if (type) { const blob = await item.getType(type); return ownFromFile(new File([blob], 'bild', { type })); }
+        if (item.types.includes('text/plain') && pasteText(await (await item.getType('text/plain')).text())) return;
+      }
+    } else if (navigator.clipboard && navigator.clipboard.readText) {
+      if (pasteText(await navigator.clipboard.readText())) return;
+    }
+    ktToast(ktT('Det finns ingen text eller bild att klistra in. Kopiera först, och försök igen.', 'There is no text or picture to paste. Copy first, and try again.'));
+  } catch (_) {
+    ktToast(ktT('Webbläsaren lät inte Kontoret läsa urklipp. Klicka på kortet och tryck Ctrl+V i stället.', 'The browser did not let Kontoret read the clipboard. Click the tag and press Ctrl+V instead.'), 4500);
+  }
+};
+
+// the dialog with the pictures: own pictures first, then Kontoret's
+function fillPics() {
+  const mk = (box, label, inner, pressed, pick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = inner;
+    b.setAttribute('aria-label', label); b.title = label;
+    b.setAttribute('aria-pressed', String(pressed));
+    b.onclick = () => { pick(); $('picDlg').close(); };
+    box.appendChild(b);
+  };
+  $('ownPics').innerHTML = '';
+  own.forEach((img, i) => mk($('ownPics'), ktT(`Egen bild ${i + 1}`, `Own picture ${i + 1}`), `<img src="${img}" alt="">`, card.pic === 'own' && card.img === img, () => useOwn(img)));
+  $('ownWrap').hidden = !own.length;
+  $('pics').innerHTML = '';
+  for (const p of KT_PICTOS) mk($('pics'), sv ? p.sv : p.en, `<span class="ic">${ktIcon(p.id)}</span>`, card.pic === p.id, () => set({ pic: p.id }));
+}
+$('btnPics').onclick = () => {
+  fillPics(); $('picDlg').showModal();
+  const on = $('picDlg').querySelector('[aria-pressed="true"]') || $('picDlg').querySelector('.picGrid button');
+  if (on) { on.focus(); on.scrollIntoView({ block: 'nearest' }); }
+};
+$('btnPicX').onclick = () => $('picDlg').close();
+
+// taking a photo: the camera in a window; a phone without it opens its own camera
+let camStream = null, camFacing = 'environment';
+function camStop() { if (camStream) for (const t of camStream.getTracks()) t.stop(); camStream = null; }
+async function camStart() {
+  camStop();
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1280 } }, audio: false });
+  $('camVideo').srcObject = camStream;
+}
+function phoneCamera() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+  inp.onchange = () => { if (inp.files[0]) ownFromFile(inp.files[0]); };
+  inp.click();
+}
+$('btnPhoto').onclick = async () => {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { phoneCamera(); return; }
+  try {
+    await camStart();
+    $('camDlg').showModal(); $('btnSnap').focus();
+    navigator.mediaDevices.enumerateDevices().then(d => { $('btnCamFlip').hidden = d.filter(x => x.kind === 'videoinput').length < 2; }).catch(() => {});
+  } catch (e) {
+    camStop();
+    const no = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    ktToast(no ? ktT('Kameran är inte tillåten. Tillåt den för den här sidan i webbläsaren.', 'The camera is not allowed. Allow it for this page in the browser.')
+      : ktT('Ingen kamera hittades.', 'No camera was found.'), 5000);
+  }
+};
+$('btnCamFlip').onclick = () => { camFacing = camFacing === 'environment' ? 'user' : 'environment'; camStart().catch(() => {}); };
+$('btnSnap').onclick = () => {
+  const v = $('camVideo');
+  if (!v.videoWidth) return;
+  const img = forLaser(v, v.videoWidth, v.videoHeight);
+  $('camDlg').close();
+  useOwn(img);
+  ktToast(ktT('Fotot är på kortet', 'The photo is on the tag'));
+};
+for (const id of ['btnCamX', 'btnCamCancel']) $(id).onclick = () => $('camDlg').close();
+$('camDlg').addEventListener('close', camStop);
+ktTal.button($('btnSpeak'), () => G.rows(card).join('. '));
+ktTal.hotkey(() => $('btnSpeak').click());
+
+/* ---- saving: SVG for the laser, or PNG; "Spara som" starts in the picture folder ---- */
+const fileBase = () => ktFileName(G.rows(card)[0], ktT('gravyrkort', 'tag'));
+async function saveImage(blob, ext, description, mime) {
+  try {
+    const n = await ktSaveImage(blob, fileBase() + ext, description, { [mime]: [ext] });
+    if (n) ktToast(ktT('Sparat: ', 'Saved: ') + n);
+  } catch (_) { ktToast(ktT('Filen kunde inte sparas. Försök igen, eller välj en annan mapp.', 'The file could not be saved. Try again, or choose another folder.'), 4500); }
+}
+function warnFit(out) { if (!out.fits) ktToast(ktT('Obs! Allt får inte plats på kortet.', 'Note: not everything fits on the tag.'), 4000); }
+$('btnSvg').onclick = () => {
+  const out = G.svg(card, measure, ktIconBody); warnFit(out);
+  saveImage(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + out.svg], { type: 'image/svg+xml' }), '.svg', ktT('SVG-bild', 'SVG picture'), 'image/svg+xml');
+};
+/* PNG: the same card drawn at 300 dots per inch on white. A picture drawn from an SVG
+   cannot use the page's fonts, so Atkinson goes inside it. */
+let fontCss = null;
+async function embeddedFont() {
+  if (fontCss !== null) return fontCss;
+  const files = ['atkinson-hyperlegible-next-latin.woff2', 'atkinson-hyperlegible-next-latin-ext.woff2'];
+  try {
+    const urls = await Promise.all(files.map(async f => {
+      const b = await (await fetch('fonts/' + f)).blob();
+      return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+    }));
+    fontCss = urls.map(u => `@font-face{font-family:'Atkinson Hyperlegible Next';font-weight:400 700;src:url(${u}) format('woff2')}`).join('');
+  } catch (_) { fontCss = ''; }
+  return fontCss;
+}
+async function cardPng() {
+  const out = G.svg(card, measure, ktIconBody); warnFit(out);
+  let svg = out.svg;
+  if (card.font === 'atkinson') {
+    const css = await embeddedFont();
+    if (css) svg = svg.replace(/(<svg[^>]*>)/, `$1<style>${css}</style>`);
+  }
+  const dpmm = 300 / 25.4, w = Math.round(card.W * dpmm), h = Math.round(card.H * dpmm);
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+$('btnPng').onclick = async () => {
+  let blob = null;
+  try { blob = await cardPng(); } catch (_) {}
+  if (!blob) { ktToast(ktT('Bilden kunde inte göras.', 'The picture could not be made.')); return; }
+  saveImage(blob, '.png', ktT('PNG-bild', 'PNG picture'), 'image/png');
+};
+
+ktTabs($('tabs'), { key: 'kt-gravyr-flik' });
+new ResizeObserver(() => render()).observe($('stage'));
+
+/* ---- text sent from Skriv: it is made to fit the card ---- */
+const fromSkriv = ktReceive('gravyr');
+if (fromSkriv) {
+  card.text = fromSkriv.slice(0, 400);
+  card.txtH = G.fitText(card, measure, !!card.pic, 20);
+  card.posY = 0;
+  history.replaceState(null, '', location.pathname);
+}
+syncControls();
+// the typeface may still be loading: measure again once it is there
+render();
+if (document.fonts) document.fonts.ready.then(() => {
+  if (fromSkriv) card.txtH = G.fitText(card, measure, !!card.pic, 20);
+  syncControls(); render();
+});
+</script>
+</body>
+</html>

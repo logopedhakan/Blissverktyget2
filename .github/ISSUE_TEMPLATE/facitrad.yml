@@ -1,0 +1,77 @@
+# A posted answer-key row for Svara (workbench/svara.html, 2026-12-16).
+# Rows by the repository's own people with the label "facitrad" are offered in
+# Svara under Formuläret → Färdiga formulär. Close the issue to take the row away.
+name: Formulär till Svara
+description: Posta ett formulär (quiz eller utvärdering) som användarna kan välja i Svara
+title: "Formulär: "
+labels: ["facitrad"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Titeln blir formulärets namn i Svara (till exempel "Formulär: Musikquiz vecka 51").
+        Formuläret syns i Svara så fort ärendet är skapat. Var och ens fem senaste finns att välja på; ett sjätte flyttar det äldsta till Äldre formulär.
+        Samma titel som ett av dina formulär ersätter det. Märk ett formulär behåll för att ha kvar det. Inget raderas.
+        Enklast är att göra formuläret i Svara och trycka Posta: då är allt ifyllt här, utan några svar (bara facit, om det finns).
+  # Mall was a required dropdown: GitHub did not take it from the link, so posting stopped
+  # there (2026-12-17). Svara fills in both fields; neither is required.
+  - type: input
+    id: mall
+    attributes:
+      label: Mall
+      description: >-
+        Svarsmallen för formuläret, ifylld av Svara (till exempel 1–5 eller Glad · Mitt emellan · Ledsen).
+    validations:
+      required: false
+  - type: input
+    id: mallar
+    attributes:
+      label: Mallar
+      description: >-
+        Svarsmallen för varje fråga i ordning, med mellanslag emellan, ifylld av Svara. Mallarna är 1x2, abc, abcd, 1-5, 1-10, jn, jnv, sf, glad, egen och fri.
+      placeholder: glad glad 1-5 fri
+    validations:
+      required: false
+  - type: input
+    id: egna
+    attributes:
+      label: Egna svar
+      description: >-
+        De egna svaren för mallen egen, med komma emellan (till exempel Bra, Okej, Dåligt).
+    validations:
+      required: false
+  - type: textarea
+    id: facit
+    attributes:
+      label: Facit
+      description: >-
+        Ett svar per fråga, i ordning. 1X2 och ABCD kan skrivas ihop (1X21X2), annars mellanslag eller ett svar per rad. "-" för en fråga utan facit. En fråga med en annan mall än Mall ovan skrivs mall:svar, till exempel abcd:C, 1-5:4, jn:ja (mallarna 1x2, abc, abcd, 1-5, 1-10, jn, jnv, sf, glad, fri). En fråga med fritext har inget facit: fri:-.
+      placeholder: 1X21X21X21X2X
+    validations:
+      required: false
+  - type: textarea
+    id: fragor
+    attributes:
+      label: Frågor
+      description: Frågorna i text, en per rad i ordning (visas i Bliss i Svara). "-" för en fråga utan text. Fyll i Facit, Frågor eller båda — utan facit blir formuläret en utvärdering.
+      placeholder: |
+        Vem sjunger Dancing Queen?
+        Vilket år kom låten?
+    validations:
+      required: false
+  - type: input
+    id: kommentar
+    attributes:
+      label: Kommentar
+      description: Frivilligt. Frågor där den som svarar också kan skriva en kommentar i fritext — "alla", eller frågornas nummer (till exempel 2, 5).
+      placeholder: alla
+    validations:
+      required: false
+  - type: input
+    id: mottagare
+    attributes:
+      label: Mottagare
+      description: Frivilligt. En e-postadress som svaren skickas till (de som svarar får en knapp för det). Adressen syns för alla.
+      placeholder: utvardering@skolan.se
+    validations:
+      required: false

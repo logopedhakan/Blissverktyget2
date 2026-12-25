@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kontoret — Skriv</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5A96">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/kt.css">
+<style>
+/* Skriv: a big, calm page to write on. The text is read aloud, the whole of
+   it or one word at a time, and the word being read is marked in the text.
+   The whole page fits the window (1024×768 too); a long text scrolls inside. */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 16px 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.grp{display:flex;gap:6px;padding:4px;border-radius:var(--r2);background:var(--panel-2);border:1px solid var(--rule)}
+.grp .kb{background:var(--panel)}
+.grp .kb[aria-pressed="true"]{background:var(--accent)}
+.bar .sp{flex:1}
+/* the menu: the document's buttons and the look of the text, shown with "Meny" */
+#btnMenu[aria-expanded="true"]{background:var(--accent);border-color:var(--accent)}
+#menu[hidden]{display:none}
+/* under the text: read aloud, word by word, dictate, paste, undo; wide buttons, as in Gravyr */
+#readBar{flex:none;display:flex;align-items:center;gap:10px}
+#readBtns{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#readBtns .kr{justify-content:center;min-width:0}
+#readBtns .kr[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+/* the page: the text field over a copy of the text that carries the mark */
+#page{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:var(--r3);background:var(--panel);box-shadow:var(--shadow-1)}
+#page:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#mirror,#txt{position:absolute;inset:0;margin:0;padding:18px 22px;border:0;border-radius:var(--r3);
+  font-family:var(--font-text);font-size:var(--fs,26px);line-height:var(--lh,1.6);letter-spacing:.01em;
+  white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow-y:auto;scrollbar-gutter:stable}
+#mirror{color:transparent;overflow:hidden;pointer-events:none}
+#mirror mark{background:var(--mark);color:transparent;border-radius:4px;box-shadow:0 0 0 2px var(--mark)}
+#txt{background:transparent;color:var(--ink);resize:none;min-height:0}
+#txt:focus{outline:none}
+#count{font-size:13.5px;color:var(--dim);align-self:center;padding:0 6px;white-space:nowrap}
+/* printing (PDF): only the text, big and clear */
+#printOut{display:none}
+@media print{
+  main,body > header{display:none !important}
+  #printOut{display:block;font-family:var(--font-text);color:#000}
+  #printOut p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:break-word}
+}
+/* narrow windows (a phone): the pictures stay, the rows wrap, the page scrolls */
+@media (max-width:700px){
+  body{height:auto;min-height:100dvh;overflow:auto}
+  main{padding:0 8px 8px}
+  #page{flex:none;height:60vh}
+  .kb{min-width:56px;font-size:12.5px}
+  .grp{flex-wrap:wrap}
+  body > header h1{font-size:18px}
+  /* the five buttons take the whole width; the word count goes under them */
+  #readBar{flex-wrap:wrap;gap:4px}
+  #readBtns{flex:1 1 100%}
+  #count{margin-left:auto}
+}
+/* beside "Läs vid muspekare", at the top in the middle: to the start and to the end of the text,
+   and to the right of them "Sudda allt" (Ångra brings the text back) */
+#btnToStart,#btnToEnd,#btnClearAll{position:absolute;top:10px;width:calc(var(--target) * 2);height:var(--target);padding:0;display:inline-flex;align-items:center;justify-content:center;z-index:5}
+#btnToStart{left:calc(50% - var(--target) * 3 - 20px)}
+#btnToEnd{left:calc(50% + var(--target) + 20px)}
+#btnClearAll{left:calc(50% + var(--target) * 3 + 40px);width:auto;min-width:calc(var(--target) * 2);padding:0 12px;gap:6px;font-weight:700;white-space:nowrap}
+#btnToStart svg,#btnToEnd svg,#btnClearAll svg{width:28px;height:28px}
+@media (max-width:600px){
+  #btnToStart,#btnToEnd,#btnClearAll{top:8px;width:calc(var(--target) * 1.2)}
+  #btnToStart{left:calc(50% - var(--target) * 2.2 - 10px)}
+  #btnToEnd{left:calc(50% + var(--target) + 10px)}
+  #btnClearAll{left:calc(50% + var(--target) * 2.2 + 20px);min-width:0;width:calc(var(--target) * 1.5);padding:0 2px;flex-direction:column;gap:0;font-size:11px;line-height:1.05}
+  #btnClearAll svg{width:20px;height:20px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="index.html" data-ic="home" data-en="Start"><span class="w">Start</span></a>
+  <h1><span class="ic" data-ic="write"></span><span data-en="Write">Skriv</span></h1>
+  <button id="btnMenu" type="button" class="kr" data-ic="menu" aria-expanded="false" aria-controls="menu" data-en="Menu" title="Visa och dölj knapparna för filen och textens utseende" data-en-title="Show and hide the buttons for the file and the look of the text"><span class="w">Meny</span></button>
+  <span class="grow"></span>
+  <div class="ktEnd">
+    <button id="btnToStart" type="button" data-ic="toStart" aria-label="Gå till början av texten" data-en-label="Go to the start of the text" data-tip="Gå till början av texten" data-en-tip="Go to the start of the text"></button>
+    <button id="ktHoverBtn" type="button" class="sq" data-ic="hover" aria-label="Läs vid muspekare" data-en-label="Read on mouse-over"></button>
+    <button id="btnToEnd" type="button" data-ic="toEnd" aria-label="Gå till slutet av texten" data-en-label="Go to the end of the text" data-tip="Gå till slutet av texten" data-en-tip="Go to the end of the text"></button>
+    <button id="btnClearAll" type="button" class="danger" data-ic="delete" data-en="Erase all" data-tip="Sudda allt (Ångra tar tillbaka texten)" data-en-tip="Erase everything (Undo brings the text back)"><span class="w">Sudda allt</span></button>
+    <a class="btn sq" href="installningar.html" data-ic="gear" aria-label="Inställningar" data-en-label="Settings" data-tip="Inställningar" data-en-tip="Settings"></a>
+  </div>
+</header>
+<main>
+  <div id="menu" class="bar" role="toolbar" aria-label="Meny" data-en-label="Menu" hidden>
+    <div class="grp" role="group" aria-label="Dokument" data-en-label="Document">
+      <button id="btnNew" class="kb" type="button" data-ic="newdoc" data-en="New"><span class="w">Ny</span></button>
+      <button id="btnOpen" class="kb" type="button" data-ic="open" data-en="Open"><span class="w">Öppna</span></button>
+      <button id="btnSave" class="kb" type="button" data-ic="save" data-en="Save" title="Spara texten som en textfil (Ctrl+S)" data-en-title="Save the text as a text file (Ctrl+S)"><span class="w">Spara</span></button>
+      <button id="btnSaveAs" class="kb" type="button" data-ic="saveas" data-en="Save as" title="Välj namn och mapp för textfilen (Ctrl+Skift+S)" data-en-title="Choose the name and folder of the text file (Ctrl+Shift+S)"><span class="w">Spara som</span></button>
+    </div>
+    <div class="grp" role="group" aria-label="Dela" data-en-label="Share">
+      <button id="btnPdf" class="kb" type="button" data-ic="print" data-en="Print/PDF" title="Skriv ut, eller spara som PDF" data-en-title="Print, or save as PDF"><span class="w">PDF</span></button>
+      <button id="btnWord" class="kb" type="button" data-ic="word" data-en="Word" title="Spara som Word-fil (.docx)" data-en-title="Save as a Word file (.docx)"><span class="w">Word</span></button>
+      <button id="btnCopy" class="kb" type="button" data-ic="copy" data-en="Copy" title="Kopiera texten" data-en-title="Copy the text"><span class="w">Kopiera</span></button>
+    </div>
+    <div class="grp" role="group" aria-label="Textens utseende" data-en-label="The look of the text">
+      <button id="btnSmaller" class="kb" type="button" data-ic="smaller" data-en="Smaller"><span class="w">Mindre</span></button>
+      <button id="btnBigger" class="kb" type="button" data-ic="bigger" data-en="Bigger"><span class="w">Större</span></button>
+      <button id="btnLines" class="kb" type="button" data-ic="lines" data-en="Spacing" title="Avstånd mellan raderna" data-en-title="Space between the lines"><span class="w">Radavstånd</span></button>
+      <button id="btnThinner" class="kb" type="button" data-ic="thinner" data-en="Thinner" title="Tunnare bokstäver" data-en-title="Thinner letters"><span class="w">Tunnare</span></button>
+      <button id="btnThicker" class="kb" type="button" data-ic="thicker" data-en="Thicker" title="Tjockare bokstäver" data-en-title="Thicker letters"><span class="w">Tjockare</span></button>
+    </div>
+  </div>
+  <div id="page">
+    <div id="mirror" aria-hidden="true"></div>
+    <textarea id="txt" spellcheck="true" aria-label="Din text" data-en-label="Your text" placeholder="Skriv här…" data-en-ph="Write here…"></textarea>
+  </div>
+  <div id="readBar" role="toolbar" aria-label="Läsa och skriva" data-en-label="Read and write">
+    <div id="readBtns">
+      <button id="btnRead" class="kr" type="button" data-ic="speak" data-en="Read aloud" title="Läs upp texten, eller det du har markerat (Alt+P)" data-en-title="Read the text aloud, or what you have selected (Alt+P)"><span class="w">Läs upp</span></button>
+      <button id="btnWords" class="kr" type="button" data-ic="words" data-en="Word by word" title="Läs ett ord i taget, med en kort paus" data-en-title="Read one word at a time, with a short pause"><span class="w">Ord för ord</span></button>
+      <button id="btnDict" class="kr" type="button" data-ic="mic" data-en="Dictate" title="Prata, så skrivs orden där markören står (Alt+M)" data-en-title="Speak, and the words are written where the cursor is (Alt+M)"><span class="w">Diktera</span></button>
+      <button id="btnPaste" class="kr" type="button" data-ic="paste" data-en="Paste" title="Klistra in en text där markören står (Ctrl+V)" data-en-title="Paste a text where the cursor is (Ctrl+V)"><span class="w">Klistra in</span></button>
+      <button id="btnUndo" class="kr" type="button" data-ic="undo" data-en="Undo" title="Ångra det senaste (Ctrl+Z)" data-en-title="Undo the last change (Ctrl+Z)" disabled><span class="w">Ångra</span></button>
+    </div>
+    <span id="count" aria-live="off"></span>
+  </div>
+</main>
+<div id="printOut"></div>
+
+<script src="js/ikoner.js"></script>
+<script src="js/kt.js"></script>
+<script src="js/tal.js"></script>
+<script src="js/styrning.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/diktering.js"></script>
+<script src="js/skriv-logik.js"></script>
+<script>
+'use strict';
+ktStart();
+const $ = (id) => document.getElementById(id);
+const ta = $('txt'), mirror = $('mirror');
+
+/* ---- what is kept: the text, its size and the line spacing ---- */
+const KEY = 'kt-skriv';
+const SIZES = [18, 22, 26, 32, 40, 48, 60, 72, 88, 108, 132];
+const LINES = [1.4, 1.7, 2.1];
+let doc = { text: '', size: 26, lh: 1.7, weight: 3 };      // weight: a step in KT_WEIGHTS, 3 = the usual
+try { Object.assign(doc, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+if (!SIZES.includes(doc.size)) doc.size = 26;
+if (!LINES.includes(doc.lh)) doc.lh = 1.7;
+if (!KT_WEIGHTS[doc.weight - 1]) doc.weight = 3;
+if (typeof doc.text !== 'string') doc.text = '';
+let saveT = null;
+function persist() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (_) { ktToast(ktT('Texten kunde inte sparas i webbläsaren. Spara den som fil.', 'The text could not be kept in the browser. Save it as a file.')); } }, 300);
+}
+function applyLook() {
+  document.body.style.setProperty('--fs', doc.size + 'px');
+  document.body.style.setProperty('--lh', String(doc.lh));
+  // the copy under the text too: the mark must sit on the word being read
+  ktWeight(ta, doc.weight); ktWeight(mirror, doc.weight);
+  $('btnThinner').disabled = doc.weight === 1;
+  $('btnThicker').disabled = doc.weight === KT_WEIGHTS.length;
+  $('btnSmaller').disabled = doc.size === SIZES[0];
+  $('btnBigger').disabled = doc.size === SIZES[SIZES.length - 1];
+}
+ta.value = doc.text;
+applyLook();
+
+/* ---- the mark on the word being read ---- */
+function showMark(start, end) {
+  const t = ta.value;
+  if (start == null) { mirror.textContent = ''; return; }
+  mirror.innerHTML = ktEsc(t.slice(0, start)) + '<mark>' + ktEsc(t.slice(start, end)) + '</mark>' + ktEsc(t.slice(end)) + '\n';
+  mirror.scrollTop = ta.scrollTop;
+  // the word in view: scroll the page to it when it is outside
+  const m = mirror.querySelector('mark');
+  if (m) {
+    const top = m.offsetTop, h = m.offsetHeight;
+    if (top < ta.scrollTop + 10 || top + h > ta.scrollTop + ta.clientHeight - 10) {
+      ta.scrollTop = Math.max(0, top - ta.clientHeight / 3);
+      mirror.scrollTop = ta.scrollTop;
+    }
+  }
+}
+ta.addEventListener('scroll', () => { mirror.scrollTop = ta.scrollTop; });
+
+/* ---- reading aloud: what is selected, or the whole text ---- */
+let base = 0;                         // where the read part starts in the text
+function readPart() {
+  const a = ta.selectionStart, b = ta.selectionEnd;
+  if (b > a && ta.value.slice(a, b).trim()) { base = a; return ta.value.slice(a, b); }
+  base = 0; return ta.value;
+}
+const onword = (s, e) => showMark(base + s, base + e);
+const clearMark = () => showMark(null);
+const readBtn = ktTal.button($('btnRead'), readPart, { onword, onend: () => { clearMark(); } });
+const wordsBtn = ktTal.button($('btnWords'), readPart, { onword, onend: () => { clearMark(); }, run: (t, o) => ktTal.speakWords(t, o) });
+// one reading at a time: starting one resets the other button
+$('btnRead').addEventListener('click', () => { if (wordsBtn) wordsBtn.reset(); }, true);
+$('btnWords').addEventListener('click', () => { if (readBtn) readBtn.reset(); }, true);
+ktTal.hotkey(() => $('btnRead').click());
+// dictation: speak, and the words go where the cursor is; Alt+M starts and stops
+ktDikt.button($('btnDict'), () => ta);
+document.addEventListener('keydown', (e) => { if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyM') { e.preventDefault(); $('btnDict').click(); } });
+
+/* ---- the menu: shown or hidden, remembered ---- */
+function showMenu(on) {
+  $('menu').hidden = !on;
+  $('btnMenu').setAttribute('aria-expanded', String(on));
+  try { localStorage.setItem('kt-skriv-meny', on ? '1' : '0'); } catch (_) {}
+}
+showMenu(localStorage.getItem('kt-skriv-meny') === '1');
+$('btnMenu').onclick = () => showMenu($('menu').hidden);
+
+/* ---- Ångra: the text as it was. Writing in one go (no pause over a second) is one
+   step; a dictated phrase, a paste, Ny and Öppna are each one step. Ctrl+Y does it again. ---- */
+const hist = [], again = [];
+let prev = ta.value, lastStep = 0;
+function undoState() { $('btnUndo').disabled = !hist.length; }
+function remember(own) {
+  if (ta.value === prev) return;
+  if (own || Date.now() - lastStep > 1000) { hist.push(prev); if (hist.length > 100) hist.shift(); }
+  again.length = 0; lastStep = Date.now(); prev = ta.value; undoState();
+}
+function goTo(t, from, to) {
+  const old = ta.value;
+  from.push(old); t = to.pop();
+  ktTal.stop(); readBtn && readBtn.reset(); wordsBtn && wordsBtn.reset(); clearMark();
+  let i = 0; while (i < t.length && t[i] === old[i]) i++;
+  ta.value = t; prev = t; lastStep = 0; doc.text = t; persist(); countText(); undoState();
+  ta.focus(); const at = i + Math.max(0, t.length - old.length); ta.setSelectionRange(at, at);
+}
+function undo() { if (hist.length) goTo(null, again, hist); else ktToast(ktT('Det finns inget mer att ångra.', 'There is nothing more to undo.')); }
+function redo() { if (again.length) goTo(null, hist, again); }
+$('btnUndo').onclick = undo;
+// Klistra in: the copied text where the cursor is (the browser may ask first; Ctrl+V always works)
+/* to the start and to the end of the text: the cursor goes there, and the text scrolls along */
+$('btnToStart').onclick = () => { ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; };
+$('btnToEnd').onclick = () => { const n = ta.value.length; ta.focus(); ta.setSelectionRange(n, n); ta.scrollTop = ta.scrollHeight; };
+// "Sudda allt": the whole text away, as one step that Ångra takes back
+$('btnClearAll').onclick = () => {
+  if (!ta.value) { ta.focus(); return; }
+  setText('');
+  ktToast(ktT('Texten är suddad. Ångra tar tillbaka den.', 'The text is erased. Undo brings it back.'));
+};
+$('btnPaste').onclick = async () => {
+  let t = '';
+  try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; }
+  catch (_) { ktToast(ktT('Webbläsaren lät inte Kontoret läsa urklipp. Klicka i texten och tryck Ctrl+V i stället.', 'The browser did not let Kontoret read the clipboard. Click in the text and press Ctrl+V instead.'), 4500); return; }
+  t = t.replace(/\r\n?/g, '\n');
+  if (!t) { ktToast(ktT('Det finns ingen text att klistra in. Kopiera först, och försök igen.', 'There is no text to paste. Copy first, and try again.')); return; }
+  ta.focus();
+  ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+/* ---- writing ---- */
+function countText() {
+  const n = ktWords(ta.value).length;
+  $('count').textContent = n === 1 ? ktT('1 ord', '1 word') : ktT(`${n} ord`, `${n} words`);
+}
+ta.addEventListener('input', (e) => {
+  // the text changed under the reading: stop, the mark would be wrong
+  if (mirror.textContent) { ktTal.stop(); readBtn && readBtn.reset(); wordsBtn && wordsBtn.reset(); clearMark(); }
+  remember(!/^(insertText|deleteContent)/.test(e.inputType || ''));
+  doc.text = ta.value; persist(); countText();
+});
+countText();
+$('btnSmaller').onclick = () => { doc.size = SIZES[Math.max(0, SIZES.indexOf(doc.size) - 1)]; applyLook(); persist(); };
+$('btnBigger').onclick = () => { doc.size = SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(doc.size) + 1)]; applyLook(); persist(); };
+$('btnLines').onclick = () => {
+  doc.lh = LINES[(LINES.indexOf(doc.lh) + 1) % LINES.length]; applyLook(); persist();
+  ktToast(ktT(['Tätt', 'Mellan', 'Luftigt'][LINES.indexOf(doc.lh)] + ' radavstånd', ['Tight', 'Medium', 'Airy'][LINES.indexOf(doc.lh)] + ' line spacing'));
+};
+for (const [id, d] of [['btnThinner', -1], ['btnThicker', 1]]) $(id).onclick = () => {
+  doc.weight = Math.max(1, Math.min(KT_WEIGHTS.length, doc.weight + d)); applyLook(); persist();
+  ktToast(ktT(`Tjocklek ${doc.weight} av ${KT_WEIGHTS.length}`, `Thickness ${doc.weight} of ${KT_WEIGHTS.length}`));
+};
+// Ctrl + and Ctrl − make the text bigger or smaller (not the whole page)
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); $('btnBigger').click(); }
+  else if (e.key === '-') { e.preventDefault(); $('btnSmaller').click(); }
+  else if (e.key.toLowerCase() === 's') { e.preventDefault(); $(e.shiftKey ? 'btnSaveAs' : 'btnSave').click(); }
+  else if (e.key.toLowerCase() === 'o') { e.preventDefault(); $('btnOpen').click(); }
+  else if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+  else if (e.key.toLowerCase() === 'p') { e.preventDefault(); $('btnPdf').click(); }
+});
+
+/* ---- the document ---- */
+let lastText = doc.text;             // what was last saved or opened: "New" asks only when there is more
+const name = () => ktFileName(ta.value, ktT('text', 'text'));
+function setText(t) {
+  ktTal.stop(); clearMark();
+  ta.value = t; doc.text = t; remember(true); persist(); countText();
+  ta.focus(); ta.setSelectionRange(t.length, t.length);
+}
+$('btnNew').onclick = () => {
+  if (ta.value.trim() && ta.value !== lastText && !confirm(ktT('Börja på en ny, tom text? Den här texten är inte sparad som fil.', 'Start a new, empty text? This text is not saved as a file.'))) return;
+  lastText = ''; setText(''); setFile(null);
+};
+/* Spara and Spara som. Chrome and Edge: "Spara som" lets you choose the name and
+   the folder; after that, and after "Öppna", "Spara" writes into the same file.
+   The file is remembered when the page is loaded again (doc.file says which one
+   belongs to this text, so a text never lands in another window's file).
+   Other browsers: "Spara" downloads the file, "Spara som" asks for its name first. */
+const CAN_PICK = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+const TXT_TYPES = [{ description: ktT('Textfil', 'Text file'), accept: { 'text/plain': ['.txt'] } }];
+let file = null;                     // the open file (FileSystemFileHandle), or null
+function setFile(h) {
+  file = h;
+  doc.file = h ? Date.now() : 0; persist();
+  ktIdb('readwrite', st => h ? st.put({ id: doc.file, h }, 'skriv-fil') : st.delete('skriv-fil')).catch(() => {});
+}
+if (CAN_PICK && doc.file) {
+  const id = doc.file;
+  ktIdb('readonly', st => st.get('skriv-fil')).then(o => { if (o && o.id === id && doc.file === id) file = o.h; }).catch(() => {});
+}
+const txtBlob = (t) => new Blob(['\uFEFF' + t.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' });
+async function writeTo(h) {
+  const t = ta.value;
+  if (await h.queryPermission({ mode: 'readwrite' }) !== 'granted' && await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return false;
+  const w = await h.createWritable();
+  await w.write(txtBlob(t)); await w.close();
+  lastText = t;
+  ktToast(ktT('Sparat i ', 'Saved in ') + h.name);
+  return true;
+}
+async function saveAs() {
+  if (!CAN_PICK) {
+    const n = prompt(ktT('Vad ska filen heta?', 'What should the file be called?'), name());
+    if (n === null) return;
+    ktDownload(txtBlob(ta.value), ktFileName(n.replace(/\.txt$/i, ''), name()) + '.txt');
+    lastText = ta.value;
+    return;
+  }
+  try {
+    const o = { suggestedName: file ? file.name : name() + '.txt', types: TXT_TYPES };
+    if (file) o.startIn = file;
+    const h = await window.showSaveFilePicker(o);
+    if (await writeTo(h)) setFile(h);
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;       // closed without choosing
+    ktToast(ktT('Filen kunde inte sparas. Försök igen, eller välj en annan mapp.', 'The file could not be saved. Try again, or choose another folder.'), 4500);
+  }
+}
+$('btnSaveAs').onclick = saveAs;
+$('btnSave').onclick = async () => {
+  if (!CAN_PICK) { ktDownload(txtBlob(ta.value), name() + '.txt'); lastText = ta.value; return; }
+  if (!file) return saveAs();                       // the first time: choose where
+  try { await writeTo(file); }
+  catch (_) { ktToast(ktT('Det gick inte att spara. Tryck på Spara som och välj var texten ska sparas.', 'Could not save. Press Save as and choose where to save the text.'), 6000); }
+};
+$('btnOpen').onclick = async () => {
+  let f, h = null;
+  if (CAN_PICK) {
+    try { [h] = await window.showOpenFilePicker(file ? { types: TXT_TYPES, startIn: file } : { types: TXT_TYPES }); f = await h.getFile(); }
+    catch (e) {
+      if (!e || e.name !== 'AbortError') ktToast(ktT('Filen kunde inte öppnas.', 'The file could not be opened.'));
+      return;
+    }
+  } else {
+    const p = await ktPickFile('.txt,text/plain');
+    if (!p) return;
+    f = p.file;
+  }
+  if (f.size > 2e6) { ktToast(ktT('Filen är för stor.', 'The file is too big.')); return; }
+  lastText = KtSkriv.decode(await f.arrayBuffer()).replace(/\r\n?/g, '\n'); setText(lastText); setFile(h);
+  ktToast(ktT('Texten är öppnad', 'The text is open'));
+};
+$('btnPdf').onclick = () => {
+  if (!ta.value.trim()) { ktToast(ktT('Det finns ingen text att skriva ut.', 'There is no text to print.')); return; }
+  const out = $('printOut');
+  out.style.fontSize = Math.round(doc.size * 0.75) + 'pt';
+  out.style.lineHeight = String(doc.lh);
+  ktWeight(out, doc.weight);
+  out.innerHTML = KtSkriv.paragraphs(ta.value).map(p => `<p>${ktEsc(p)}</p>`).join('');
+  document.title = name();
+  window.print();
+  document.title = ktT('Kontoret — Skriv', 'Kontoret — Write');
+};
+$('btnWord').onclick = () => {
+  const bytes = KtSkriv.docx(ta.value, // Word has only plain and bold
+    { sizePx: doc.size, lineHeight: doc.lh, bold: KT_WEIGHTS[doc.weight - 1].weight >= 600 });
+  ktDownload(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), name() + '.docx');
+};
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(ta.value); ktToast(ktT('Texten är kopierad', 'The text is copied')); }
+  catch (_) { ta.select(); document.execCommand('copy'); ktToast(ktT('Texten är kopierad', 'The text is copied')); }
+};
+ta.focus();
+ta.setSelectionRange(ta.value.length, ta.value.length);
+</script>
+</body>
+</html>

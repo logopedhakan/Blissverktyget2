@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>WinBliss² — Svara</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/wb-base.css">
+<style>
+/* Svara (2026-12-16): answer a quiz, a survey or an evaluation with big buttons —
+   by mouse, touch, keyboard, switches or eye control. The questions themselves are
+   elsewhere (on paper, read aloud, on a screen); here is the answer row: which
+   question it is, and its answer. A summary at any time, and the row checked
+   against an answer key. */
+body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+main{flex:1;display:grid;grid-template-columns:1fr 300px;gap:14px;padding:0 18px 14px;min-height:0}
+#play{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+/* the question numbers: one chip each, the answer on it; the current one marked */
+#stripRow{display:flex;align-items:flex-start;gap:10px}
+#strip{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px;max-height:118px;overflow-y:auto;padding:3px}
+.qc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;min-height:var(--target,44px);
+  padding:2px 6px;border-radius:10px;font-size:12.5px;line-height:1.1;border-width:2px}
+.qc .n{font-weight:700;color:var(--dim)}
+.qc .a{font-size:15px;font-weight:800;min-height:1.1em;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qc.done{background:var(--accent-soft)}
+.qc.cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.qc.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.qc.wrong{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 14%,var(--panel))}
+.qc.keyed:not(.right):not(.wrong){border-style:dashed}
+#btnNewForm,#btnSum{flex:none;min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
+/* the question in play */
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;
+  background:var(--panel);border:3px solid var(--rule)}
+#stage.facit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--panel))}
+#facitBanner{align-self:center;display:flex;align-items:center;gap:8px;padding:5px 16px;border-radius:999px;
+  background:var(--ok);color:var(--on-accent,#fff);font-weight:800;font-size:16px}
+#facitBanner[hidden]{display:none}
+#facitBanner .sym svg{height:22px;width:auto;display:block}
+/* the question's heading: small, so the question and the answers get the room (2026-12-17) */
+#qHead{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#qHead .sym svg{height:clamp(24px,3.6vmin,36px);width:auto;display:block}
+#qWord{font-size:clamp(16px,2.4vmin,22px);font-weight:700;color:var(--dim)}
+#qNum{font-size:clamp(28px,5vmin,48px);font-weight:800;line-height:1;color:var(--accent)}
+#qOf{font-size:clamp(14px,2vmin,18px);color:var(--dim)}
+#qFmt{font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:2px dashed var(--line);color:var(--ink)}
+#qFmt[hidden]{display:none}
+/* the answers: as big as the room allows; ten answers in two rows */
+#answers{flex:1;min-height:0;display:grid;gap:clamp(8px,1.6vmin,16px);
+  grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.ans{position:relative;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;
+  border-width:3px;border-radius:18px;font-size:calc(clamp(28px,8vmin,90px) * var(--txt,1));font-weight:800;line-height:1.05;padding:6px;
+  container-type:size;overflow:hidden}
+.ans.word{font-size:calc(clamp(20px,4.6vmin,52px) * var(--txt,1))}
+.ans .sym svg{height:calc(clamp(30px,34cqh,140px) * var(--sym,1));width:auto;max-width:90%;display:block}
+.ans .sym .bfill{fill:currentColor}
+.ans .lbl{overflow-wrap:anywhere;text-align:center}
+.ans .lbl.emo{font-size:clamp(34px,9vmin,84px);line-height:1;font-weight:400}
+#tplBtns .emo{font-size:22px;letter-spacing:2px}
+#nav button.arrow{font-size:34px;line-height:1;font-weight:700}
+#nav button.toAdd{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800}
+#nav button.toAdd > span:first-child{font-size:30px;line-height:1}
+.ans[aria-pressed="true"]{box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 45%,transparent)}
+#stage.facit .ans[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.ans:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
+/* checked: the right answer gets a green edge, a wrong choice a red one */
+.ans.isKey{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 40%,transparent)}
+.ans.isKey::after{content:"✓";position:absolute;right:10px;top:6px;font-size:clamp(18px,3.4vmin,32px);color:var(--ok)}
+.ans[aria-pressed="true"].isKey::after{color:var(--on-accent,#fff)}
+.ans.isWrong{border-color:var(--sel)}
+.ans.isWrong::after{content:"✗";position:absolute;right:10px;top:6px;font-size:clamp(18px,3.4vmin,32px);color:var(--on-accent,#fff)}
+.ans.again,#btnClear.again{outline:4px dashed var(--sel);outline-offset:3px}
+.ans.again::before{content:attr(data-again);position:absolute;left:50%;top:6px;transform:translateX(-50%);white-space:nowrap;
+  font-size:clamp(13px,2vmin,18px);font-weight:800;padding:2px 10px;border-radius:999px;background:var(--sel);color:#fff}
+#btnClear.again{color:var(--sel);font-weight:800 !important}
+/* an own answer in Bliss: the symbols fill the button's width, the word under them */
+.ans .sym.own svg{height:auto;max-height:calc(clamp(30px,34cqh,140px) * var(--sym,1));width:auto;max-width:90%}
+#noOpts{align-self:center;font-size:17px;color:var(--dim);text-align:center;max-width:34em}
+#noOpts[hidden]{display:none}
+#nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
+#nav button{min-height:56px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:700}
+#nav .sym svg{height:26px;width:auto;display:block}
+#btnClear{font-size:15px !important;font-weight:600 !important}
+#msg{font-size:16px;min-height:24px;color:var(--dim)}
+#msg.good{color:var(--ok);font-weight:600} #msg.bad{color:var(--sel)}
+/* the panel: the row's settings, and the answer key */
+#side{display:flex;flex-direction:column;gap:8px;background:var(--panel-2);border-radius:14px;padding:10px;min-height:0;overflow:hidden}
+#side [role="tabpanel"]{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;padding:2px}
+#side label{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+#side label.chk{flex-direction:row;align-items:center;gap:7px}
+.optHead{font-size:13.5px;font-weight:700;margin-top:6px}
+main.noSide{grid-template-columns:1fr}
+main.noSide #side{display:none}
+header .tools{display:flex;gap:8px}
+header .tools button{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+header .tools button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
+#btnEditQ{min-height:36px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+#btnEditQ[hidden]{display:none}
+.qStep{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qStep button{min-height:var(--target,44px);font-size:24px;font-weight:700}
+#thisQ{display:flex;flex-direction:column;gap:6px;margin:4px 0 0;padding:8px 10px 10px;border:2px solid var(--line);border-radius:12px;min-width:0}
+#thisQ legend{font-size:13.5px;font-weight:700;padding:0 4px}
+#thisQ label{display:flex;flex-direction:column;gap:3px}
+details.sec{border:2px solid var(--line);border-radius:12px;padding:6px 10px}
+details.sec summary{cursor:pointer;font-size:13.5px;font-weight:700;min-height:32px;display:flex;align-items:center}
+details.sec[open]{display:flex;flex-direction:column;gap:6px;padding-bottom:10px}
+#tplBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#tplBtns button{min-height:var(--target,44px);font-size:13.5px;font-weight:700;line-height:1.15;padding:4px 6px;border-width:2px;border-radius:10px}
+#ownRow[hidden]{display:none}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{min-width:var(--target,44px);min-height:var(--target,44px);font-size:22px;font-weight:800;padding:0}
+.stepper input{width:5.5em;text-align:center;font-size:18px;font-weight:700;min-height:var(--target,44px)}
+.stepper output{min-width:4.2em;text-align:center;font-size:17px;font-weight:700}
+.sizeRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+#side textarea{min-height:58px;resize:vertical}
+#side > button,#side [role="tabpanel"] > button{min-height:var(--target,44px)}
+#newRowBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;
+  background:var(--accent-soft);border:2px solid var(--accent);font-size:16px;font-weight:700}
+#newRowBar[hidden]{display:none}
+#newRowBar button{min-height:48px}
+#qText{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-height:38%;overflow:auto;padding:4px 6px;
+  border-radius:12px;background:var(--panel-2)}
+#qText[hidden]{display:none}
+#answers[hidden],#freeBox[hidden],#freeBliss[hidden]{display:none}
+/* a free-text answer (2026-12-17): written in the box, shown in Bliss under it */
+#freeBox{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#freeBox .freeHead{font-size:15px;font-weight:700;color:var(--dim)}
+#freeAns{font:inherit;font-size:calc(clamp(18px,3vmin,26px) * var(--txt,1));line-height:1.35;min-height:2.6em;padding:10px 12px;border:2px solid var(--line);border-radius:12px;
+  background:var(--panel);color:var(--ink);resize:vertical}
+#freeAns:disabled{opacity:.6}
+#freeBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink);padding:6px;border-radius:12px;background:var(--panel)}
+#freeBliss:not([hidden]){display:flex}
+#freeBox #btnFreeSpeak{align-self:center}
+/* a comment to the answer (2026-12-17): a small box under the buttons, the comment in Bliss under it */
+#cmtBox{display:flex;flex-direction:column;gap:6px;max-height:40%;overflow:auto}
+#cmtBox[hidden],#cmtBliss[hidden]{display:none}
+#cmtBox .freeHead{font-size:14px;font-weight:700;color:var(--dim)}
+#cmtAns{font:inherit;font-size:calc(clamp(16px,2.4vmin,20px) * var(--txt,1));line-height:1.3;min-height:2.2em;padding:8px 10px;border:2px solid var(--line);border-radius:12px;
+  background:var(--panel);color:var(--ink);resize:vertical}
+#cmtBliss{flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:4px 10px;color:var(--ink);padding:4px;border-radius:12px;background:var(--panel)}
+#cmtBliss:not([hidden]){display:flex}
+#freeNoKey{margin:auto;font-size:17px;color:var(--dim);text-align:center}
+/* the key: a free-text question has none, only the hint is shown */
+#freeBox.keyMode > :not(#freeNoKey){display:none}
+#qBliss{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:6px 14px;color:var(--ink)}
+#cmtBliss .qw,#freeBliss .qw,#qBliss .qw{display:inline-flex;flex-direction:column;align-items:center;max-width:100%}
+#cmtBliss .qs,#freeBliss .qs,#qBliss .qs{display:flex;align-items:flex-end}
+#cmtBliss .qs svg,#freeBliss .qs svg,#qBliss .qs svg{display:block;max-width:100%;height:auto}
+#cmtBliss .qp,#freeBliss .qp,#qBliss .qp{margin-left:-0.15em}
+#cmtBliss .ql,#freeBliss .ql,#qBliss .ql{font-size:var(--qfs);line-height:1.15;font-weight:700;text-align:center;white-space:nowrap;margin-top:2px}
+#cmtBliss .plain,#freeBliss .plain,#qBliss .plain{font-size:calc(clamp(18px,3vmin,28px) * var(--txt,1));font-weight:700}
+#btnQSpeak{min-height:var(--target,44px)}
+#pPost{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--panel-2)}
+#pPost[hidden]{display:none}
+#postStatus{font-size:13.5px;display:flex;flex-direction:column;gap:2px}
+#postStatus .ok{color:var(--ok);font-weight:700} #postStatus .no{color:var(--dim)}
+#rowTitle{font-size:clamp(17px,2.6vmin,22px);font-weight:800;display:flex;align-items:center;gap:8px}
+#rowTitle[hidden]{display:none}
+#rowTitle .sym svg{height:26px;width:auto;display:block}
+#postedList{display:flex;flex-direction:column;gap:5px}
+.posted{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:var(--target,44px);padding:5px 10px;text-align:left;border-width:2px;border-radius:10px}
+.posted .t{font-weight:800;font-size:14.5px}
+.posted .d{font-size:12px;color:var(--dim)}
+.posted.on{border-color:var(--accent);background:var(--accent-soft)}
+.posted .keep{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--ink);vertical-align:1px}
+#archList{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#btnFacit[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
+.hint{font-size:11.5px;color:var(--dim)}
+/* the summary */
+:is(#sumDlg,#tallyDlg){border:1px solid var(--rule);border-radius:18px;padding:18px 22px;background:var(--panel);color:var(--ink);
+  width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 32px);margin:auto;overflow:auto}
+:is(#sumDlg,#tallyDlg)::backdrop{background:rgba(0,0,0,.35)}
+:is(#sumDlg,#tallyDlg) h2{display:flex;align-items:center;gap:10px;font-size:24px}
+:is(#sumDlg,#tallyDlg) h2 .sym svg{height:34px;width:auto;display:block}
+#sumNameRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-weight:700}
+#sumName{font:inherit;font-size:17px;min-height:var(--target,44px);padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:12em;flex:1;max-width:22em}
+#sumStats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stat{display:flex;flex-direction:column;align-items:center;padding:8px 16px;border-radius:12px;background:var(--panel-2);min-width:120px}
+.stat b{font-size:30px;line-height:1.1}
+.stat span{font-size:13.5px;color:var(--dim)}
+.stat.good b{color:var(--ok)}
+#sumRows{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;list-style:none;padding:0;margin:0 0 12px}
+#sumRows li{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;border:2px solid var(--rule);font-size:15px}
+#sumRows li .n{color:var(--dim);min-width:2.2em}
+#sumRows li .a{font-weight:800;overflow-wrap:anywhere}
+#sumRows li{flex-wrap:wrap}
+#sumRows li .c{flex-basis:100%;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+#sumRows li .k{margin-left:auto;font-size:13px;color:var(--dim)}
+#sumRows li.none .a{color:var(--dim);font-weight:400}
+#sumRows li.right{border-color:var(--ok)}
+#sumRows li.wrong{border-color:var(--sel)}
+#sumRows li .mark{font-weight:800}
+#sumRows li.right .mark{color:var(--ok)} #sumRows li.wrong .mark{color:var(--sel)}
+#sumTally{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.tally h3{font-size:14px;margin-bottom:4px}
+.tally .bars{display:flex;flex-wrap:wrap;gap:6px}
+.tally .bar{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--panel-2);font-size:14px}
+.tally .bar b{font-size:17px}
+#sumVia{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px;border-radius:12px;background:var(--accent-soft)}
+#sumVia[hidden]{display:none}
+#sumViaHead{flex-basis:100%;font-weight:700}
+#sumVia button{min-height:var(--target,44px)}
+.sumBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.sumBtns button{min-height:var(--target,44px);display:inline-flex;align-items:center;gap:7px}
+.sumBtns button[hidden]{display:none}
+#printOut{display:none}
+#tallyList{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto}
+#tallyList li{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;background:var(--panel-2)}
+#tallyList .q{font-weight:700}
+#tallyList .bars{display:flex;flex-wrap:wrap;gap:6px}
+#tallyList .cmt{font-size:14px;overflow-wrap:anywhere}
+#tallyList .bar{padding:3px 10px;border-radius:999px;border:2px solid var(--line);font-size:15px}
+#tallyList .bar b{margin-left:4px}
+#tallyList .bar.top{border-color:var(--accent)}
+footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
+/* A low window (2026-12-17), e.g. the upper half of the screen beside a writing program: the
+   page scrolls instead of squeezing the question, so the answers, the free-text box and the
+   comment always have room; the panel stays in view with a scroll of its own. */
+@media (max-height:620px) and (min-width:761px){
+  body{height:auto;min-height:100vh}
+  main{flex:none;align-items:start}
+  #play{min-height:auto}
+  #stage{flex:none;gap:8px;padding:10px 14px}
+  #qHead{gap:10px}
+  #qText{max-height:none}
+  #answers{flex:none;height:clamp(130px,52vh,240px)}
+  #freeBox,#cmtBox{flex:none;max-height:none;overflow:visible}
+  #strip{max-height:96px}
+  #side{position:sticky;top:6px;max-height:calc(100vh - 12px)}
+}
+@media (max-width:760px){
+  main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;overflow-y:auto}
+  #play{min-height:auto}
+  #stripRow{flex-wrap:wrap}
+  #strip{flex:1 1 100%;order:2}
+  #btnNewForm,#btnSum{flex:1 1 0;justify-content:center}
+  #stage{flex:none;min-height:min(78vh,640px)}
+  #side{overflow:visible}
+}
+@media print{
+  body{display:block;height:auto;background:#fff;color:#000}
+  body > *:not(#printOut){display:none !important}
+  #printOut{display:block;font-size:12pt}
+  #printOut h1{font-size:18pt;margin-bottom:6pt}
+  #printOut table{border-collapse:collapse}
+  #printOut td,#printOut th{border:1px solid #999;padding:3pt 8pt;text-align:left}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
+  <div class="wbTitle"><h1><span data-en="Answer">Svara</span> <span style="color:var(--sel)">·</span> Bliss</h1>
+    <span class="sub" data-en="quizzes, surveys and evaluations">quiz, enkäter och utvärderingar</span></div>
+  <span class="grow"></span>
+  <div class="tools" role="toolbar" aria-label="Göra formuläret" data-en-aria="Making the form">
+    <button id="btnSideQ" aria-pressed="false"><span data-en="The question">Frågan</span></button>
+    <button id="btnSideForm" aria-pressed="false"><span data-en="The form">Formuläret</span></button>
+  </div>
+</header>
+<main id="main">
+  <section id="play" aria-label="Svarsformuläret" data-en-aria="The answer form">
+    <div id="newRowBar" hidden>
+      <span id="newRowText"></span>
+      <button id="btnNewPosted" class="primary"><span data-en="Start it">Börja</span></button>
+      <button id="btnNewLater" class="quiet"><span data-en="Cancel">Avbryt</span></button>
+    </div>
+    <div id="rowTitle" hidden></div>
+    <div id="stripRow" data-wb-verktyg>
+      <div id="strip" role="group" aria-label="Frågorna" data-en-aria="The questions"></div>
+      <button id="btnNewForm"><span data-en="New form">Nytt formulär</span></button>
+      <button id="btnSum" class="primary"><span data-en="Summary">Sammanställning</span></button>
+    </div>
+    <div id="stage">
+      <div id="facitBanner" hidden></div>
+      <div id="qHead">
+        <span class="sym" id="qSym" aria-hidden="true"></span>
+        <span id="qWord" data-en="Question">Fråga</span>
+        <span id="qNum">1</span>
+        <span id="qOf"></span>
+        <span id="qFmt" hidden></span>
+        <button id="btnEditQ" class="quiet"><span data-en="Change">Ändra</span></button>
+      </div>
+      <div id="qText" hidden>
+        <div id="qBliss" role="img"></div>
+        <button id="btnQSpeak" class="quiet"><span data-en="Read the question">Läs frågan</span></button>
+      </div>
+      <div id="answers" role="group" aria-labelledby="qLabel"></div>
+      <span id="qLabel" hidden></span>
+      <div id="freeBox" hidden>
+        <label for="freeAns" class="freeHead" data-en="Your answer">Ditt svar</label>
+        <textarea id="freeAns" rows="2" maxlength="500"></textarea>
+        <div id="freeBliss" role="img" hidden></div>
+        <button id="btnFreeSpeak" class="quiet" hidden><span data-en="Read the answer">Läs upp svaret</span></button>
+        <p id="freeNoKey" hidden data-en="A free-text answer has no key.">Ett fritextsvar har inget facit.</p>
+      </div>
+      <p id="noOpts" hidden data-en="Write the answers to choose from under “Own answers” in the panel.">Skriv svaren att välja mellan under ”Egna svar” i panelen.</p>
+      <div id="cmtBox" hidden>
+        <label for="cmtAns" class="freeHead" data-en="Comment (optional)">Kommentar (frivilligt)</label>
+        <textarea id="cmtAns" rows="1" maxlength="500"></textarea>
+        <div id="cmtBliss" role="img" hidden></div>
+      </div>
+      <div id="nav">
+        <!-- arrows only: no symbol, no word (2026-12-16); the name is in aria-label -->
+        <button id="btnPrev" class="arrow" aria-label="Föregående" data-en-aria="Previous"><span aria-hidden="true">←</span></button>
+        <button id="btnClear" class="quiet"><span data-en="Remove the answer">Ta bort svaret</span></button>
+        <button id="btnNext" class="arrow" aria-label="Nästa" data-en-aria="Next"><span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+  </section>
+  <!-- 2026-12-16, as in Bildspel: the panel has the question shown now (Frågan), the whole form
+       (Formuläret) and the key and sharing; the header's buttons open it at the right part and
+       close it again, so the one who only answers sees just the questions -->
+  <aside id="side" aria-label="Inställningar" data-en-aria="Settings">
+    <div class="wbTabs" role="tablist" aria-label="Panelen" data-en-aria="The panel">
+      <button role="tab" id="tabQ" aria-controls="pQ"><span class="bi" data-tab="16445"></span><span class="lbl" data-en="The question">Frågan</span></button>
+      <button role="tab" id="tabRow" aria-controls="pRow"><span class="bi" data-tab="12360"></span><span class="lbl" data-en="The form">Formuläret</span></button>
+      <button role="tab" id="tabKey" aria-controls="pKey"><span class="bi" data-tab="13416,12393"></span><span class="lbl" data-en="Key">Facit</span></button>
+    </div>
+    <div id="pQ" role="tabpanel" aria-labelledby="tabQ">
+      <span class="optHead" id="thisQHead"></span>
+      <label><span id="qTextHead" data-en="The question in text (optional)">Frågan i text (frivilligt)</span>
+        <textarea id="qTextIn" maxlength="300" placeholder="Vad heter Sveriges huvudstad?" data-en-ph="What is the capital of Sweden?"></textarea></label>
+      <span class="hint" data-en="Shown in Bliss over the answers. #12345 is that symbol; “gå #2” puts form 2 on the word before — as in Skriv.">Visas i Bliss över svaren. #12345 är den symbolen; ”gå #2” sätter form 2 på ordet före — som i Skriv.</span>
+      <label><span data-en="Answers to choose from">Svarsalternativ</span>
+        <select id="optFmt" aria-labelledby="fmtHead"></select><span id="fmtHead" hidden></span></label>
+      <span class="hint" id="qFreeHint" hidden data-en="The one answering writes the answer; it is shown in Bliss. Free text has no key.">Den som svarar skriver svaret; det visas i Bliss. Fritext har inget facit.</span>
+      <span class="hint" id="qOwnHint" hidden data-en="Write the own answers under The form.">Skriv de egna svaren under Formuläret.</span>
+      <label class="chk" id="qCmtRow"><input type="checkbox" id="qCmt"> <span data-en="Room for a comment in free text">Plats för en kommentar i fritext</span></label>
+      <label><span data-en="Right answer (for a quiz)">Rätt svar (för quiz)</span>
+        <select id="qKeySel"></select></label>
+      <span class="hint" id="qKeyHidden" hidden data-en="The key of this form is hidden until it is checked.">Facit för det här formuläret är dolt tills det rättas.</span>
+      <div class="qStep">
+        <button id="btnEdPrev" class="arrow" aria-label="Föregående fråga" data-en-aria="Previous question"><span aria-hidden="true">←</span></button>
+        <button id="btnEdNext" class="arrow" aria-label="Nästa fråga" data-en-aria="Next question"><span aria-hidden="true">→</span></button>
+      </div>
+      <span class="hint" data-en="The title, the answers for every question and how many questions: under The form.">Titel, svarsalternativ för alla frågor och antal frågor: under Formuläret.</span>
+    </div>
+    <div id="pRow" role="tabpanel" aria-labelledby="tabRow" hidden>
+      <label><span data-en="Title">Titel</span>
+        <input id="postTitle" type="text" maxlength="100" placeholder="Musikquiz vecka 51" data-en-ph="Music quiz week 51"></label>
+      <span class="optHead" id="tplHead" data-en="Answers for every question">Svarsalternativ för alla frågor</span>
+      <div id="tplBtns" role="group" aria-labelledby="tplHead"></div>
+      <div id="ownRow" hidden>
+        <label><span data-en="Own answers">Egna svar</span>
+          <textarea id="ownAns" placeholder="Bra, Okej, Dåligt" data-en-ph="Good, OK, Bad"></textarea></label>
+        <span class="hint" data-en="Comma between them, at most 12. Shown in Bliss when a word has a symbol.">Komma emellan, högst 12. Visas i Bliss när ordet har en symbol.</span>
+      </div>
+      <label class="chk"><input type="checkbox" id="optCmtAll"> <span data-en="Room for a comment on every question">Plats för en kommentar på alla frågor</span></label>
+      <span class="hint" data-en="The one answering chooses an answer and may also write a comment, shown in Bliss. Good for evaluations.">Den som svarar väljer ett svar och kan också skriva en kommentar, som visas i Bliss. Bra för utvärderingar.</span>
+      <span class="optHead" id="countHead" data-en="Number of questions">Antal frågor</span>
+      <div class="stepper" role="group" aria-labelledby="countHead">
+        <button id="btnLess" aria-label="En fråga färre" data-en-aria="One question fewer">−</button>
+        <input id="optCount" type="number" min="1" max="200" value="13" aria-labelledby="countHead">
+        <button id="btnMore" aria-label="En fråga till" data-en-aria="One question more">+</button>
+      </div>
+      <details id="allQSec" class="sec">
+        <summary data-en="Write all the questions at once">Skriv alla frågor på en gång</summary>
+        <label><span data-en="One question per line">En fråga per rad</span>
+          <textarea id="allQ" rows="5" placeholder="Vem sjunger Dancing Queen?&#10;Vilket år var det?" data-en-ph="Who sings Dancing Queen?&#10;Which year was it?"></textarea></label>
+        <button id="btnAllQ"><span data-en="Use the questions">Använd frågorna</span></button>
+      </details>
+      <span class="optHead" id="sizeHead" data-en="Size on this computer">Storlek på den här datorn</span>
+      <div class="sizeRow"><span id="symHead" data-en="Symbols">Symboler</span>
+        <div class="stepper" role="group" aria-labelledby="symHead">
+          <button id="btnSymLess" aria-label="Mindre symboler" data-en-aria="Smaller symbols">−</button>
+          <output id="symVal" aria-live="polite">100 %</output>
+          <button id="btnSymMore" aria-label="Större symboler" data-en-aria="Bigger symbols">+</button>
+        </div></div>
+      <div class="sizeRow"><span id="txtHead" data-en="Text">Text</span>
+        <div class="stepper" role="group" aria-labelledby="txtHead">
+          <button id="btnTxtLess" aria-label="Mindre text" data-en-aria="Smaller text">−</button>
+          <output id="txtVal" aria-live="polite">100 %</output>
+          <button id="btnTxtMore" aria-label="Större text" data-en-aria="Bigger text">+</button>
+        </div></div>
+      <details id="showOpts" class="sec">
+        <summary data-en="Showing and reading aloud">Visa och läsa upp</summary>
+        <label class="chk"><input type="checkbox" id="optShowQ" checked> <span data-en="Show the questions in Bliss">Visa frågorna i Bliss</span></label>
+        <label class="chk"><input type="checkbox" id="optLabels" checked> <span data-en="Words under the symbols">Ord under symbolerna</span></label>
+        <label class="chk"><input type="checkbox" id="optAuto" checked> <span data-en="Go to the next question after answering">Gå till nästa fråga efter svaret</span></label>
+        <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read aloud">Läs upp</span></label>
+      </details>
+      <span class="optHead" id="postedHead" data-en="Ready forms">Färdiga formulär</span>
+      <span class="hint" data-en="The forms posted for everyone, the newest first: a quiz with a key, or an evaluation without one. Each person's five latest are here, and the ones marked behåll.">Formulären som postats till alla, det nyaste först: ett quiz med facit eller en utvärdering utan. Var och ens fem senaste finns här, och de som är märkta behåll.</span>
+      <div id="postedList" role="group" aria-labelledby="postedHead"></div>
+      <span class="hint" id="postedNote" aria-live="polite"></span>
+      <button id="btnPosted" class="quiet"><span data-en="Fetch it again">Hämta igen</span></button>
+      <details id="archSec" class="sec">
+        <summary data-en="Older forms">Äldre formulär</summary>
+        <span class="hint" data-en="Replaced or older than a person's five latest. Nothing is deleted: they can be started here too.">Ersatta, eller äldre än någons fem senaste. Inget raderas: de går att börja på här också.</span>
+        <div id="archList" role="group" aria-label="Äldre formulär" data-en-aria="Older forms"></div>
+        <span class="hint" id="archNote" aria-live="polite"></span>
+      </details>
+      <span class="optHead" data-en="Sharing the form">Dela formuläret</span>
+      <button id="btnOpenPost" class="quiet" aria-expanded="false" aria-controls="pPost"><span data-en="Post the form for everyone…">Posta formuläret till alla…</span></button>
+    <div id="pPost" role="region" aria-label="Posta formuläret" data-en-aria="Post the form" hidden>
+      <span class="hint" data-en="Everyone who opens Svara is offered the form. Your five latest are kept; a sixth moves your oldest to Older forms, and the same title as one of yours replaces it. Mark a form behåll on GitHub to keep it.">Alla som öppnar Svara erbjuds formuläret. Dina fem senaste finns kvar; ett sjätte flyttar ditt äldsta till Äldre formulär, och samma titel som ett av dina ersätter det. Märk ett formulär behåll på GitHub för att ha kvar det.</span>
+      <label><span data-en="Send the answers to (mail, optional)">Skicka svaren till (e-post, frivilligt)</span>
+        <input id="postTo" type="email" maxlength="120" autocomplete="off" placeholder="utvardering@skolan.se" data-en-ph="evaluation@school.org"></label>
+      <span class="hint" data-en="Those who answer get a button that sends you the answers. The address is shown to everyone: use one that may be public.">De som svarar får en knapp som skickar svaren till dig. Adressen syns för alla: använd en som får vara offentlig.</span>
+      <span class="hint" data-en="The key: under Key, or Right answer under The question. Without one it is an evaluation.">Facit: under Facit, eller Rätt svar under Frågan. Utan facit blir det en utvärdering.</span>
+      <div id="postStatus" aria-live="polite"></div>
+      <button id="btnPost" class="primary"><span data-en="Post the form…">Posta formuläret…</span></button>
+      <span class="hint" data-en="Opens GitHub with everything filled in: press Create there.">Öppnar GitHub med allt ifyllt: tryck på Create där.</span>
+      <button id="btnClosePost" class="quiet"><span data-en="Close">Stäng</span></button>
+    </div>
+      <details id="tallySec" class="sec">
+        <summary data-en="Count up the answers received">Räkna ihop mottagna svar</summary>
+        <label><span data-en="Paste the answers (from mail, messages …), all at once">Klistra in svaren (från mejl, meddelanden …), alla på en gång</span>
+          <textarea id="tallyIn" rows="5"></textarea></label>
+        <button id="btnTally" class="primary"><span data-en="Count up">Räkna ihop</span></button>
+      </details>
+      <button id="btnNewRow"><span data-en="New form (clear everything)">Nytt formulär (töm allt)</span></button>
+      <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
+    </div>
+    <div id="pKey" role="tabpanel" aria-labelledby="tabKey" hidden>
+      <span class="optHead" id="keyHead" data-en="Answer key (for a quiz)">Facit (för quiz)</span>
+      <span class="hint" id="noKeyHint" data-en="An evaluation has no key: then nothing here is needed. The summary shows the answers.">En utvärdering har inget facit: då behövs inget här. Sammanställningen visar svaren.</span>
+      <span class="hint" id="facitHidden" hidden data-en="The key of this form is hidden until the form is checked.">Facit för det här formuläret är dolt tills formuläret rättas.</span>
+      <button id="btnGrade" class="primary"><span data-en="Check the form">Rätta formuläret</span></button>
+      <button id="btnFacit" aria-pressed="false"><span data-en="Enter the key by choosing">Välj facit på knapparna</span></button>
+      <span class="hint" data-en="While it is on, what you choose becomes the key, not your answer. One question at a time: Right answer under The question. Posting the form: under The form.">Medan den är på blir det du väljer facit, inte ditt svar. En fråga i taget: Rätt svar under Frågan. Posta formuläret: under Formuläret.</span>
+      <label><span data-en="Or write the key">Eller skriv facit</span>
+        <textarea id="facitText" placeholder="1 X 2 2 1 X …" data-en-ph="1 X 2 2 1 X …"></textarea></label>
+      <span class="hint" data-en="One answer per question, in order; “-” for none. 1X221 can be written together. Another template for one question: abcd:C.">Ett svar per fråga i ordning, ”-” för inget. 1X221 kan skrivas ihop. Annan mall för en fråga: abcd:C.</span>
+      <button id="btnUseFacit"><span data-en="Use as key">Använd som facit</span></button>
+      <button id="btnClearFacit" class="quiet"><span data-en="Clear the key">Rensa facit</span></button>
+    </div>
+  </aside>
+</main>
+<footer><span data-en="WinBliss² · answer · 2026 AnyCom AB · CC BY 4.0">WinBliss² · svara · 2026 AnyCom AB · CC BY 4.0</span> · <span title="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI), distributed under CC BY-SA 4.0 — conforming to the BCI Authorized Vocabulary, blissymbolics.org">Blissymbolics © BCI, CC BY-SA 4.0</span></footer>
+
+<dialog id="sumDlg" aria-labelledby="sumTitle">
+  <h2 id="sumTitle"></h2>
+  <div id="sumStats"></div>
+  <!-- who answers (2026-12-17): goes with the answers when they are sent, shared, copied or printed -->
+  <label id="sumNameRow"><span data-en="Your name (optional)">Ditt namn (frivilligt)</span>
+    <input id="sumName" type="text" maxlength="60" autocomplete="name" placeholder="Förnamn" data-en-ph="First name"></label>
+  <ol id="sumRows"></ol>
+  <div id="sumTally"></div>
+  <!-- which mail the answers are sent with (2026-12-17): chosen once, kept on the device -->
+  <div id="sumVia" role="group" aria-labelledby="sumViaHead" hidden>
+    <span id="sumViaHead"></span>
+    <button data-via="gmail">Gmail</button>
+    <button data-via="outlook">Outlook.com / Hotmail</button>
+    <button data-via="m365"><span data-en="Outlook at school or work">Outlook i skolan eller på jobbet</span></button>
+    <button data-via="app"><span data-en="The mail program on the computer">E-postprogrammet på datorn</span></button>
+  </div>
+  <div class="sumBtns">
+    <!-- what comes next first (2026-12-17): check against the key, or send the answers -->
+    <button id="btnSumGrade" class="primary"><span data-en="Check against the key">Rätta mot facit</span></button>
+    <button id="btnSumSend" class="primary" hidden></button>
+    <button id="btnSumVia" class="quiet" hidden><span data-en="Other mail…">Annan e-post…</span></button>
+    <button id="btnSumShare" class="primary"><span data-en="Send the answers…">Skicka svaren…</span></button>
+    <button id="btnSumSpeak"><span data-en="Read aloud">Läs upp</span></button>
+    <button id="btnSumCopy"><span data-en="Copy">Kopiera</span></button>
+    <button id="btnSumPrint"><span data-en="Print">Skriv ut</span></button>
+    <button id="btnSumClose"><span data-en="Close">Stäng</span></button>
+  </div>
+</dialog>
+<dialog id="tallyDlg" aria-labelledby="tallyTitle">
+  <h2 id="tallyTitle"></h2>
+  <div id="tallyStats"></div>
+  <ol id="tallyList"></ol>
+  <div class="sumBtns">
+    <button id="btnTallyCopy"><span data-en="Copy">Kopiera</span></button>
+    <button id="btnTallyPrint"><span data-en="Print">Skriv ut</span></button>
+    <button id="btnTallyClose" class="primary"><span data-en="Close">Stäng</span></button>
+  </div>
+</dialog>
+<div id="printOut"></div>
+
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/flikar.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/shortcuts.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<!-- text to Bliss for the questions: the same word machinery as Skriv, Bildspel and Gravyrkort -->
+<script src="js/data/glosses-sv.js"></script>
+<script src="js/shared/sv-morph.js"></script>
+<script src="js/shared/bliss-grammar.js"></script>
+<script src="js/data/bliss-skriv-data.js"></script>
+<script src="js/data/bliss-synonymer.js"></script>
+<script src="js/data/bliss-harledda.js"></script>
+<script src="js/shared/bliss-skriv.js"></script>
+<script src="js/shared/skriv-glosor.js"></script>
+<script src="js/shared/blisstext.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+/* Language: follows the suite's wb-lang. Swedish is the text in the markup;
+   English comes from the data-en attributes. */
+const LNG = wbLang();
+const tr = (en, sv) => LNG === 'sv' ? sv : en;
+document.documentElement.lang = LNG;
+if (LNG === 'en') {
+  document.title = 'WinBliss² — Answer';
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  for (const el of document.querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
+  for (const el of document.querySelectorAll('[data-en-ph]')) el.placeholder = el.dataset.enPh;
+  for (const el of document.querySelectorAll('[data-en-aria]')) el.setAttribute('aria-label', el.dataset.enAria);
+}
+
+/* ---- the answer row (no page here: tests/run.js runs this part on its own) ---- */
+const MAXQ = 200;
+const YES = { v: 'ja', sv: 'Ja', en: 'Yes', b: '18294' }, NO = { v: 'nej', sv: 'Nej', en: 'No', b: '15722' };
+/* the answer templates: letters and numbers as they are, words with their Bliss symbol */
+const TPL = [
+  { id: '1x2', sv: '1 X 2', en: '1 X 2', o: ['1', 'X', '2'] },
+  { id: 'abc', sv: 'A B C', en: 'A B C', o: ['A', 'B', 'C'] },
+  { id: 'abcd', sv: 'A B C D', en: 'A B C D', o: ['A', 'B', 'C', 'D'] },
+  { id: '1-5', sv: '1–5', en: '1–5', o: ['1', '2', '3', '4', '5'] },
+  { id: '1-10', sv: '1–10', en: '1–10', o: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+  { id: 'jn', sv: 'Ja · Nej', en: 'Yes · No', o: [YES, NO] },
+  { id: 'jnv', sv: 'Ja · Nej · Vet inte', en: 'Yes · No · Don\'t know', o: [YES, NO, { v: 'vet', sv: 'Vet inte', en: 'Don\'t know', b: '15733,15161' }] },
+  { id: 'sf', sv: 'Sant · Falskt', en: 'True · False', o: [{ v: 'sant', sv: 'Sant', en: 'True', b: '17782' }, { v: 'falskt', sv: 'Falskt', en: 'False', b: '26259' }] },
+  // smileys on the buttons: the words do not fit (2026-12-16); the words stay the names
+  { id: 'glad', sv: 'Glad · Mitt emellan · Ledsen', en: 'Happy · In between · Sad', short: '🙂 😐 🙁',
+    o: [{ v: 'glad', sv: 'Glad', en: 'Happy', b: '14676', e: '🙂' }, { v: 'mitt', sv: 'Mitt emellan', en: 'In between', b: '15464', e: '😐' }, { v: 'ledsen', sv: 'Ledsen', en: 'Sad', b: '16702', e: '🙁' }] },
+  { id: 'egen', sv: 'Egna svar', en: 'Own answers', o: null },
+  // free text (2026-12-17): the answer is written, not chosen, and shown in Bliss; it has no key
+  { id: 'fri', sv: 'Fritext', en: 'Free text', o: null, free: true },
+];
+const FREE_MAX = 500;
+const tplOf = (id) => TPL.find(t => t.id === id) || TPL[0];
+// the teacher's own answers: comma, semicolon or a new line between them, each once, at most 12
+function parseOwn(text) {
+  const out = [];
+  for (const w of String(text || '').split(/[,;\n]+/).map(s => s.trim().slice(0, 40)).filter(Boolean))
+    if (!out.some(o => o.toLowerCase() === w.toLowerCase())) out.push(w);
+  return out.slice(0, 12);
+}
+function optsFor(fmt, own) {
+  const t = tplOf(fmt);
+  if (t.free) return [];
+  const list = t.o || parseOwn(own);
+  return list.map(o => typeof o === 'string' ? { v: o, sv: o, en: o } : o);
+}
+// fmt: the question's own template; pin: it was set to keep an answer's template, not chosen
+// t: the question in text (shown in Bliss), empty when the questions are elsewhere
+// cm: the one answering may add a comment in free text (2026-12-17), c: that comment
+const blankQ = () => ({ fmt: null, a: null, k: null, pin: false, t: '', cm: false, c: '' });
+function newRow(count, tpl) {
+  const n = Math.max(1, Math.min(MAXQ, Math.round(+count) || 1));
+  // title, src, hideKey: a posted answer-key row — its name, its issue number, the key kept out of sight until checked
+  // to: where the answers are sent (a posted evaluation's mail address), '' for none
+  return { tpl: tplOf(tpl).id, own: '', count: n, q: Array.from({ length: n }, blankQ), cur: 0, graded: false, title: '', src: 0, hideKey: false, to: '' };
+}
+const fmtOf = (R, i) => (R.q[i] && R.q[i].fmt) || R.tpl;
+const optsOf = (R, i) => optsFor(fmtOf(R, i), R.own);
+const isFree = (R, i) => !!tplOf(fmtOf(R, i)).free;
+// an answer (or key, key true) that template id takes: one of its answers, or any written text — a free text has no key
+function fitsTpl(id, own, v, key) {
+  if (v == null) return false;
+  if (tplOf(id).free) return !key && typeof v === 'string' && v.trim() !== '';
+  return optsFor(id, own).some(o => o.v === v);
+}
+const fits = (R, i, v, key) => fitsTpl(fmtOf(R, i), R.own, v, key);
+/* An answer (or key) that does not fit its question's template is kept, only not shown
+   or counted: a template changed by mistake and changed back brings every answer back
+   (2026-12-16). Choosing a new answer for that question replaces it. */
+const shown = (R, i, key) => { const v = R.q[i] && R.q[i][key ? 'k' : 'a']; return v != null && fits(R, i, v, key) ? v : null; };
+// how many answers are kept out of sight now
+function unfit(R) {
+  let n = 0;
+  for (let i = 0; i < R.count; i++) if (R.q[i].a != null && shown(R, i) == null) n++;
+  return n;
+}
+/* fewer questions hide the last ones and keep their answers: more again brings them back */
+function setCount(R, n) {
+  n = Math.max(1, Math.min(MAXQ, Math.round(+n) || 1));
+  // a new question has room for a comment when every question has
+  const allCm = R.q.slice(0, R.count).every(q => q.cm);
+  while (R.q.length < n) R.q.push(Object.assign(blankQ(), { cm: allCm }));
+  R.count = n;
+  if (R.cur >= n) R.cur = n - 1;
+  return n;
+}
+/* A new template for all questions is for the answers still to come (2026-12-16): a question
+   that already has an answer (or a key) keeps the template it was answered with. Returns how
+   many questions kept theirs. */
+function setTemplate(R, id) {
+  const old = R.tpl, now = tplOf(id).id;
+  if (old === now) return 0;
+  let kept = 0;
+  R.q.forEach((q, i) => {
+    if (q.fmt || (q.a == null && q.k == null)) return;
+    q.fmt = old; q.pin = true;
+    if (i < R.count) kept++;
+  });
+  R.tpl = now;
+  for (const q of R.q) if (q.fmt === now) { q.fmt = null; q.pin = false; }
+  return kept;
+}
+/* one question's own template, chosen; the template of all questions (or none) follows them
+   again. An answer or key that does not fit it is removed — the page asks first. */
+function setFormat(R, i, id) {
+  const q = R.q[i];
+  q.fmt = !id || tplOf(id).id === R.tpl ? null : tplOf(id).id;
+  q.pin = false;
+  let gone = 0;
+  if (q.a != null && !fits(R, i, q.a)) { q.a = null; gone++; }
+  if (q.k != null && !fits(R, i, q.k, true)) { q.k = null; gone++; }
+  return gone;
+}
+// what would go if question i got template id
+function wouldGo(R, i, id) {
+  const q = R.q[i], t = !id ? R.tpl : tplOf(id).id;
+  return [q.a, q.k].filter((v, n) => v != null && !fitsTpl(t, R.own, v, n === 1)).length;
+}
+function setOwn(R, text) { R.own = String(text || '').slice(0, 600); return unfit(R); }
+function choose(R, i, v, facit) {
+  if (i < 0 || i >= R.count || !fits(R, i, v, facit)) return false;
+  R.q[i][facit ? 'k' : 'a'] = v;
+  return true;
+}
+// a free-text answer as it is written: empty text is no answer
+function setFree(R, i, text) {
+  if (i < 0 || i >= R.count || !isFree(R, i)) return false;
+  const s = String(text || '').slice(0, FREE_MAX);
+  R.q[i].a = s.trim() ? s : null;
+  unpin(R.q[i]);
+  return true;
+}
+/* A comment to an answer (2026-12-17): a question can give room for one, written in free text
+   beside the answer (1–5, a smiley …). A free-text question has none: its answer is text already. */
+const cmtOn = (R, i) => !!(R.q[i] && R.q[i].cm) && !isFree(R, i);
+const cmtOf = (R, i) => (cmtOn(R, i) ? String(R.q[i].c || '').trim() : '');
+function setComment(R, i, text) {
+  if (i < 0 || i >= R.count || !cmtOn(R, i)) return false;
+  R.q[i].c = String(text || '').slice(0, FREE_MAX);
+  return true;
+}
+// room for a comment on one question, or on all of them (i null); the comment written is kept
+function setCommentOn(R, i, on) {
+  for (let n = 0; n < R.count; n++) if (i == null || n === i) R.q[n].cm = !!on;
+}
+// a question with neither answer nor key left follows the template of all questions again
+function unpin(q) { if (q.pin && q.a == null && q.k == null) { q.fmt = null; q.pin = false; } }
+function clearAnswer(R, i, facit) { const q = R.q[i]; if (q) { q[facit ? 'k' : 'a'] = null; unpin(q); } }
+// a new row: no answers and no key
+function clearRow(R) { for (const q of R.q) { q.a = null; q.k = null; q.t = ''; q.cm = false; q.c = ''; unpin(q); } R.graded = false; R.cur = 0; R.title = ''; R.src = 0; R.hideKey = false; R.to = ''; }
+// the questions in text, one per line, from question 1 on; more lines than questions add questions
+function setQuestions(R, text) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim().slice(0, 300));
+  while (lines.length && !lines[lines.length - 1]) lines.pop();
+  if (lines.length > R.count) setCount(R, lines.length);
+  lines.slice(0, MAXQ).forEach((l, i) => { R.q[i].t = l; });
+  return Math.min(lines.length, MAXQ);
+}
+function clearKey(R) { for (const q of R.q) { q.k = null; unpin(q); } R.graded = false; }
+/* the summary: every question, how many are answered, and — with a key — how many are right.
+   A question without a key is not counted when checking. */
+function summary(R) {
+  const rows = [], tally = [];
+  let answered = 0, keyed = 0, right = 0;
+  for (let i = 0; i < R.count; i++) {
+    const fmt = fmtOf(R, i), q = { a: shown(R, i), k: shown(R, i, true) };
+    const ok = q.k == null ? null : q.a === q.k;
+    if (q.a != null) answered++;
+    if (q.k != null) { keyed++; if (ok) right++; }
+    rows.push({ n: i + 1, fmt, a: q.a, k: q.k, ok, c: cmtOf(R, i) });
+    let t = tally.find(x => x.fmt === fmt);
+    if (!t) { t = { fmt, counts: optsFor(fmt, R.own).map(o => ({ v: o.v, n: 0 })) }; tally.push(t); }
+    const c = q.a != null && t.counts.find(x => x.v === q.a);
+    if (c) c.n++;
+  }
+  return { rows, tally, answered, keyed, right, total: R.count };
+}
+/* an answer key written or pasted: one answer per question, in order. Spaces, commas or
+   new lines between them — or none, when each answer is one sign (1X221, ABDCA).
+   "1. X" and "1:X" numbering is skipped; "-" is a question without a key. */
+function parseFacit(R, text) {
+  const t = String(text || '').trim();
+  if (!t) return { keys: [], bad: [], extra: 0 };
+  let toks = /[\s,;]/.test(t) ? t.split(/[\s,;]+/) : [...t];
+  toks = toks.filter(s => s && !/^\d+[.:)]$/.test(s)).map(s => s.replace(/^\d+[.:)](?=\S)/, ''));
+  /* a question with a template of its own: the template, a colon, the answer — abcd:C, 1-5:4,
+     jn:ja ("-" after the colon: that template, no key). fmts[i] is that template, else null. */
+  const keys = [], fmts = [], bad = [];
+  toks.slice(0, R.count).forEach((s, i) => {
+    let fmt = null;
+    const m = s.match(/^(.+?):(.+)$/);
+    if (m && tplByName(m[1])) { fmt = tplByName(m[1]); s = m[2]; }
+    fmts.push(fmt);
+    if (/^[-_?.]$/.test(s)) { keys.push(null); return; }
+    const low = s.toLowerCase();
+    const o = (fmt ? optsFor(fmt, R.own) : optsOf(R, i)).find(x => [x.v, x.sv, x.en].some(y => String(y).toLowerCase() === low));
+    if (o) keys.push(o.v); else { keys.push(null); bad.push(i + 1); }
+  });
+  return { keys, fmts, bad, extra: Math.max(0, toks.length - R.count) };
+}
+// the key into the row; a question given its own template gets it (fmts from parseFacit)
+function useFacit(R, keys, fmts) {
+  keys.forEach((k, i) => {
+    const q = R.q[i];
+    if (!q) return;
+    if (fmts && fmts[i]) { q.fmt = fmts[i] === R.tpl ? null : fmts[i]; q.pin = false; }
+    q.k = k; unpin(q);
+  });
+}
+// a stored row, checked: anything odd becomes a fresh row
+// a plain mail address (no name, no list, nothing that adds to the mail link): the only thing a row may send to
+const validMail = (s) => typeof s === 'string' && s.length <= 120 && /^[\w.+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(s);
+function loadRow(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.q)) return null;
+  const R = newRow(o.count, o.tpl);
+  R.own = typeof o.own === 'string' ? o.own.slice(0, 600) : '';
+  R.q = o.q.slice(0, MAXQ).map(q => ({
+    fmt: q && typeof q.fmt === 'string' && TPL.some(t => t.id === q.fmt) ? q.fmt : null,
+    a: q && typeof q.a === 'string' ? q.a.slice(0, FREE_MAX) : null,
+    k: q && typeof q.k === 'string' ? q.k.slice(0, 40) : null,
+    pin: !!(q && q.pin && q.fmt),
+    t: q && typeof q.t === 'string' ? q.t.slice(0, 300) : '',
+    cm: !!(q && q.cm),
+    c: q && typeof q.c === 'string' ? q.c.slice(0, FREE_MAX) : '' }));
+  setCount(R, o.count);
+  R.cur = Math.max(0, Math.min(R.count - 1, Math.round(+o.cur) || 0));
+  R.graded = !!o.graded;
+  R.title = typeof o.title === 'string' ? o.title.slice(0, 120) : '';
+  R.src = Number.isInteger(o.src) && o.src > 0 ? o.src : 0;
+  R.hideKey = !!o.hideKey;
+  R.to = validMail(o.to) ? o.to : '';
+  return R;
+}
+/* ---- posted answer-key rows (2026-12-16) ----
+   The teacher posts a row as a GitHub issue with the label "facitrad", made with the form
+   .github/ISSUE_TEMPLATE/facitrad.yml: the title is the row's name, "### Mall" the template
+   and "### Facit" the key. A plain issue works too: "Mall: …" on a line of its own (or no
+   template: the first that every answer fits) and the key. */
+const flat = (s) => String(s || '').toLowerCase().replace(/[\s·\-–—]+/g, '');
+function tplByName(name) {
+  const n = flat(name);
+  const t = n && TPL.find(x => [x.id, x.sv, x.en].some(y => flat(y) === n));
+  return t ? t.id : null;
+}
+function guessTpl(text) {
+  for (const t of TPL) {
+    if (!t.o) continue;
+    const p = parseFacit(newRow(MAXQ, t.id), text);
+    if (p.keys.length && !p.bad.length) return t.id;
+  }
+  return null;
+}
+function parsePosted(title, body) {
+  const b = String(body || '').replace(/\r/g, '');
+  const sec = (h) => { const m = b.match(new RegExp('(?:^|\\n)###[ \\t]*' + h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n###|$)', 'i')); return m ? m[1].trim() : null; };
+  let name = '', key = '', qs = [];
+  const none = (v) => (/^_no response_$/i.test(String(v || '').trim()) ? '' : String(v || ''));
+  /* each question's template (2026-12-17), "glad glad 1-5 fri", and the own answers of "egen" */
+  const fmts = none(sec('Mallar')).split(/[\s,;]+/).filter(Boolean).slice(0, MAXQ).map(tplByName);
+  const own = none(sec('Egna svar')).trim().slice(0, 600);
+  if (sec('Facit') != null || sec('Frågor') != null || fmts.length) {
+    key = none(sec('Facit')); name = sec('Mall') || '';
+    qs = none(sec('Frågor')).split('\n').map(l => l.trim()).filter(Boolean).slice(0, MAXQ);
+  }
+  else {
+    const rest = [];
+    for (const l of b.split('\n')) { const m = l.match(/^\s*mall\s*:\s*(.+)$/i); if (m) name = m[1]; else rest.push(l); }
+    key = rest.join('\n');
+  }
+  key = key.replace(/```/g, '').trim();
+  if (/^_no response_$/i.test(key)) key = '';
+  // the template of the form: as named, else the one most questions have, else what the key fits
+  const most = fmts.filter(Boolean).sort((x, y) => fmts.filter(f => f === y).length - fmts.filter(f => f === x).length)[0];
+  const tpl = tplByName(name) || most || (key ? guessTpl(key) : null);
+  if (!tpl || (!key && !qs.length && !fmts.length)) return null;
+  // the questions' templates first: the key is read against them
+  const shape = (n) => {
+    const X = newRow(n, tpl);
+    X.own = own;
+    fmts.forEach((f, i) => { if (f && f !== tpl && X.q[i]) X.q[i].fmt = f; });
+    return X;
+  };
+  const p = key ? parseFacit(shape(MAXQ), key) : { keys: [], fmts: [], bad: [] };
+  if (!p.keys.length && !qs.length && !fmts.length) return null;
+  const R = shape(Math.max(p.keys.length, qs.length, fmts.length));
+  useFacit(R, p.keys, p.fmts);
+  qs.forEach((t, i) => { R.q[i].t = t === '-' ? '' : t.slice(0, 300); });
+  R.title = String(title || '').replace(/^\s*(facitrad|formulär)\s*:\s*/i, '').trim().slice(0, 120);
+  R.hideKey = p.keys.some(k => k != null);
+  const to = none(sec('Mottagare')).trim();
+  R.to = validMail(to) ? to : '';
+  // the questions with room for a comment: "alla", or their numbers
+  const cm = none(sec('Kommentar')).trim();
+  if (/^(alla|all)$/i.test(cm)) setCommentOn(R, null, true);
+  else for (const n of cm.match(/\d+/g) || []) if (+n >= 1 && +n <= R.count) R.q[+n - 1].cm = true;
+  return { R, bad: p.bad };
+}
+/* The link that posts this row's key (2026-12-16): GitHub's new-issue page with the form
+   filled in (the fields by their ids). Only a row with one template that the form has, and
+   a key, can be posted. */
+const POST_BASE = 'https://github.com/logopedhakan/Blissverktyg/issues/new';
+// the key as text: written together when every answer is one sign, else spaced; a question
+// with a template of its own as template:answer (abcd:C)
+function keyText(R) {
+  const qs = R.q.slice(0, R.count), mixed = qs.some(q => q.fmt);
+  const one = !mixed && optsFor(R.tpl, R.own).every(o => String(o.v).length === 1);
+  return qs.map((q, i) => { const k = shown(R, i, true), v = k == null ? '-' : k; return q.fmt ? `${q.fmt}:${v}` : v; }).join(one ? '' : ' ');
+}
+// the questions with room for a comment, as posted: "alla", their numbers, or '' for none
+function cmText(R) {
+  const ns = [];
+  for (let i = 0; i < R.count; i++) if (cmtOn(R, i)) ns.push(i + 1);
+  return !ns.length ? '' : ns.length === R.count ? 'alla' : ns.join(', ');
+}
+function postLink(R, title) {
+  const t = String(title || '').trim().slice(0, 100);
+  if (!t) return { error: 'title' };
+  const qs = R.q.slice(0, R.count), hasKey = qs.some((q, i) => shown(R, i, true) != null), hasQ = qs.some(q => q.t);
+  if (!hasKey && !hasQ) return { error: 'empty' };
+  if (R.to && !validMail(R.to)) return { error: 'to' };
+  const enc = encodeURIComponent;
+  // the questions: one per line, an empty question as "-" so the numbers stay right
+  const lines = hasQ ? qs.map(q => q.t || '-') : [];
+  /* never the answers (2026-12-17): the questions, each question's template, the own answers
+     when a question has them, and the key when there is one */
+  const fmts = qs.map((q, i) => fmtOf(R, i)), useOwn = fmts.includes('egen') && parseOwn(R.own).length;
+  return { url: `${POST_BASE}?template=facitrad.yml&title=${enc('Formulär: ' + t)}&mall=${enc(tplOf(R.tpl).sv)}` +
+    `&mallar=${enc(fmts.join(' '))}` + (useOwn ? `&egna=${enc(parseOwn(R.own).join(', '))}` : '') +
+    (hasKey ? `&facit=${enc(keyText(R))}` : '') + (hasQ ? `&fragor=${enc(lines.join('\n'))}` : '') +
+    (R.to ? `&mottagare=${enc(R.to)}` : '') + (cmText(R) ? `&kommentar=${enc(cmText(R))}` : '') };
+}
+/* Send the answers (2026-12-16): a mail to the row's address, the subject and the text filled
+   in — one press, no choosing in a share list (easier with a switch or the eyes). */
+/* A mail link opens the computer's mail program, often Outlook even for those who use Gmail
+   in the browser (2026-12-17): the mail can also be written in Gmail, Outlook.com or the
+   Outlook of a school or work (Microsoft 365), in a new tab. */
+const MAIL_VIA = ['gmail', 'outlook', 'm365', 'app'];
+function mailLink(R, text, title, via = 'app') {
+  if (!validMail(R.to)) return '';
+  const enc = encodeURIComponent, su = enc(title || R.title || 'Svara'), body = enc(text), to = enc(R.to);
+  if (via === 'gmail') return `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`;
+  if (via === 'outlook') return `https://outlook.live.com/mail/0/deeplink/compose?to=${to}&subject=${su}&body=${body}`;
+  if (via === 'm365') return `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${su}&body=${body}`;
+  return `mailto:${R.to}?subject=${su}&body=${body}`;
+}
+/* Count up the answers received (2026-12-16): the texts from Share, Copy or a mail, pasted
+   together. A line "3. The question — Answer" is question 3's answer (✓ / ✗ and the key after
+   it are left out; "–" is no answer). How many answered: the most times a question is met.
+   A line "💬 …" under it is a comment to that answer. A line "Namn: …" is who answered
+   (2026-12-17): the names are listed, and a comment after it carries the name. */
+const CMT = '💬';
+const NAME_RE = /^\s*>?\s*(?:namn|name)\s*:\s*(.+)$/i;
+function tallyAnswers(text) {
+  const qs = new Map(), names = [];
+  let last = null, who = '';
+  for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+    const nm = raw.match(NAME_RE);
+    if (nm) { who = nm[1].trim().slice(0, 60); if (!names.includes(who)) names.push(who); last = null; continue; }
+    const cm = raw.match(/^\s*>?\s*💬\s*(.+)$/);
+    if (cm) { if (last) last.cmts.push((who ? who + ': ' : '') + cm[1].trim()); continue; }
+    const m = raw.match(/^\s*>?\s*(\d{1,3})\.\s+(.*)$/);
+    if (!m) continue;
+    const rest = m[2].replace(/\s+✓\s*$/, '').replace(/\s+✗.*$/, '').trim();
+    const cut = rest.lastIndexOf(' — ');
+    const t = cut >= 0 ? rest.slice(0, cut).trim() : '', a = (cut >= 0 ? rest.slice(cut + 3) : rest).trim();
+    const no = +m[1];
+    if (!qs.has(no)) qs.set(no, { n: no, t: '', none: 0, seen: 0, counts: new Map(), cmts: [] });
+    const q = qs.get(no);
+    last = q;
+    if (!q.t && t) q.t = t;
+    q.seen++;
+    if (!a || a === '–' || a === '-') q.none++; else q.counts.set(a, (q.counts.get(a) || 0) + 1);
+  }
+  const all = [...qs.values()].sort((x, y) => x.n - y.n);
+  return { answers: all.reduce((m, q) => Math.max(m, q.seen), 0), names,
+    qs: all.map(q => ({ n: q.n, t: q.t, none: q.none, counts: [...q.counts].map(([a, n]) => ({ a, n })).sort((x, y) => y.n - x.n), cmts: q.cmts })) };
+}
+function tallyText(T, title, words = { answers: 'svar', none: 'inget svar', from: 'från' }) {
+  const lines = [(title ? title + ' — ' : '') + `${T.answers} ${words.answers}` + (T.names && T.names.length ? ` ${words.from} ${T.names.join(', ')}` : '')];
+  for (const q of T.qs) {
+    lines.push(`${q.n}. ${q.t ? q.t + ' — ' : ''}` + q.counts.map(c => `${c.a} ${c.n}`).join(' · ') + (q.none ? ` · ${words.none} ${q.none}` : ''));
+    for (const c of q.cmts || []) lines.push(`   ${CMT} ${c}`);
+  }
+  return lines.join('\n');
+}
+// only rows posted by the repository's own people are offered
+const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'], POSTED_MAX = 40, KEEP_LABEL = 'behåll';
+function postedRows(issues) {
+  const out = [];
+  for (const i of Array.isArray(issues) ? issues : []) {
+    if (!i || i.pull_request || !TRUSTED.includes(i.author_association) || !Number.isInteger(i.number)) continue;
+    const p = parsePosted(i.title, i.body);
+    if (!p) continue;
+    p.R.src = i.number;
+    const keep = Array.isArray(i.labels) && i.labels.some(l => (l && typeof l === 'object' ? l.name : l) === KEEP_LABEL);
+    out.push({ n: i.number, title: p.R.title || ('#' + i.number), date: String(i.created_at || '').slice(0, 10), keep, R: p.R });
+  }
+  /* every open form, the newest first (2026-12-18): each person keeps five, and the ones marked
+     "behåll" stay (.github/workflows/facitrad.yml); closed ones are under Äldre formulär */
+  return out.sort((x, y) => y.n - x.n).slice(0, POSTED_MAX);
+}
+/* ---- end of the answer row ---- */
+
+/* ---- the page ---- */
+const STORE = 'wb-svara';
+const SYM = { question: '16445', answer: '12393', key: '13416,12393', right: '13416', wrong: '14935', summary: '25179',
+  next: '15714', prev: '24218', clear: '15474,12393' };
+const icon = (ids) => `<span class="sym" aria-hidden="true">${wbIcons.svg(ids)}</span>`;
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const label = (o) => (LNG === 'sv' ? o.sv : o.en) || o.v;
+const tplName = (id) => { const t = tplOf(id); return LNG === 'sv' ? t.sv : t.en; };
+// an answer value in words, for a question
+const ansText = (R, i, v) => { if (isFree(R, i)) return v == null ? '' : String(v).replace(/\s+/g, ' ').trim(); const o = optsOf(R, i).find(x => x.v === v); return o ? label(o) : ''; };
+
+let R = null;
+try { R = loadRow(JSON.parse(localStorage.getItem(STORE) || 'null')); } catch (_) {}
+if (!R) R = newRow(13, '1x2');
+let facitMode = false, autoT = null;
+// the panel open (making the form) or closed (only answering)
+// closed from the start (2026-12-18): whoever only answers never needs it; Frågan and Formuläret open it
+let sideOpen = false;
+/* the size of the symbols and of the text, on this computer (2026-12-17): 60 % to 200 % */
+const SIZE_MIN = 0.6, SIZE_MAX = 2, size = { sym: 1, txt: 1 };
+const sizeOk = (v) => Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round((+v || 1) * 10) / 10));
+try {
+  const o = JSON.parse(localStorage.getItem(STORE + '-val') || '{}') || {};
+  if ('auto' in o) $('optAuto').checked = !!o.auto;
+  if ('showQ' in o) $('optShowQ').checked = !!o.showQ;
+  if ('labels' in o) $('optLabels').checked = !!o.labels;
+  if ('speak' in o) $('optSpeak').checked = !!o.speak;
+  if ('side' in o) sideOpen = !!o.side;
+  if ('sym' in o) size.sym = sizeOk(o.sym);
+  if ('txt' in o) size.txt = sizeOk(o.txt);
+} catch (_) {}
+if (!WB_SPEECH) { $('optSpeak').closest('label').hidden = true; $('btnSumSpeak').hidden = true; }
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(R));
+    localStorage.setItem(STORE + '-val', JSON.stringify({ auto: $('optAuto').checked, speak: $('optSpeak').checked, showQ: $('optShowQ').checked, labels: $('optLabels').checked, side: sideOpen, sym: size.sym, txt: size.txt }));
+  } catch (_) {}
+}
+function say(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
+function speak(text) { if ($('optSpeak').checked && text) wbSpeak(text); }
+
+/* the question chips: number and answer; with the row checked, right or wrong */
+function renderStrip() {
+  const box = $('strip');
+  while (box.children.length > R.count) box.lastChild.remove();
+  while (box.children.length < R.count) {
+    const i = box.children.length, b = document.createElement('button');
+    b.type = 'button'; b.className = 'qc';
+    b.innerHTML = `<span class="n">${i + 1}</span><span class="a"></span>`;
+    b.onclick = () => go(i);
+    box.append(b);
+  }
+  [...box.children].forEach((b, i) => {
+    const q = { a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
+    b.querySelector('.a').textContent = v == null ? '' : ansText(R, i, v);
+    const ok = R.graded && q.k != null ? q.a === q.k : null;
+    b.className = 'qc' + (v != null ? ' done' : '') + (i === R.cur ? ' cur' : '') + (ok === true ? ' right' : ok === false ? ' wrong' : '');
+    let what = v == null ? tr('no answer', 'inget svar') : ansText(R, i, v);
+    if (ok === true) what += ', ' + tr('right', 'rätt');
+    if (ok === false) what += ', ' + tr('wrong', 'fel');
+    if (!facitMode && cmtOf(R, i)) what += ', ' + tr('with a comment', 'med kommentar');
+    b.setAttribute('aria-label', tr(`Question ${i + 1}: `, `Fråga ${i + 1}: `) + what);
+    if (i === R.cur) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  });
+  const cur = box.children[R.cur];
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+}
+function renderQuestion() {
+  const i = R.cur, opts = optsOf(R, i), q = { fmt: R.q[i].fmt, a: shown(R, i), k: shown(R, i, true) }, v = facitMode ? q.k : q.a;
+  $('qNum').textContent = i + 1;
+  $('qOf').textContent = tr(`of ${R.count}`, `av ${R.count}`);
+  $('qLabel').textContent = tr(`Answers to question ${i + 1}`, `Svar på fråga ${i + 1}`);
+  $('qFmt').hidden = !q.fmt;
+  $('qFmt').textContent = q.fmt ? tplName(q.fmt) : '';
+  const qt = R.q[i].t || '';
+  $('qText').hidden = !qt || !$('optShowQ').checked;
+  if (qt && $('optShowQ').checked && $('qBliss').dataset.t !== viewKey() + qt) {
+    $('qBliss').innerHTML = qBlissHTML(qt);
+    $('qBliss').dataset.t = viewKey() + qt;
+  }
+  $('qBliss').setAttribute('aria-label', qt);
+  $('thisQHead').textContent = tr(`Question ${i + 1} of ${R.count}`, `Fråga ${i + 1} av ${R.count}`);
+  $('btnEdPrev').disabled = i === 0;
+  $('btnEdNext').disabled = i === R.count - 1;
+  // the right answer of this question, one at a time (a quiz); hidden while the key is
+  const ks = $('qKeySel'), kOpts = optsOf(R, i), kHid = R.hideKey && !R.graded;
+  ks.innerHTML = '';
+  ks.append(new Option(tr('No key', 'Inget facit'), ''));
+  for (const o of kOpts) ks.append(new Option((o.e ? o.e + ' ' : '') + label(o), o.v));
+  ks.value = kHid ? '' : (shown(R, i, true) ?? '');
+  ks.disabled = kHid || !kOpts.length;
+  $('qKeyHidden').hidden = !kHid;
+  $('qOwnHint').hidden = !(fmtOf(R, i) === 'egen' && !kOpts.length);
+  const free = isFree(R, i);
+  $('qFreeHint').hidden = !free;
+  // a free-text question: the box to write in instead of the buttons
+  $('answers').hidden = free;
+  $('freeBox').hidden = !free;
+  if (free) {
+    const fa = $('freeAns');
+    fa.disabled = facitMode;
+    $('freeBox').classList.toggle('keyMode', facitMode);
+    $('freeNoKey').hidden = !facitMode;
+    if (document.activeElement !== fa || fa.dataset.i !== String(i)) { fa.value = q.a || ''; fa.dataset.i = String(i); }
+    drawFree();
+  }
+  // another question: its own text, even while the box has the focus
+  if (document.activeElement !== $('qTextIn') || $('qTextIn').dataset.i !== String(i)) { $('qTextIn').value = qt; $('qTextIn').dataset.i = String(i); }
+  $('stage').classList.toggle('facit', facitMode);
+  $('facitBanner').hidden = !facitMode;
+  $('facitBanner').innerHTML = facitMode ? `${icon(SYM.key)}<span>${tr('Answer key — choose the right answer', 'Facit — välj rätt svar')}</span>` : '';
+  const box = $('answers'), hadFocus = box.contains(document.activeElement);
+  const focusAt = hadFocus ? [...box.children].indexOf(document.activeElement) : -1;
+  box.innerHTML = '';
+  box.style.setProperty('--cols', opts.length <= 5 ? opts.length : Math.ceil(opts.length / 2));
+  const showKey = R.graded && !facitMode && q.k != null;
+  opts.forEach((o, n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ans' + (o.b || label(o).length > 3 ? ' word' : '') + (showKey && o.v === q.k ? ' isKey' : '') + (showKey && o.v === q.a && q.a !== q.k ? ' isWrong' : '');
+    b.dataset.v = o.v;
+    if (isAgain(i, o.v)) { b.classList.add('again'); b.dataset.again = tr('Press again', 'Tryck igen'); }
+    b.setAttribute('aria-pressed', String(o.v === v));
+    // own answers are drawn in Bliss too (2026-12-16), through the same word machinery as the questions
+    const own = !o.b && fmtOf(R, i) === 'egen' ? ownBliss(label(o)) : '';
+    b.innerHTML = (o.b ? icon(o.b) : own ? `<span class="sym own" aria-hidden="true">${own}</span>` : '') +
+      (o.e ? `<span class="lbl emo" aria-hidden="true">${o.e}</span>` : `<span class="lbl">${esc(label(o))}</span>`);
+    if (o.e) b.title = label(o);
+    const key = keyOf(opts, n);
+    let name = label(o);
+    if (showKey && o.v === q.k) name += ', ' + tr('the right answer', 'rätt svar');
+    b.setAttribute('aria-label', name);
+    if (key) b.setAttribute('aria-keyshortcuts', key);
+    b.onclick = () => pick(o.v);
+    box.append(b);
+  });
+  $('noOpts').hidden = opts.length > 0 || free;
+  // room for a comment: not while the key is chosen
+  const cm = cmtOn(R, i) && !facitMode;
+  $('cmtBox').hidden = !cm;
+  if (cm) {
+    const ca = $('cmtAns');
+    if (document.activeElement !== ca || ca.dataset.i !== String(i)) { ca.value = R.q[i].c || ''; ca.dataset.i = String(i); }
+    drawCmt();
+  }
+  $('qCmt').checked = !!R.q[i].cm;
+  $('qCmtRow').hidden = free;
+  $('btnPrev').disabled = i === 0;
+  // the last question: Next adds one more question to answer (2026-12-17) — but a shared
+  // (posted) form is answered as it is, so there Next opens the summary instead
+  const last = i === R.count - 1, toSum = last && !facitMode && R.src > 0, toAdd = last && !facitMode && !toSum;
+  const mode = toSum ? 'sum' : toAdd ? 'add' : 'next';
+  $('btnNext').disabled = last && (facitMode || (toAdd && R.count >= MAXQ));
+  $('btnNext').classList.toggle('arrow', mode === 'next');
+  $('btnNext').classList.toggle('toAdd', mode !== 'next');
+  $('btnNext').classList.toggle('primary', toSum);
+  if ($('btnNext').dataset.mode !== mode) {
+    $('btnNext').dataset.mode = mode;
+    $('btnNext').innerHTML = toSum ? icon(SYM.summary) + `<span>${tr('Summary', 'Sammanställning')}</span>`
+      : toAdd ? `<span aria-hidden="true">+</span><span>${tr('One more question', 'En fråga till')}</span>` : '<span aria-hidden="true">→</span>';
+  }
+  $('btnNext').setAttribute('aria-label', toSum ? tr('Summary', 'Sammanställning') : toAdd ? tr('Add one more question', 'Lägg till en fråga till') : tr('Next', 'Nästa'));
+  $('btnClear').disabled = v == null;
+  $('btnClear').classList.toggle('again', isAgain(i, null));
+  if (focusAt >= 0) (box.children[Math.min(focusAt, box.children.length - 1)] || $('btnNext')).focus();
+  // the template of this question, in the panel
+  $('fmtHead').textContent = tr(`Answers for question ${i + 1}`, `Svarsalternativ för fråga ${i + 1}`);
+  $('optFmt').value = q.fmt || '';
+}
+function renderPanel() {
+  for (const b of $('tplBtns').children) b.setAttribute('aria-pressed', String(b.dataset.v === R.tpl));
+  $('ownRow').hidden = R.tpl !== 'egen' && !R.q.slice(0, R.count).some(q => q.fmt === 'egen');
+  if (document.activeElement !== $('ownAns')) $('ownAns').value = R.own;
+  if (document.activeElement !== $('optCount')) $('optCount').value = R.count;
+  $('btnLess').disabled = R.count <= 1;
+  const nCm = R.q.slice(0, R.count).filter(q => q.cm).length;
+  $('optCmtAll').checked = nCm === R.count;
+  $('optCmtAll').indeterminate = nCm > 0 && nCm < R.count;
+  $('btnMore').disabled = R.count >= MAXQ;
+  // the short name (the smileys) where the words do not fit
+  const nm = tplOf(R.tpl).short || tplName(R.tpl);
+  $('optFmt').options[0].textContent = tr(`As all questions (${nm})`, `Som alla frågor (${nm})`);
+  $('btnFacit').setAttribute('aria-pressed', String(facitMode));
+  const hid = R.hideKey && !R.graded;
+  $('btnFacit').disabled = hid;
+  $('btnPost').disabled = hid;
+  $('facitHidden').hidden = !hid;
+  // an evaluation (no key): Check is not offered, the hint says why
+  const keyed = R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null);
+  $('btnGrade').hidden = !keyed;
+  $('noKeyHint').hidden = keyed;
+  $('rowTitle').hidden = !R.title;
+  if (document.activeElement !== $('postTitle')) $('postTitle').value = R.title || '';
+  $('rowTitle').innerHTML = R.title ? icon(keyed || R.hideKey ? SYM.key : SYM.question) + `<span>${esc(R.title)}</span>` : '';
+  for (const b of $('postedList').children) b.classList.toggle('on', +b.dataset.n === R.src);
+}
+function render() { renderStrip(); renderQuestion(); renderPanel(); renderPostStatus(); save(); }
+
+/* the letter, number or first letter that answers with the keyboard (10 is 0) */
+function keyOf(opts, n) {
+  const k = (o) => { const l = label(o); return l === '10' ? '0' : l.charAt(0).toUpperCase(); };
+  const mine = k(opts[n]);
+  return opts.findIndex(o => k(o) === mine) === n ? mine : '';
+}
+
+/* An answer already given is not changed by one press (2026-12-16): another answer, or
+   Remove the answer, must be pressed twice — a slip of the hand, a switch or the eyes
+   cannot overwrite it. The second press must come within AGAIN_MS. */
+const AGAIN_MS = 8000;
+let again = null;            // { i, v, facit, t } — v null: remove
+const isAgain = (i, v) => again && again.i === i && again.v === v && again.facit === facitMode && Date.now() - again.t < AGAIN_MS;
+function askAgain(i, v, old) {
+  again = { i, v, facit: facitMode, t: Date.now() };
+  render();
+  // the mark goes when the time is up
+  setTimeout(() => { if (again && Date.now() - again.t >= AGAIN_MS) { again = null; render(); } }, AGAIN_MS + 50);
+  const was = ansText(R, i, old);
+  const t = v == null ? tr(`Question ${i + 1} has the answer ${was}. Press Remove again to remove it.`, `Fråga ${i + 1} har svaret ${was}. Tryck på Ta bort svaret igen för att ta bort det.`)
+    : tr(`Question ${i + 1} already has the answer ${was}. Press ${ansText(R, i, v)} again to change it.`, `Fråga ${i + 1} har redan svaret ${was}. Tryck på ${ansText(R, i, v)} igen för att byta.`);
+  say(t, 'bad');
+  speak(t);
+}
+/* ---- the question in Bliss (2026-12-16): its text through the word machinery of Skriv
+   (js/shared/blisstext.js), a symbol per word with the word under it, wrapping as text does ---- */
+const qDrawn = new Map();
+// how the Bliss is drawn: words under or not, and the sizes — drawn again when it changes
+const viewKey = () => ($('optLabels').checked ? 'L' : '-') + size.sym + '/' + size.txt;
+function qBlissHTML(text, W = $('qText').clientWidth || 600) {
+  // the room for a word depends on the width: drawn again when it changes much
+  const labels = $('optLabels').checked, key = viewKey() + Math.round(W / 80) + text;
+  if (qDrawn.has(key)) return qDrawn.get(key);
+  let html = '';
+  try {
+    const st = { text, words: [] };
+    BT.parse(st, null);
+    const ws = st.words.filter(w => !w.br);
+    // smaller on a narrow screen, so a question stays a few lines
+    const base = (ws.length <= 4 ? 7 : ws.length <= 8 ? 5.5 : ws.length <= 14 ? 4.5 : 3.6) *
+      Math.max(0.6, Math.min(1, W / 600)), unit = base * size.sym;
+    /* the writing rules of Skriv and Bildspel (2026-12-16): the word under its symbol is
+       the word as written, with a chosen form (w.label); punctuation sits close to the word
+       before and has no word under it; a word as text has none either. The word is HTML text
+       under the symbol, so its cell is as wide as the wider of the two: it always fits, and a
+       word longer than the room is broken at a syllable with a hyphen (BT.labelLines). */
+    const fs = Math.max(12, Math.round(base * 3.4 * size.txt)), room = Math.max(160, W - 40);
+    const cells = [];
+    for (const w of ws) {
+      const svg = BT.lineSVG([w], { unit, labels: false });
+      if (!svg) continue;
+      if (w.punct && cells.length) { cells[cells.length - 1].sym += `<span class="qp">${svg}</span>`; continue; }
+      const lab = labels && !w.punct && !w.asText ? String(w.label || w.token) : '';
+      cells.push({ sym: svg, lab });
+    }
+    html = cells.map(c => `<span class="qw" style="--qfs:${fs}px"><span class="qs">${c.sym}</span>` +
+      (c.lab ? `<span class="ql">${BT.labelLines(c.lab, room, fs).map(esc).join('<br>')}</span>` : '') + '</span>').join('');
+  } catch (_) { html = ''; }
+  if (!html) html = `<span class="plain">${esc(text)}</span>`;
+  if (qDrawn.size > 400) qDrawn.clear();
+  qDrawn.set(key, html);
+  return html;
+}
+// a free-text answer in Bliss, the way the question is drawn
+function drawFree() {
+  const t = (shown(R, R.cur) || '').trim(), box = $('freeBliss'), k = viewKey() + Math.round(($('freeBox').clientWidth || 600) / 80) + t;
+  if (box.dataset.t === k) return;
+  box.dataset.t = k;
+  box.innerHTML = t ? qBlissHTML(t, $('freeBox').clientWidth || 600) : '';
+  box.setAttribute('aria-label', t);
+  box.hidden = !t;
+  $('btnFreeSpeak').hidden = !t || !WB_SPEECH;
+}
+// the comment in Bliss, as the free-text answer is drawn
+function drawCmt() {
+  const t = cmtOf(R, R.cur), box = $('cmtBliss'), k = viewKey() + Math.round(($('cmtBox').clientWidth || 600) / 80) + t;
+  if (box.dataset.t === k) return;
+  box.dataset.t = k;
+  box.innerHTML = t ? qBlissHTML(t, ($('cmtBox').clientWidth || 600) * 0.8) : '';
+  box.setAttribute('aria-label', t);
+  box.hidden = !t;
+}
+// the first thing to answer with: the first button, or the box of a free-text question
+function focusAnswer() {
+  const el = isFree(R, R.cur) ? $('freeAns') : $('answers').children[0];
+  if (el && !el.disabled) el.focus();
+}
+// an own answer in Bliss: its symbols without the words (the button has them); '' when no word has a symbol
+const ownDrawn = new Map();
+function ownBliss(text) {
+  if (ownDrawn.has(text)) return ownDrawn.get(text);
+  let svg = '';
+  try {
+    const st = { text, words: [] };
+    BT.parse(st, null);
+    const ws = st.words.filter(w => !w.br && !w.punct);
+    if (ws.some(w => !w.asText && (w.ids && w.ids.length || w.parts))) svg = BT.lineSVG(ws, { unit: 5, labels: false });
+  } catch (_) { svg = ''; }
+  ownDrawn.set(text, svg);
+  return svg;
+}
+const qSay = (i) => tr(`Question ${i + 1}`, `Fråga ${i + 1}`) + (R.q[i].t ? ': ' + R.q[i].t : '');
+function go(i, quiet) {
+  clearTimeout(autoT);
+  again = null;
+  i = Math.max(0, Math.min(R.count - 1, i));
+  R.cur = i;
+  render();
+  // a question with text is read when it comes, also after an answer
+  if (!quiet || R.q[i].t) speak(qSay(i));
+}
+function pick(v) {
+  clearTimeout(autoT);
+  const i = R.cur, old = shown(R, i, facitMode);
+  if (old === v) { again = null; render(); return; }
+  if (old != null && !isAgain(i, v)) { askAgain(i, v, old); return; }
+  again = null;
+  if (!choose(R, i, v, facitMode)) return;
+  render();
+  const words = ansText(R, i, v);
+  say(facitMode ? tr(`Key for question ${i + 1}: ${words}`, `Facit för fråga ${i + 1}: ${words}`)
+                : tr(`Question ${i + 1}: ${words}`, `Fråga ${i + 1}: ${words}`), 'good');
+  speak(words);
+  // the chosen answer is seen a moment, then the next question
+  // room for a comment: it is written next, so the next question does not come by itself
+  if (cmtOn(R, i) && !facitMode) { $('cmtAns').focus({ preventScroll: true }); return; }
+  if ($('optAuto').checked && i < R.count - 1) autoT = setTimeout(() => go(i + 1, true), 700);
+  else if ($('optAuto').checked && i === R.count - 1 && !facitMode)
+    say(tr('That was the last question. Press Summary to see the whole form.', 'Det var sista frågan. Tryck på Sammanställning för att se hela formuläret.'), 'good');
+}
+
+/* ---- the summary ---- */
+function openSummary(grade) {
+  if (grade) {
+    if (!R.q.slice(0, R.count).some((q, i) => shown(R, i, true) != null)) {
+      // an evaluation has no key: the summary shows the answers
+      say(tr('This form has no key (an evaluation): here are the answers.', 'Formuläret har inget facit (en utvärdering): här är svaren.'));
+      grade = false;
+    }
+    if (grade) { R.graded = true; R.hideKey = false; render(); }
+  }
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  $('sumTitle').innerHTML = icon(SYM.summary) + `<span>${checked ? tr('The form, checked', 'Formuläret, rättat') : tr('Summary', 'Sammanställning')}${R.title ? ' — ' + esc(R.title) : ''}</span>`;
+  const stat = (n, of, what, cls) => `<div class="stat ${cls || ''}"><b>${n}${of != null ? `<small> / ${of}</small>` : ''}</b><span>${what}</span></div>`;
+  $('sumStats').innerHTML = stat(S.answered, S.total, tr('answered', 'besvarade')) +
+    (S.total - S.answered ? stat(S.total - S.answered, null, tr('without an answer', 'utan svar')) : '') +
+    (checked ? stat(S.right, S.keyed, tr('right', 'rätt'), 'good') : '');
+  const list = $('sumRows');
+  list.innerHTML = '';
+  for (const r of S.rows) {
+    const li = document.createElement('li'), ok = checked ? r.ok : null;
+    li.className = r.a == null ? 'none' : '';
+    if (ok === true) li.classList.add('right');
+    if (ok === false) li.classList.add('wrong');
+    const a = r.a == null ? '–' : ansText(R, r.n - 1, r.a);
+    if (R.q[r.n - 1].t) li.title = R.q[r.n - 1].t;
+    li.innerHTML = `<span class="n">${r.n}.</span><span class="a">${esc(a)}</span>` +
+      (ok === true ? `<span class="mark" aria-label="${tr('right', 'rätt')}">✓</span>` : '') +
+      (ok === false ? `<span class="mark" aria-label="${tr('wrong', 'fel')}">✗</span><span class="k">${tr('key', 'facit')}: ${esc(ansText(R, r.n - 1, r.k))}</span>` : '') +
+      (r.c ? `<span class="c"><span aria-hidden="true">${CMT}</span> ${esc(r.c)}</span>` : '');
+    list.append(li);
+  }
+  // how many of each answer, per template
+  $('sumTally').innerHTML = S.tally.filter(t => t.counts.length).map(t =>
+    `<div class="tally"><h3>${esc(tplName(t.fmt))}</h3><div class="bars">` +
+    t.counts.map(c => `<span class="bar">${esc(label(optsFor(t.fmt, R.own).find(o => o.v === c.v)))} <b>${c.n}</b></span>`).join('') +
+    '</div></div>').join('');
+  $('btnSumGrade').hidden = checked || !S.keyed;
+  renderSend();
+  // with an address that is the way to send; else the device's Share (or Copy)
+  $('btnSumShare').classList.toggle('primary', !R.to);
+  if (!$('sumDlg').open) $('sumDlg').showModal();
+  // an evaluation with an address: sending is what comes next
+  // the first thing to do next: check against the key, else send the answers
+  (!$('btnSumGrade').hidden ? $('btnSumGrade') : R.to ? ($('btnSumSend').hidden ? $('sumVia').querySelector('button') : $('btnSumSend')) : $('btnSumShare')).focus();
+}
+/* the name of the one answering, kept on this device for the next form */
+const NAME_KEY = 'wb-svara-namn';
+const myName = () => $('sumName').value.trim().replace(/\s+/g, ' ').slice(0, 60);
+try { $('sumName').value = localStorage.getItem(NAME_KEY) || ''; } catch (_) {}
+$('sumName').addEventListener('input', () => { try { localStorage.setItem(NAME_KEY, myName()); } catch (_) {} });
+function summaryText() {
+  const S = summary(R), checked = R.graded && S.keyed > 0, lines = [];
+  lines.push((R.title || tr('Answer form', 'Svarsformulär')) + ` — ${new Date().toLocaleDateString(LNG === 'sv' ? 'sv-SE' : 'en-GB')}`);
+  if (myName()) lines.push(tr('Name: ', 'Namn: ') + myName());
+  lines.push(tr(`Answered: ${S.answered} of ${S.total}`, `Besvarade: ${S.answered} av ${S.total}`) +
+    (checked ? tr(` · Right: ${S.right} of ${S.keyed}`, ` · Rätt: ${S.right} av ${S.keyed}`) : ''));
+  for (const r of S.rows) {
+    const qt = R.q[r.n - 1].t;
+    let l = `${r.n}. ${qt ? qt + ' — ' : ''}${r.a == null ? '–' : ansText(R, r.n - 1, r.a)}`;
+    if (checked && r.ok === true) l += ' ✓';
+    if (checked && r.ok === false) l += ` ✗ (${tr('key', 'facit')}: ${ansText(R, r.n - 1, r.k)})`;
+    lines.push(l);
+    if (r.c) lines.push(`   ${CMT} ${r.c.replace(/\s+/g, ' ')}`);
+  }
+  return lines.join('\n');
+}
+function speakSummary() {
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  const parts = [tr(`${S.answered} of ${S.total} answered.`, `${S.answered} av ${S.total} besvarade.`)];
+  if (checked) parts.push(tr(`${S.right} of ${S.keyed} right.`, `${S.right} av ${S.keyed} rätt.`));
+  for (const r of S.rows) parts.push(`${r.n}: ${r.a == null ? tr('no answer', 'inget svar') : ansText(R, r.n - 1, r.a)}` +
+    (checked && r.ok != null ? ', ' + (r.ok ? tr('right', 'rätt') : tr('wrong', 'fel')) : '') + '.' +
+    (r.c ? ' ' + tr('Comment: ', 'Kommentar: ') + r.c : ''));
+  wbSpeak(parts.join(' '));
+}
+function printSummary() {
+  const S = summary(R), checked = R.graded && S.keyed > 0;
+  const out = $('printOut');
+  out.innerHTML = `<h1>${esc(R.title || tr('Answer form', 'Svarsformulär'))}</h1>${myName() ? `<p><b>${esc(tr('Name: ', 'Namn: ') + myName())}</b></p>` : ''}<p>${esc(summaryText().split('\n')[myName() ? 2 : 1])}</p><table><thead><tr><th>${tr('Question', 'Fråga')}</th><th>${tr('Answer', 'Svar')}</th>` +
+    (checked ? `<th>${tr('Key', 'Facit')}</th><th></th>` : '') + '</tr></thead><tbody>' +
+    S.rows.map(r => `<tr><td>${r.n}${R.q[r.n - 1].t ? '. ' + esc(R.q[r.n - 1].t) : ''}</td><td>${esc(r.a == null ? '–' : ansText(R, r.n - 1, r.a))}${r.c ? `<br><i>${CMT} ${esc(r.c)}</i>` : ''}</td>` +
+      (checked ? `<td>${esc(r.k == null ? '' : ansText(R, r.n - 1, r.k))}</td><td>${r.ok === true ? '✓' : r.ok === false ? '✗' : ''}</td>` : '') + '</tr>').join('') +
+    '</tbody></table>';
+  window.print();
+}
+
+/* ---- posted answer-key rows: read from the repository's issues, the last list kept for offline ---- */
+const POSTED_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=open&per_page=50&sort=created&direction=desc';
+const POSTED_KEY = 'wb-svara-facitrader';
+let posted = null;
+const POSTED_FRESH = 10 * 60 * 1000;
+// what is kept of an issue on this computer
+const slim = (i) => ({ number: i.number, title: i.title, body: i.body, created_at: i.created_at, author_association: i.author_association,
+  pull_request: i.pull_request, labels: Array.isArray(i.labels) ? i.labels.map(l => (l && typeof l === 'object' ? l.name : l)) : [] });
+async function loadPosted(force) {
+  posted = posted || [];
+  let note = '';
+  let at = 0;
+  try { at = +localStorage.getItem(POSTED_KEY + '-tid') || 0; } catch (_) {}
+  // GitHub answers 60 times an hour per address — a class shares one: the list fetched in the
+  // last ten minutes is used unless "Fetch it again" is pressed
+  if (!force && Date.now() - at < POSTED_FRESH) {
+    try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); renderPosted(''); return posted; } catch (_) {}
+  }
+  $('postedNote').textContent = tr('Fetching the forms…', 'Hämtar formulären…');
+  try {
+    const r = await fetch(POSTED_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const js = await r.json();
+    posted = postedRows(js);
+    try { localStorage.setItem(POSTED_KEY, JSON.stringify(js.map(slim)));
+      localStorage.setItem(POSTED_KEY + '-tid', String(Date.now())); } catch (_) {}
+  } catch (_) {
+    try { posted = postedRows(JSON.parse(localStorage.getItem(POSTED_KEY) || '[]')); } catch (_) { posted = []; }
+    note = tr('The list could not be fetched now; these are the forms fetched last.', 'Listan gick inte att hämta nu; det här är formulären som hämtades senast.');
+  }
+  renderPosted(note);
+  return posted;
+}
+function postedBtn(it) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'posted'; b.dataset.n = it.n;
+  const kind = it.R.q.some(q => q.k != null) ? tr('quiz', 'quiz') : tr('evaluation', 'utvärdering');
+  b.innerHTML = `<span class="t">${esc(it.title)}${it.keep ? ` <span class="keep">${tr('kept', 'behålls')}</span>` : ''}</span>` +
+    `<span class="d">${kind} · ${it.R.count} ${tr('questions', 'frågor')} · ${esc(tplName(it.R.tpl))} · ${esc(it.date)}</span>`;
+  b.onclick = () => usePosted(it);
+  return b;
+}
+function renderPosted(note) {
+  const box = $('postedList');
+  box.innerHTML = '';
+  for (const it of posted || []) box.append(postedBtn(it));
+  renderPanel();
+  $('postedNote').textContent = note || (posted && posted.length ? '' : tr('No form posted yet.', 'Inget formulär postat ännu.'));
+  offerNew();
+}
+/* Äldre formulär (2026-12-18): the closed forms, fetched when the list is opened — nothing posted
+   is lost; one can start them as the open ones */
+const ARCH_URL = 'https://api.github.com/repos/logopedhakan/Blissverktyg/issues?labels=facitrad&state=closed&per_page=30&sort=created&direction=desc';
+const ARCH_KEY = 'wb-svara-arkiv';
+let arch = null;
+async function loadArchive(force) {
+  let at = 0, note = '';
+  try { at = +localStorage.getItem(ARCH_KEY + '-tid') || 0; } catch (_) {}
+  if (!force && Date.now() - at < POSTED_FRESH) {
+    try { arch = postedRows(JSON.parse(localStorage.getItem(ARCH_KEY) || '[]')); renderArchive(''); return arch; } catch (_) {}
+  }
+  $('archNote').textContent = tr('Fetching the older forms…', 'Hämtar de äldre formulären…');
+  try {
+    const r = await fetch(ARCH_URL, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(String(r.status));
+    const js = await r.json();
+    arch = postedRows(js);
+    try { localStorage.setItem(ARCH_KEY, JSON.stringify(js.map(slim))); localStorage.setItem(ARCH_KEY + '-tid', String(Date.now())); } catch (_) {}
+  } catch (_) {
+    try { arch = postedRows(JSON.parse(localStorage.getItem(ARCH_KEY) || '[]')); } catch (_) { arch = []; }
+    note = tr('The list could not be fetched now; these are the ones fetched last.', 'Listan gick inte att hämta nu; det här är de som hämtades senast.');
+  }
+  renderArchive(note);
+  return arch;
+}
+function renderArchive(note) {
+  const box = $('archList');
+  box.innerHTML = '';
+  for (const it of arch || []) box.append(postedBtn(it));
+  for (const b of box.children) b.classList.toggle('on', +b.dataset.n === R.src);
+  $('archNote').textContent = note || (arch && arch.length ? '' : tr('No older forms.', 'Inga äldre formulär.'));
+}
+$('archSec').addEventListener('toggle', () => { if ($('archSec').open && !arch) loadArchive(); });
+
+/* a row posted that this person has not started: a bar over the row with Start and Cancel (Senare before 2026-12-17); Cancel keeps the form one is at and does not offer that one again */
+const LATER_KEY = 'wb-svara-senare';
+function offerNew() {
+  const it = posted && posted[0];
+  let later = 0;
+  try { later = +localStorage.getItem(LATER_KEY) || 0; } catch (_) {}
+  const show = !!it && R.src !== it.n && later !== it.n;
+  $('newRowBar').hidden = !show;
+  if (show) $('newRowText').textContent = tr(`A new form: ${it.title} · ${it.R.count} questions`, `Ett nytt formulär: ${it.title} · ${it.R.count} frågor`);
+}
+function usePosted(it) {
+  if (R.q.some(q => q.a != null || q.k != null) &&
+      !confirm(tr(`Start the form “${it.title}”? The answers and the key you have now are cleared.`, `Börja på formuläret ”${it.title}”? Svaren och facit du har nu töms.`))) return;
+  R = loadRow(JSON.parse(JSON.stringify(it.R)));
+  facitMode = false; again = null;
+  $('newRowBar').hidden = true;
+  // a shared form is answered: the panel for making forms goes away
+  sideOpen = false; renderSideBtns();
+  render();
+  const keyed = R.q.some(q => q.k != null);
+  say(tr(`${it.title}: ${R.count} questions, answered with ${tplName(R.tpl)}.`, `${it.title}: ${R.count} frågor som besvaras med ${tplName(R.tpl)}.`) + ' ' +
+      (keyed ? tr('The key is shown when the form is checked.', 'Facit visas när formuläret rättas.') : tr('No key: an evaluation.', 'Inget facit: en utvärdering.')) +
+      (R.to ? ' ' + tr(`When you are done: Summary, then Send to ${R.to}.`, `När du är klar: Sammanställning, sedan Skicka till ${R.to}.`) : ''), 'good');
+  speak(it.title + '. ' + qSay(0));
+  focusAnswer();
+}
+
+/* ---- the panel ---- */
+// "tabPost" was a tab of its own before: it opens the key tab now (read before wbTabs stores its first tab)
+try { if (localStorage.getItem('wb-svara-tab') === 'tabPost') localStorage.setItem('wb-svara-tab', 'tabKey'); } catch (_) {}
+let curTab = 'tabQ';
+const tabs = wbTabs(document.querySelector('#side .wbTabs'), { key: 'wb-svara-tab', onShow: (id) => {
+  curTab = id;
+  if (id === 'tabRow') {
+    if (!posted) loadPosted();
+    // all the questions, one per line, to write at once
+    if (document.activeElement !== $('allQ')) {
+      const qs = R.q.slice(0, R.count).map(q => q.t);
+      while (qs.length && !qs[qs.length - 1]) qs.pop();
+      $('allQ').value = qs.join('\n');
+    }
+  }
+  renderSideBtns();
+} });
+/* the header's Frågan and Formuläret open the panel at that part, and close it when it is
+   already open there; Ändra at the question opens Frågan with the text to write */
+function renderSideBtns() {
+  $('main').classList.toggle('noSide', !sideOpen);
+  // Ändra at the question belongs to making the form: only with the panel open
+  $('btnEditQ').hidden = !sideOpen;
+  $('btnSideQ').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabQ'));
+  $('btnSideForm').setAttribute('aria-pressed', String(sideOpen && curTab === 'tabRow'));
+}
+function openSide(tab, focusEl) {
+  sideOpen = true;
+  tabs.show(tab);
+  renderSideBtns(); save();
+  if (matchMedia('(max-width:760px)').matches) $('side').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (focusEl) focusEl.focus({ preventScroll: true });
+}
+function toggleSide(tab) {
+  if (sideOpen && curTab === tab) { sideOpen = false; renderSideBtns(); save(); return; }
+  openSide(tab);
+}
+$('btnSideQ').onclick = () => toggleSide('tabQ');
+$('btnSideForm').onclick = () => toggleSide('tabRow');
+$('btnEditQ').onclick = () => openSide('tabQ', $('qTextIn'));
+$('btnEdPrev').onclick = () => go(R.cur - 1, true);
+$('btnEdNext').onclick = () => go(R.cur + 1, true);
+$('qKeySel').onchange = () => {
+  const i = R.cur, v = $('qKeySel').value;
+  R.q[i].k = v === '' ? null : v;
+  render();
+  say(v === '' ? tr(`Question ${i + 1} has no key.`, `Fråga ${i + 1} har inget facit.`)
+               : tr(`The right answer to question ${i + 1}: ${ansText(R, i, v)}.`, `Rätt svar på fråga ${i + 1}: ${ansText(R, i, v)}.`));
+};
+renderSideBtns();
+function openPost(open) {
+  $('pPost').hidden = !open;
+  $('btnOpenPost').setAttribute('aria-expanded', String(open));
+  if (!open) { $('btnOpenPost').focus(); return; }
+  $('postTo').value = R.to || '';
+  renderPostStatus();
+  $('pPost').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  $('postTo').focus({ preventScroll: true });
+}
+$('btnOpenPost').onclick = () => openPost($('pPost').hidden);
+$('btnClosePost').onclick = () => openPost(false);
+for (const t of TPL) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.v = t.id; b.textContent = t.short || (LNG === 'sv' ? t.sv : t.en);
+  if (t.short) { b.setAttribute('aria-label', LNG === 'sv' ? t.sv : t.en); b.title = LNG === 'sv' ? t.sv : t.en; b.classList.add('emo'); }
+  b.onclick = () => {
+    const kept = setTemplate(R, t.id);
+    render();
+    say(tr(`New answers are given with ${tplName(t.id)}.`, `Nya svar ges med ${tplName(t.id)}.`) +
+      (kept ? ' ' + tr(`${kept} questions already answered keep the template they were answered with.`,
+                      `${kept} frågor som redan har svar behåller mallen de besvarades med.`) : ''));
+    if (t.id === 'egen') $('ownAns').focus();
+  };
+  $('tplBtns').append(b);
+}
+{
+  const sel = $('optFmt');
+  sel.append(new Option('', ''));
+  for (const t of TPL) sel.append(new Option(t.short || (LNG === 'sv' ? t.sv : t.en), t.id));
+  sel.onchange = () => {
+    const i = R.cur, q = R.q[i];
+    if (wouldGo(R, i, sel.value)) {
+      const what = [q.a != null ? tr(`the answer ${ansText(R, i, q.a)}`, `svaret ${ansText(R, i, q.a)}`) : '',
+                    q.k != null ? tr(`the key ${ansText(R, i, q.k)}`, `facit ${ansText(R, i, q.k)}`) : ''].filter(Boolean).join(tr(' and ', ' och '));
+      if (!confirm(tr(`Question ${i + 1} has ${what}. With another template it is removed. Change the template?`,
+                      `Fråga ${i + 1} har ${what}. Med en annan mall tas det bort. Byta mall?`))) { sel.value = q.fmt || ''; return; }
+    }
+    const lost = setFormat(R, i, sel.value);
+    render();
+    say(tr(`Question ${R.cur + 1} is answered with ${tplName(fmtOf(R, R.cur))}.`, `Fråga ${R.cur + 1} besvaras med ${tplName(fmtOf(R, R.cur))}.`) +
+      (lost ? ' ' + tr('The answer was removed.', 'Svaret togs bort.') : ''), lost ? 'bad' : '');
+  };
+}
+$('ownAns').addEventListener('input', () => { const lost = setOwn(R, $('ownAns').value); render(); if (lost) say(tr(`${lost} answers do not fit the own answers and are hidden until they do.`, `${lost} svar passar inte de egna svaren och är dolda tills de gör det.`), 'bad'); });
+function changeCount(n) {
+  const before = R.count, now = setCount(R, n);
+  render();
+  if (now < before) {
+    const kept = R.q.slice(now, before).some(q => q.a != null);
+    say(tr(`${now} questions.`, `${now} frågor.`) + (kept ? ' ' + tr('The answers to the hidden questions are kept if you add them again.', 'Svaren på de dolda frågorna finns kvar om du lägger till dem igen.') : ''));
+  } else if (now > before) say(tr(`${now} questions.`, `${now} frågor.`));
+}
+$('btnLess').onclick = () => changeCount(R.count - 1);
+$('btnMore').onclick = () => changeCount(R.count + 1);
+$('optCount').addEventListener('change', () => changeCount($('optCount').value));
+$('optCount').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') changeCount($('optCount').value); });
+$('optAuto').onchange = save;
+$('optSpeak').onchange = save;
+// "New form" by the summary and "New form (clear everything)" in the panel do the same
+$('btnNewForm').onclick = $('btnNewRow').onclick = () => {
+  if (R.q.some(q => q.a != null || q.k != null || q.t) && !confirm(tr('Clear every answer, the answer key and the questions?', 'Rensa alla svar, facit och frågorna?'))) return;
+  clearRow(R);
+  render();
+  say(tr('A new form: no answers, no key, no questions.', 'Ett nytt formulär: inga svar, inget facit, inga frågor.'));
+};
+function setFacitMode(on) {
+  facitMode = on;
+  render();
+  say(on ? tr('Answer key: what you choose now are the right answers.', 'Facit: det du väljer nu är de rätta svaren.')
+         : tr('Back to the answers.', 'Tillbaka till svaren.'));
+}
+$('btnFacit').onclick = () => setFacitMode(!facitMode);
+$('btnUseFacit').onclick = () => {
+  const p = parseFacit(R, $('facitText').value);
+  if (!p.keys.length) { say(tr('Write the answer key first, one answer per question.', 'Skriv facit först, ett svar per fråga.'), 'bad'); return; }
+  const changed = p.keys.filter((k, i) => R.q[i].k != null && R.q[i].k !== k).length;
+  if (changed && !confirm(tr(`This changes the key of ${changed} questions. Go on?`, `Det ändrar facit för ${changed} frågor. Fortsätta?`))) return;
+  useFacit(R, p.keys, p.fmts);
+  R.hideKey = false;
+  render();
+  let t = tr(`An answer key for ${p.keys.filter(k => k != null).length} questions.`, `Facit för ${p.keys.filter(k => k != null).length} frågor.`);
+  if (p.bad.length) t += ' ' + tr(`Not understood for question ${p.bad.join(', ')}.`, `Förstod inte facit för fråga ${p.bad.join(', ')}.`);
+  if (p.extra) t += ' ' + tr(`${p.extra} answers more than there are questions were left out.`, `${p.extra} svar fler än frågorna hoppades över.`);
+  say(t, p.bad.length || p.extra ? 'bad' : 'good');
+};
+$('btnClearFacit').onclick = () => {
+  if (R.q.some(q => q.k != null) && !confirm(tr('Clear the whole answer key?', 'Rensa hela facit?'))) return;
+  clearKey(R);
+  R.hideKey = false;
+  render();
+  say(tr('The answer key is cleared.', 'Facit är rensat.'));
+};
+$('btnGrade').onclick = () => openSummary(true);
+$('btnPosted').onclick = () => loadPosted(true).then(offerNew);
+let qTextT = null;
+$('qTextIn').addEventListener('input', () => {
+  R.q[R.cur].t = $('qTextIn').value.replace(/\s*\n\s*/g, ' ').slice(0, 300);
+  clearTimeout(qTextT);
+  qTextT = setTimeout(render, 300);                     // drawn when the typing pauses
+});
+$('optShowQ').onchange = () => { render(); };
+$('optLabels').onchange = () => { $('qBliss').dataset.t = ''; render(); };
+function showSize() {
+  document.documentElement.style.setProperty('--sym', size.sym);
+  document.documentElement.style.setProperty('--txt', size.txt);
+  $('symVal').textContent = Math.round(size.sym * 100) + ' %';
+  $('txtVal').textContent = Math.round(size.txt * 100) + ' %';
+  $('btnSymLess').disabled = size.sym <= SIZE_MIN; $('btnSymMore').disabled = size.sym >= SIZE_MAX;
+  $('btnTxtLess').disabled = size.txt <= SIZE_MIN; $('btnTxtMore').disabled = size.txt >= SIZE_MAX;
+}
+function setSize(which, step) {
+  size[which] = sizeOk(size[which] + step);
+  showSize();
+  save();
+  render();
+  say(which === 'sym' ? tr(`Symbols ${Math.round(size.sym * 100)} %.`, `Symboler ${Math.round(size.sym * 100)} %.`)
+                      : tr(`Text ${Math.round(size.txt * 100)} %.`, `Text ${Math.round(size.txt * 100)} %.`));
+}
+$('btnSymLess').onclick = () => setSize('sym', -0.1);
+$('btnSymMore').onclick = () => setSize('sym', 0.1);
+$('btnTxtLess').onclick = () => setSize('txt', -0.1);
+$('btnTxtMore').onclick = () => setSize('txt', 0.1);
+showSize();
+// a narrower or wider window gives the words other room: drawn again
+let qResizeT = null;
+addEventListener('resize', () => { clearTimeout(qResizeT); qResizeT = setTimeout(() => { $('qBliss').dataset.t = ''; render(); }, 200); });
+$('btnQSpeak').onclick = () => { if (R.q[R.cur].t) wbSpeak(R.q[R.cur].t); };
+if (!WB_SPEECH) $('btnQSpeak').hidden = true;
+$('btnAllQ').onclick = () => {
+  const n = setQuestions(R, $('allQ').value);
+  R.cur = 0;
+  render();
+  say(n ? tr(`${n} questions in text. They are shown in Bliss over the answers.`, `${n} frågor i text. De visas i Bliss över svaren.`)
+        : tr('Write the questions first, one per line.', 'Skriv frågorna först, en per rad.'), n ? 'good' : 'bad');
+};
+function renderPostStatus() {
+  const qs = R.q.slice(0, R.count), withT = qs.filter(q => q.t).length, keyed = qs.filter((q, i) => shown(R, i, true) != null).length;
+  const line = (ok, t) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '–'} ${esc(t)}</span>`;
+  $('postStatus').innerHTML =
+    line(!!$('postTitle').value.trim(), $('postTitle').value.trim() ? tr('Title', 'Titel') + ': ' + $('postTitle').value.trim() : tr('No title yet', 'Ingen titel ännu')) +
+    line(withT > 0, tr(`${R.count} questions, ${withT} in text`, `${R.count} frågor, ${withT} i text`)) +
+    line(keyed > 0, keyed ? tr(`A key for ${keyed} questions`, `Facit för ${keyed} frågor`) : tr('No key: an evaluation', 'Inget facit: en utvärdering')) +
+    (cmText(R) ? line(true, cmText(R) === 'alla' ? tr('Room for a comment on every question', 'Plats för kommentar på alla frågor')
+                                                : tr(`Room for a comment on question ${cmText(R)}`, `Plats för kommentar på fråga ${cmText(R)}`)) : '') +
+    line(!!R.to, R.to ? tr(`The answers are sent to ${R.to}`, `Svaren skickas till ${R.to}`) : tr('No address: the answers are shared as people choose', 'Ingen adress: svaren delas som var och en vill'));
+}
+// the title is the form's own: shown over the questions, posted with it
+$('postTitle').addEventListener('input', () => { R.title = $('postTitle').value.trim().slice(0, 100); renderPanel(); renderPostStatus(); save(); });
+$('btnNewPosted').onclick = () => { if (posted && posted[0]) usePosted(posted[0]); };
+$('btnNewLater').onclick = () => {
+  try { localStorage.setItem(LATER_KEY, String(posted && posted[0] ? posted[0].n : 0)); } catch (_) {}
+  $('newRowBar').hidden = true;
+  focusAnswer();
+};
+$('btnPost').onclick = () => {
+  const p = postLink(R, $('postTitle').value);
+  const why = {
+    title: tr('Give the form a title first.', 'Ge formuläret en titel först.'),
+    empty: tr('Write the questions or enter the answer key first.', 'Skriv frågorna eller facit först.'),
+    to: tr('The mail address is not right. Write it as name@place.se, or leave it empty.', 'E-postadressen stämmer inte. Skriv den som namn@plats.se, eller lämna den tom.'),
+  };
+  if (p.error) { say(why[p.error], 'bad'); if (p.error === 'title') openSide('tabRow', $('postTitle')); return; }
+  window.open(p.url, '_blank', 'noopener');
+  postedAt = Date.now();
+  say(tr('GitHub is opened with the form. Press Create there; the form is then shown to everyone, with the four before it.',
+         'GitHub öppnas med formuläret. Tryck på Create där; sedan visas formuläret för alla, tillsammans med de fyra före.'), 'good');
+};
+/* just posted (2026-12-17): the list kept for ten minutes does not have the new form yet, so it is
+   fetched again on coming back from GitHub — for half an hour, at most every half minute */
+let postedAt = 0, refetchedAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !postedAt || Date.now() - postedAt > 30 * 60 * 1000 || Date.now() - refetchedAt < 30 * 1000) return;
+  refetchedAt = Date.now();
+  loadPosted(true);
+});
+
+/* ---- the row ---- */
+// writing a free-text answer: kept as it is written, drawn in Bliss when the writing pauses
+let freeT = null;
+$('freeAns').addEventListener('input', () => {
+  const i = R.cur;
+  if (!setFree(R, i, $('freeAns').value)) return;
+  again = null;
+  renderStrip(); renderPanel(); save();
+  $('btnClear').disabled = shown(R, i) == null;
+  clearTimeout(freeT);
+  freeT = setTimeout(drawFree, 350);
+});
+let cmtT = null;
+$('cmtAns').addEventListener('input', () => {
+  if (!setComment(R, R.cur, $('cmtAns').value)) return;
+  renderStrip(); save();
+  clearTimeout(cmtT);
+  cmtT = setTimeout(drawCmt, 350);
+});
+$('qCmt').onchange = () => {
+  setCommentOn(R, R.cur, $('qCmt').checked);
+  render();
+  say($('qCmt').checked ? tr(`Question ${R.cur + 1} has room for a comment.`, `Fråga ${R.cur + 1} har plats för en kommentar.`)
+                        : tr(`Question ${R.cur + 1} has no comment.`, `Fråga ${R.cur + 1} har ingen kommentar.`));
+};
+$('optCmtAll').onchange = () => {
+  setCommentOn(R, null, $('optCmtAll').checked);
+  render();
+  say($('optCmtAll').checked ? tr('Every question has room for a comment.', 'Alla frågor har plats för en kommentar.')
+                             : tr('No question has a comment.', 'Ingen fråga har kommentar.'));
+};
+$('btnFreeSpeak').onclick = () => { const t = shown(R, R.cur); if (t) wbSpeak(t); };
+$('btnPrev').onclick = () => go(R.cur - 1);
+$('btnNext').onclick = () => {
+  if (R.cur < R.count - 1 || facitMode) { go(R.cur + 1); return; }
+  // a shared form: the last Next is the summary, no added questions
+  if (R.src > 0) { openSummary(false); return; }
+  // past the last question: one more, then that question
+  setCount(R, R.count + 1);
+  go(R.count - 1);
+  say(tr(`Question ${R.count} is added.`, `Fråga ${R.count} är tillagd.`), 'good');
+};
+$('btnClear').onclick = () => {
+  clearTimeout(autoT);
+  const i = R.cur, old = shown(R, i, facitMode);
+  if (old == null) return;
+  if (!isAgain(i, null)) { askAgain(i, null, old); return; }
+  again = null;
+  clearAnswer(R, i, facitMode); render(); say(tr('The answer is removed.', 'Svaret är borttaget.'));
+};
+$('btnSum').onclick = () => openSummary(false);
+$('btnSumGrade').onclick = () => openSummary(true);
+$('btnSumClose').onclick = () => $('sumDlg').close();
+$('btnSumSpeak').onclick = speakSummary;
+$('btnSumPrint').onclick = printSummary;
+function copyRow(doneText) {
+  const t = summaryText();
+  const done = () => say(doneText || tr('The answers are copied.', 'Svaren är kopierade.'), 'good');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad'));
+  else say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad');
+}
+$('btnSumCopy').onclick = () => copyRow();
+/* the mail the answers go with: chosen the first time, kept on the device, changed with Other mail */
+const VIA_KEY = 'wb-svara-epost';
+let mailVia = '';
+try { mailVia = localStorage.getItem(VIA_KEY) || ''; } catch (_) {}
+if (!MAIL_VIA.includes(mailVia)) mailVia = '';
+const viaName = (v) => ({ gmail: 'Gmail', outlook: 'Outlook.com', m365: tr('Outlook at school or work', 'Outlook i skolan eller på jobbet'),
+  app: tr('the mail program', 'e-postprogrammet') })[v] || '';
+function renderSend(choosing) {
+  const show = !!R.to, choose = show && (choosing || !mailVia);
+  $('sumVia').hidden = !choose;
+  $('btnSumSend').hidden = !show || choose;
+  $('btnSumVia').hidden = !show || choose;
+  if (!show) return;
+  $('sumViaHead').textContent = tr(`Send the answers to ${R.to} with:`, `Skicka svaren till ${R.to} med:`);
+  if (mailVia) $('btnSumSend').innerHTML = icon('29845') + `<span>${esc(tr(`Send to ${R.to} with ${viaName(mailVia)}`, `Skicka till ${R.to} med ${viaName(mailVia)}`))}</span>`;
+}
+function sendMail(via) {
+  const url = mailLink(R, summaryText(), (R.title || tr('Answers', 'Svar')) + (myName() ? ' — ' + myName() : ''), via);
+  if (!url) return;
+  if (via === 'app') location.href = url;
+  else window.open(url, '_blank', 'noopener');
+  say(via === 'app' ? tr(`The mail program is opened with the answers to ${R.to}: press Send there.`, `E-postprogrammet öppnas med svaren till ${R.to}: tryck Skicka där.`)
+    : tr(`${viaName(via)} is opened in a new tab with the answers to ${R.to}: press Send there. If the mail is not filled in, sign in first and press again.`,
+         `${viaName(via)} öppnas i en ny flik med svaren till ${R.to}: tryck Skicka där. Om mejlet inte är ifyllt: logga in först och tryck igen.`), 'good');
+}
+$('btnSumSend').onclick = () => sendMail(mailVia || 'app');
+$('btnSumVia').onclick = () => { renderSend(true); $('sumVia').querySelector('button').focus(); };
+for (const b of $('sumVia').querySelectorAll('button')) b.onclick = () => {
+  mailVia = b.dataset.via;
+  try { localStorage.setItem(VIA_KEY, mailVia); } catch (_) {}
+  renderSend();
+  sendMail(mailVia);
+  $('btnSumSend').focus();
+};
+$('postTo').addEventListener('input', () => { R.to = $('postTo').value.trim(); renderPostStatus(); save(); });
+/* count up the answers received: a list per question, the most common answer first */
+let lastTally = null;
+const tallyLabel = (a) => {                   // a smiley answer shows its smiley
+  for (const t of TPL) for (const o of t.o || []) if (o.e && (o.sv === a || o.en === a)) return o.e + ' ' + a;
+  return a;
+};
+$('btnTally').onclick = () => {
+  const T = tallyAnswers($('tallyIn').value);
+  if (!T.qs.length) { say(tr('No answers found. Paste the text the answers came as (lines like “3. … — Happy”).', 'Inga svar hittades. Klistra in texten svaren kom som (rader som ”3. … — Glad”).'), 'bad'); return; }
+  lastTally = T;
+  const title = R.title || '';
+  $('tallyTitle').innerHTML = icon(SYM.summary) + `<span>${esc(tr('The answers, counted up', 'Svaren, ihopräknade'))}${title ? ' — ' + esc(title) : ''}</span>`;
+  $('tallyStats').textContent = tr(`${T.answers} answers`, `${T.answers} svar`) + (T.names.length ? ' ' + tr('from', 'från') + ' ' + T.names.join(', ') : '');
+  $('tallyList').innerHTML = T.qs.map(q => `<li><span class="q">${q.n}.${q.t ? ' ' + esc(q.t) : ''}</span><span class="bars">` +
+    q.counts.map((c, k) => `<span class="bar${k === 0 ? ' top' : ''}">${esc(tallyLabel(c.a))}<b>${c.n}</b></span>`).join('') +
+    (q.none ? `<span class="bar">${esc(tr('no answer', 'inget svar'))}<b>${q.none}</b></span>` : '') + '</span>' +
+    q.cmts.map(c => `<span class="cmt">${CMT} ${esc(c)}</span>`).join('') + '</li>').join('');
+  $('tallyDlg').showModal();
+  $('btnTallyClose').focus();
+};
+const tallyWords = () => ({ answers: tr('answers', 'svar'), none: tr('no answer', 'inget svar'), from: tr('from', 'från') });
+$('btnTallyCopy').onclick = () => {
+  if (!lastTally) return;
+  const t = tallyText(lastTally, R.title, tallyWords());
+  const done = () => say(tr('Copied.', 'Kopierat.'), 'good');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => say(tr('Could not copy.', 'Det gick inte att kopiera.'), 'bad'));
+};
+$('btnTallyPrint').onclick = () => {
+  if (!lastTally) return;
+  $('printOut').innerHTML = `<h1>${esc(R.title || tr('The answers, counted up', 'Svaren, ihopräknade'))}</h1><p>${esc(tallyText(lastTally, '', tallyWords()).split('\n')[0])}</p><table><tbody>` +
+    lastTally.qs.map(q => `<tr><td>${q.n}${q.t ? '. ' + esc(q.t) : ''}</td><td>${q.counts.map(c => esc(tallyLabel(c.a)) + ' ' + c.n).join(' · ')}${q.none ? ' · ' + esc(tr('no answer', 'inget svar')) + ' ' + q.none : ''}${q.cmts.map(c => `<br><i>${CMT} ${esc(c)}</i>`).join('')}</td></tr>`).join('') +
+    '</tbody></table>';
+  window.print();
+};
+$('btnTallyClose').onclick = () => $('tallyDlg').close();
+/* share the answers (2026-12-16): the device's own Share (mail, messages, Teams …) with the row
+   as text — its name, the answers and, once checked, how many are right. Where there is no
+   Share, the text is copied to paste into a message. */
+$('btnSumShare').onclick = async () => {
+  const text = summaryText(), title = R.title || tr('Answer form', 'Svarsformulär');
+  const pasteIt = tr('The answers are copied: paste them into a mail or a message.', 'Svaren är kopierade: klistra in dem i ett mejl eller ett meddelande.');
+  if (navigator.share) {
+    try { await navigator.share({ title, text }); say(tr('The answers are shared.', 'Svaren är delade.'), 'good'); }
+    catch (e) { if (!e || e.name !== 'AbortError') copyRow(pasteIt); }
+  } else copyRow(pasteIt);
+};
+$('sumDlg').addEventListener('click', (ev) => { if (ev.target === $('sumDlg')) $('sumDlg').close(); });
+
+/* keys on the row: the answer's letter or number, ← → between the questions, Delete removes */
+document.addEventListener('keydown', (ev) => {
+  if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey || $('sumDlg').open || document.querySelector('dialog[open]')) return;
+  const t = ev.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+  if (t && t.getAttribute && t.getAttribute('role') === 'tab') return;
+  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+    if ($('strip').contains(t) || $('answers').contains(t) || t === document.body || $('nav').contains(t)) {
+      ev.preventDefault(); go(R.cur + (ev.key === 'ArrowLeft' ? -1 : 1));
+      if ($('strip').contains(t)) $('strip').children[R.cur].focus();
+    }
+    return;
+  }
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); $('btnClear').click(); return; }
+  if (ev.key.length !== 1) return;
+  const opts = optsOf(R, R.cur), want = ev.key.toUpperCase();
+  const n = opts.findIndex((o, k) => keyOf(opts, k) === want);
+  if (n >= 0) { ev.preventDefault(); pick(opts[n].v); }
+});
+/* a switch steps through the answers, Previous, Next and the summary — not the chips
+   or the panel (Tab still reaches everything); an open dialog keeps its own stops */
+if (window.wbSwitch) wbSwitch.scope = () => document.querySelector('dialog[open]') ? null
+  : ($('newRowBar').hidden ? [] : [$('btnNewPosted'), $('btnNewLater')])
+    .concat(isFree(R, R.cur) ? [$('freeAns')].concat($('btnFreeSpeak').hidden ? [] : [$('btnFreeSpeak')]) : [...$('answers').children].concat($('cmtBox').hidden ? [] : [$('cmtAns')]), $('qText').hidden || $('btnQSpeak').hidden ? [] : [$('btnQSpeak')], $('btnPrev'), $('btnNext'), $('btnSum')).filter(el => !el.disabled);
+
+/* ---- keys: on the buttons, in their tooltips, and all of them under Help ---- */
+let SC = null;
+// the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
+const KEYS = wbButtonKeys([
+  { id: 'btnSum' }, { id: 'btnGrade' }, { id: 'btnNext' }, { id: 'btnPrev' },
+  { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
+], { tool: 'svara' });
+try { SC = wbShortcuts({
+  title: () => tr('Answer', 'Svara'),
+  actions: {
+    H: { run: () => { location.href = 'start.html'; }, desc: () => tr('to the start page', 'till startsidan') },
+  },
+  extra: () => [
+    [tr('Buttons', 'Knappar')], ...KEYS.rows(),
+    [tr('In the form', 'I formuläret')],
+    ['1 X 2 · A B C D · 1–9, 0', tr('answer (the letter or number on the button; a word: its first letter)', 'svara (bokstaven eller siffran på knappen; ett ord: dess första bokstav)')],
+    ['← →', tr('the question before, the next question', 'frågan före, nästa fråga')],
+    ['Delete', tr('remove the answer', 'ta bort svaret')],
+  ],
+}); } catch (_) {}
+$('btnKeys').onclick = () => SC && SC.openList();
+
+render();
+say(tr(`Question ${R.cur + 1} of ${R.count}. Choose an answer.`, `Fråga ${R.cur + 1} av ${R.count}. Välj ett svar.`));
+// the newest posted row: offered in a bar over the row (from the list fetched in the last ten minutes, else GitHub)
+loadPosted();
+// a link to a posted row: svara.html?facit=12
+{
+  const want = +(new URLSearchParams(location.search).get('facit') || 0);
+  if (Number.isInteger(want) && want > 0 && R.src !== want) loadPosted(true).then(list => {
+    const it = list.find(x => x.n === want);
+    if (it) { usePosted(it); return; }
+    loadArchive(true).then(old => {
+      const o = old.find(x => x.n === want);
+      if (o) { usePosted(o); return; }
+      say(tr(`There is no posted form number ${want}.`, `Det finns inget postat formulär nummer ${want}.`), 'bad');
+    });
+  });
+}
+
+/* a Bliss symbol beside every setting and button (js/shared/ikoner.js) */
+$('qSym').innerHTML = wbIcons.svg(SYM.question);
+for (const el of document.querySelectorAll('[data-tab]')) el.innerHTML = wbIcons.svg(el.dataset.tab);
+wbIcons.put({
+  '#btnSum': SYM.summary,
+  '#btnClear': SYM.clear,
+  '#tplHead': SYM.answer,
+  '#countHead': '23050,16445',
+  '#optFmt': SYM.answer,
+  '#optAuto': SYM.next,
+  '#optSpeak': '16728',
+  '#btnNewRow': '15710',
+  '#btnNewForm': '15710',
+  '#btnKeys': '14704',
+  '#btnFacit': SYM.key,
+  '#btnPosted': '15714,15220',
+  '#btnPost': '29845',
+  '#btnOpenPost': '29845',
+  '#btnSideQ': '16445',
+  '#btnSideForm': '12360',
+  '#btnEditQ': '18285',
+  '#btnAllQ': '16445',
+  '#btnQSpeak': '16728',
+  '#btnFreeSpeak': '16728',
+  '#optShowQ': '16445',
+  '#optLabels': '18272',
+  '#btnNewPosted': '15710',
+  '#btnUseFacit': SYM.key,
+  '#btnGrade': SYM.right,
+  '#btnClearFacit': '15474,13416',
+  '#btnSumGrade': SYM.right,
+  '#btnSumSpeak': '16728',
+  '#btnSumCopy': '16487',
+  '#btnSumShare': '29845',
+  '#btnTallyCopy': '16487',
+  '#btnTally': SYM.summary,
+  '#btnSumClose': '12613',
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>WinBliss² — Memory</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/wb-base.css">
+<style>
+body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+/* the players (2026-11-26, "more like a game"): one card each, in the player's colour.
+   Whose turn it is stands out (big frame, "Your turn", the board framed in the same
+   colour); whoever leads wears the crown; the pairs a player has found sit on their card. */
+#players{display:flex;gap:10px;flex-wrap:wrap}
+.pc{--pc:var(--accent);flex:1 1 170px;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--pc) 10%,var(--panel));border:3px solid color-mix(in srgb,var(--pc) 35%,transparent);
+  transition:transform .2s,opacity .2s,box-shadow .2s}
+.pc.on{border-color:var(--pc);box-shadow:0 0 0 4px color-mix(in srgb,var(--pc) 30%,transparent),0 4px 14px rgba(0,0,0,.15);transform:translateY(-2px)}
+.pc.wait{opacity:.62}
+.pcHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:700;font-size:16px}
+.pcHead .pname{color:var(--pc)}
+.pc .sym svg{height:26px;width:auto;display:block}
+.pc .sym .bfill{fill:currentColor}
+.pcHead > .sym{color:var(--pc)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 6px;border-radius:999px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.badge .sym svg{height:20px}
+.badge.turn{background:var(--pc);color:#fff;animation:turnPulse 1.4s ease-in-out infinite}
+.badge.lead{background:#f2c230;color:#3b2a00}
+@keyframes turnPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--pc) 30%,transparent)}}
+.pcBody{display:flex;align-items:center;gap:10px;min-height:34px}
+.pts{font-size:30px;font-weight:800;line-height:1;color:var(--pc);min-width:1.2em;text-align:center}
+.pts.bump{animation:bump .6s ease-out}
+@keyframes bump{30%{transform:scale(1.6)}100%{transform:scale(1)}}
+.tokens{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.tokens .tok{display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:2px 4px;border-radius:7px;
+  background:var(--stage);border:2px solid var(--pc);color:var(--ink)}
+.tokens .tok svg{height:22px;width:auto;display:block}
+.stat{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--dim)}
+.stat b{font-size:22px;color:var(--ink)}
+.stat .sym svg{height:22px}
+@media (prefers-reduced-motion: reduce){.pc,.pts.bump,.badge.turn{transition:none;animation:none}}
+main{flex:1;display:grid;grid-template-columns:1fr 280px;gap:14px;padding:0 18px 14px;min-height:0}
+/* the board in a frame of the colour of the player whose turn it is */
+#boardWrap{--turn:var(--rule);flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:18px;
+  border:4px solid var(--turn);background:color-mix(in srgb,var(--turn) 7%,transparent);transition:border-color .3s,background-color .3s}
+@media (prefers-reduced-motion: reduce){#boardWrap{transition:none}}
+/* "Player 2's turn": a strip at the top of the board in the player's colour, never over
+   the cards; it jumps when the turn changes */
+#turnBanner{--pc:#2463c9;align-self:center;display:flex;align-items:center;gap:8px;padding:4px 18px 4px 12px;border-radius:999px;
+  background:var(--pc);color:#fff;font-size:clamp(16px,2.4vmin,22px);font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+#turnBanner[hidden]{display:none}
+#turnBanner .sym svg{height:1.3em;width:auto;display:block}
+#turnBanner .bfill{fill:#fff}
+#turnBanner.show{animation:banner .7s cubic-bezier(.2,1.5,.5,1)}
+@keyframes banner{0%{transform:scale(.6);opacity:.3}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){#turnBanner.show{animation:none}}
+/* the end: who won, with the scores, and Play again */
+#win{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;
+  background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(2px)}
+#win[hidden]{display:none}
+.winBox{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(92%,460px);
+  padding:20px 26px;border-radius:20px;background:var(--panel);border:4px solid var(--win,var(--ok));box-shadow:0 10px 40px rgba(0,0,0,.3);
+  animation:winIn .45s cubic-bezier(.2,1.4,.5,1)}
+@keyframes winIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.winBox .big svg{height:72px;width:auto;display:block}
+.winBox .big{color:var(--win,var(--ok))}
+.winBox .big .bfill{fill:currentColor}
+.winBox h2{font-size:clamp(20px,3.4vmin,30px);line-height:1.2}
+#winList{list-style:none;display:flex;flex-direction:column;gap:5px;min-width:220px}
+#winList li{display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:10px;font-size:16px;font-weight:700;
+  background:color-mix(in srgb,var(--pc) 12%,transparent);border:2px solid var(--pc);color:var(--ink)}
+#winList li .n{margin-left:auto;font-size:20px;color:var(--pc)}
+#winList li .sym svg{height:22px;width:auto;display:block}
+.winBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.winBtns button{min-height:48px;display:inline-flex;align-items:center;gap:7px}
+.winBtns .sym svg{height:24px;width:auto;display:block}
+.winBtns .primary .bfill{fill:currentColor}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-14px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion: reduce){.winBox{animation:none}.confetti{display:none}}
+#play{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+#msg{font-size:16px;min-height:24px;color:var(--dim)}
+#msg.good{color:var(--ok);font-weight:600} #msg.bad{color:var(--sel)}
+/* the cards fill the free space; the page picks columns so they stay near square */
+#board{flex:1;min-width:0;min-height:0;display:grid;gap:clamp(6px,1.2vmin,14px);
+  grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),minmax(0,1fr))}
+.card{position:relative;container-type:size;padding:0;border-radius:14px;border:2px solid var(--rule);
+  background:var(--stage);color:var(--ink);cursor:pointer;overflow:hidden;font:inherit;min-height:0}
+.card:focus-visible{outline:4px solid var(--sel);outline-offset:3px}
+.card .back,.card .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%}
+.card .back{background:var(--accent);
+  background-image:radial-gradient(circle at 50% 50%, transparent 0 22%, color-mix(in srgb,var(--on-accent) 22%,transparent) 22.5% 25%, transparent 25.5%),
+                   radial-gradient(circle at 50% 50%, color-mix(in srgb,var(--on-accent) 22%,transparent) 0 6%, transparent 6.5%)}
+.card .num{position:absolute;left:8px;top:5px;font-size:clamp(11px,12cqmin,18px);color:var(--on-accent);opacity:.8}
+.card .face{display:none;padding:6%}
+.card.up .face,.card.found .face{display:flex}
+.card.up .back,.card.found .back{display:none}
+.card.up{border-color:var(--accent)}
+.card.up,.card.found{animation:flipIn .2s ease-out}
+@keyframes flipIn{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){.card.up,.card.found{animation:none}}
+.card.miss{border-color:var(--sel);box-shadow:0 0 0 3px color-mix(in srgb,var(--sel) 35%,transparent)}
+.card.found{border-color:var(--by,var(--ok));cursor:default;opacity:.75}
+.card.found::after{content:"✓";position:absolute;right:6px;top:5px;color:var(--by,var(--ok));font-weight:800;font-size:clamp(12px,13cqmin,22px)}
+/* found by a player: their number on a dot of their colour */
+.card.found[data-by]::after{content:attr(data-by);color:#fff;background:var(--by);border-radius:999px;min-width:1.5em;height:1.5em;
+  display:flex;align-items:center;justify-content:center;font-size:clamp(11px,11cqmin,18px)}
+.card.pop{animation:pop .5s ease-out}
+@keyframes pop{35%{transform:scale(1.1)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.card.pop{animation:none}}
+#board.won .card.found{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}
+.face svg{width:84%;height:64%;flex:none}
+.face.noLabel svg{height:80%}
+.face .lbl{font-size:clamp(11px,11cqmin,30px);line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.face .word{font-size:clamp(14px,19cqmin,56px);font-weight:700;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+#side{display:flex;flex-direction:column;gap:7px;background:var(--panel-2);border-radius:14px;padding:12px;overflow-y:auto;min-height:0}
+#side label{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+#side label.chk{flex-direction:row;align-items:center;gap:7px}
+textarea{min-height:64px;resize:vertical}
+#ownRow{display:flex;flex-direction:column;gap:6px}
+#ownRow[hidden]{display:none}
+.hint{font-size:11.5px;color:var(--dim)}
+/* pairs, players and the turning back as big buttons with pictures (2026-11-26);
+   56 px high so the whole panel fits a 768 px screen (2026-12-10) */
+#side .optHead{font-size:13.5px;margin-top:2px}
+.choices{display:grid;gap:6px}
+.choices.pairs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.choices.players{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choices.back{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:56px;padding:5px 2px;
+  border-width:2px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.1;transition:transform .12s,box-shadow .12s}
+.choice:hover{transform:translateY(-1px)}
+.choice[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);
+  box-shadow:0 3px 10px color-mix(in srgb,var(--accent) 40%,transparent)}
+.choice:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+/* a little board: as many cards as the game will have */
+.mini{display:grid;gap:1.5px;grid-template-columns:repeat(var(--c),4px)}
+.mini i{width:4px;height:6px;border-radius:1px;background:var(--accent);opacity:.85}
+.choice .n{font-size:17px;line-height:1}
+.choice .u{font-size:11px;font-weight:600;line-height:1}
+.choice[aria-pressed="true"] .mini i{background:var(--on-accent,#fff)}
+/* the players, one person each, in the colour they get on the board */
+.ppl{display:flex;justify-content:center;flex-wrap:nowrap;gap:0;max-width:100%;padding:2px 3px;border-radius:7px}
+.ppl .sym svg{height:20px;width:auto;display:block}
+.ppl .sym{color:var(--pc)}
+.choice[aria-pressed="true"] .ppl{background:#fff}
+.choice .big svg{height:26px;width:auto;display:block}
+.choice .big .bfill{fill:currentColor}
+@media (prefers-reduced-motion: reduce){.choice{transition:none}.choice:hover{transform:none}}
+footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
+/* narrow: the board on top at a fixed height, the settings below it, the page scrolls */
+@media (max-width:760px){
+  main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;overflow-y:auto}
+  #play{min-height:auto}
+  #boardWrap{flex:none;height:min(70vh,120vw)}
+  #side{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="start.html" title="Till startsidan" data-en-title="To the start page"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
+  <div class="wbTitle"><h1><span data-en="Memory">Memory</span> <span style="color:var(--sel)">·</span> Bliss</h1>
+    <span class="sub" data-en="find the pairs">hitta paren</span></div>
+  <span class="grow"></span>
+</header>
+<main>
+  <section id="play" aria-label="Spelplan" data-en-aria="Game board">
+    <div id="players" aria-label="Spelarna" data-en-aria="The players"></div>
+    <div id="msg" aria-live="polite"></div>
+    <div id="boardWrap">
+      <div id="turnBanner" aria-hidden="true" hidden></div>
+      <div id="board"></div>
+      <div id="win" hidden role="dialog" aria-labelledby="winTitle">
+        <div class="confetti" aria-hidden="true"></div>
+        <div class="winBox">
+          <span class="big" aria-hidden="true"></span>
+          <h2 id="winTitle"></h2>
+          <ol id="winList"></ol>
+          <div class="winBtns">
+            <button id="btnAgain" class="primary"><span data-en="Play again">Spela igen</span></button>
+            <button id="btnLook"><span data-en="Look at the board">Titta på brädet</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside id="side" aria-label="Inställningar" data-en-aria="Settings">
+    <button id="btnNew" class="primary"><span data-en="New game">Nytt spel</span></button>
+    <label><span id="optPairsHead" data-en="Pairs">Par</span>
+      <select id="optPairs">
+        <option value="4">4</option><option value="6" selected>6</option><option value="8">8</option>
+        <option value="10">10</option><option value="12">12</option>
+      </select>
+    </label>
+    <label><span data-en="A pair is">Ett par är</span>
+      <select id="optKind">
+        <option value="same" data-en="two of a symbol">två likadana</option>
+        <option value="word" data-en="symbol + word">symbol + ord</option>
+      </select>
+    </label>
+    <label><span data-en="Words">Ord</span>
+      <select id="optLevel">
+        <option value="latt" data-en="Easy · everyday words">Lätt · vardagsord</option>
+        <option value="gula" data-en="Medium · all yellow words">Medel · alla gula ord</option>
+        <option value="alla" data-en="Hard · all words">Svår · alla ord</option>
+        <option value="egna" data-en="My own words">Egna ord</option>
+        <option value="lista" hidden data-en="My word list (.wbs)">Egen ordlista (.wbs)</option>
+      </select>
+    </label>
+    <div id="ownRow" hidden>
+      <textarea id="ownWords" aria-label="Egna ord" data-en-aria="My own words"
+                placeholder="katt, hund, boll, sol …" data-en-ph="cat, dog, ball, sun …"></textarea>
+      <button id="btnOwn"><span data-en="Play with these words">Spela med orden</span></button>
+      <span class="hint" data-en="Comma between words. Words without a symbol are skipped.">Komma mellan orden. Ord utan symbol hoppas över.</span>
+    </div>
+    <button id="btnList"><span data-en="Own word list…">Egen ordlista…</span></button>
+    <label><span id="optPlayersHead" data-en="Players">Spelare</span>
+      <select id="optPlayers">
+        <option value="1" data-en="One player">En spelare</option>
+        <option value="2" data-en="Two players, taking turns">Två spelare, turas om</option>
+        <option value="3" data-en="Three players">Tre spelare</option>
+        <option value="4" data-en="Four players">Fyra spelare</option>
+      </select>
+    </label>
+    <label><span id="optBackHead" data-en="Turn back after">Vänds tillbaka</span>
+      <select id="optBack">
+        <option value="2000" data-en="after 2 seconds">efter 2 sekunder</option>
+        <option value="4000" data-en="after 4 seconds">efter 4 sekunder</option>
+        <option value="tryck" data-en="at the next press">vid nästa tryck</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="optLabel" checked> <span data-en="Word below">Ord under</span></label>
+    <label class="chk"><input type="checkbox" id="optSpeak" checked> <span data-en="Read the card aloud">Läs upp kortet</span></label>
+    <button id="btnKeys"><span data-en="? Help">? Hjälp</span></button>
+  </aside>
+</main>
+<footer><span data-en="WinBliss² · memory · 2026 AnyCom AB · CC BY 4.0">WinBliss² · memory · 2026 AnyCom AB · CC BY 4.0</span> · <span title="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI), distributed under CC BY-SA 4.0 — conforming to the BCI Authorized Vocabulary, blissymbolics.org">Blissymbolics © BCI, CC BY-SA 4.0</span></footer>
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/wbs.js"></script>
+<script src="js/shared/vardagsord.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/shortcuts.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<script src="js/data/glosses-sv.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+
+/* Language: follows the suite's wb-lang. Swedish is the text in the markup;
+   English comes from the data-en attributes. */
+const LNG = wbLang();
+const tr = (en, sv) => LNG === 'sv' ? sv : en;
+document.documentElement.lang = LNG;
+if (LNG === 'en') {
+  document.title = 'WinBliss² — Memory';
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+  for (const el of document.querySelectorAll('[data-en-title]')) el.title = el.dataset.enTitle;
+  for (const el of document.querySelectorAll('[data-en-ph]')) el.placeholder = el.dataset.enPh;
+  for (const el of document.querySelectorAll('[data-en-aria]')) el.setAttribute('aria-label', el.dataset.enAria);
+}
+
+/* ---- game core (no page here: tests/run.js runs this part on its own) ---- */
+function shuffle(a, rnd = Math.random) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// n entries ({sym, word}) with different symbols and different words
+function pickEntries(pool, n, rnd = Math.random) {
+  const out = [], ids = new Set(), words = new Set();
+  for (const e of shuffle(pool.slice(), rnd)) {
+    const w = e.word.toLowerCase();
+    if (ids.has(e.sym.id) || words.has(w)) continue;
+    ids.add(e.sym.id); words.add(w); out.push(e);
+    if (out.length === n) break;
+  }
+  return out;
+}
+// two cards per entry: the symbol twice, or the symbol and its word
+function makeDeck(entries, kind, rnd = Math.random) {
+  return shuffle(entries.flatMap((e, p) => [
+    { p, sym: e.sym, word: e.word, show: 'sym', found: false },
+    { p, sym: e.sym, word: e.word, show: kind === 'word' ? 'word' : 'sym', found: false }]), rnd);
+}
+function newState(deck, players) {
+  const n = Math.max(1, Math.min(4, Math.floor(+players) || 1));
+  return { deck, up: [], moves: 0, turn: 0, scores: new Array(n).fill(0), over: false };
+}
+/* One press on card i. Two cards that were not a pair stay up until the timer
+   or the next press turns them back: pressing one of them only turns them back,
+   pressing another card turns them back and that card up — one press, not two. */
+function turnCard(G, i) {
+  const c = G.deck[i];
+  if (!c || G.over || c.found) return { what: 'none' };
+  let covered = false;
+  if (G.up.length === 2) {
+    const was = G.up.includes(i);
+    G.up = []; covered = true;
+    if (was) return { what: 'cover' };
+  }
+  if (G.up.includes(i)) return { what: 'none' };
+  G.up.push(i);
+  if (G.up.length === 1) return { what: 'up', i, covered };
+  G.moves++;
+  const [a, b] = G.up;
+  if (G.deck[a].p === G.deck[b].p) {
+    G.deck[a].found = G.deck[b].found = true;
+    G.deck[a].by = G.deck[b].by = G.turn;            // who found it, and when
+    G.deck[a].at = G.deck[b].at = G.moves;
+    G.up = [];
+    G.scores[G.turn]++;
+    if (G.deck.every(d => d.found)) { G.over = true; return { what: 'end', i, a, b }; }
+    return { what: 'pair', i, a, b };
+  }
+  G.turn = (G.turn + 1) % G.scores.length;          // a miss: the next player's turn
+  return { what: 'miss', i, a, b };
+}
+// the players with the most pairs (none while nobody has a pair)
+function leaders(G) {
+  const m = Math.max(...G.scores);
+  return m > 0 ? G.scores.map((v, k) => (v === m ? k : -1)).filter(k => k >= 0) : [];
+}
+function coverCards(G) { if (G.up.length !== 2) return false; G.up = []; return true; }
+// columns that keep the cards closest to square in a w × h box, rows filled
+// how well a grid fits the room: cards close to 0.85 wide per high, few empty places (lower is better)
+function gridScore(count, cols, w, h) {
+  const rows = Math.ceil(count / cols), empty = cols * rows - count;
+  return Math.abs(Math.log((w / cols) / (h / rows) / 0.85)) + empty * 0.1;
+}
+function gridFor(count, w, h) {
+  let best = null;
+  for (let cols = 2; cols <= count; cols++) {
+    const score = gridScore(count, cols, w, h);
+    if (!best || score < best.score) best = { cols, rows: Math.ceil(count / cols), score };
+  }
+  return best || { cols: count, rows: 1 };
+}
+/* The grid stays put during a game (2026-12-07): a pair found shows a message or a
+   badge, the board gets a little lower, and with 12 cards 4 × 3 and 6 × 2 fit almost
+   as well — the cards jumped between them. Now the grid in use is kept unless another
+   fits clearly better, which only a real change of the window size gives. */
+const GRID_KEEP = 0.4;
+function steadyGrid(prev, count, w, h) {
+  const best = gridFor(count, w, h);
+  if (prev && prev.count === count && prev.cols !== best.cols &&
+      gridScore(count, prev.cols, w, h) - best.score < GRID_KEEP) return { cols: prev.cols, rows: prev.rows, count };
+  return { cols: best.cols, rows: best.rows, count };
+}
+/* ---- end of the game core ---- */
+
+/* ---- words and symbols ---- */
+const SV = (typeof BLISS_GLOSSES !== 'undefined' && BLISS_GLOSSES.sv) || {};
+const clean = (w) => w.replace(/\s*\([^)]*\)/g, '').replace(/_/g, ' ').trim();
+// in Swedish a BCI symbol needs its Swedish gloss; a symbol from an opened list has its own name
+function wordsOf(sym) {
+  return String((LNG === 'sv' ? (SV[sym.id] || (sym.own ? sym.n : '')) : sym.n) || '').split(',').map(clean).filter(Boolean);
+}
+const wordOf = (sym) => wordsOf(sym)[0] || '';
+const drawable = (s) => !!s && Array.isArray(s.e) && s.e.length > 0 && !/^indicator_/.test(s.n || '') && !!wordOf(s);
+const svWords = (id) => (SV[id] || '').split(',').map(w => clean(w).toLowerCase());
+let customList = null;             // symbols from an opened .wbs list
+let ownEntries = [];               // the teacher's own words, found in BCI-AV
+function pool(level) {
+  if (level === 'egna') return ownEntries;
+  const src = level === 'lista' && customList ? customList : BLISS_DATA;
+  return src.filter(s => {
+    if (!drawable(s)) return false;
+    if (level === 'latt') return s.c === 'YELLOW' && svWords(s.id).some(w => WB_VARDAGSORD.has(w));
+    if (level === 'gula') return s.c === 'YELLOW';
+    return true;
+  }).map(sym => ({ sym, word: wordOf(sym) }));
+}
+// a written word -> its symbol: the word as the first gloss first, then a yellow word, then the simpler symbol
+function findSymbol(word) {
+  const q = word.toLowerCase();
+  let best = null, score = -Infinity;
+  for (const s of BLISS_DATA) {
+    if (!drawable(s)) continue;
+    const k = wordsOf(s).map(w => w.toLowerCase()).indexOf(q);
+    if (k < 0) continue;
+    const sc = (k === 0 ? 4 : 0) + (s.c === 'YELLOW' ? 2 : 0) - s.e.length / 100;
+    if (sc > score) { score = sc; best = s; }
+  }
+  return best;
+}
+function readOwnWords() {
+  const typed = [...new Set($('ownWords').value.split(/[,;\n]+/).map(w => w.trim()).filter(Boolean))];
+  const missing = [];
+  ownEntries = [];
+  for (const w of typed) {
+    const sym = findSymbol(w);
+    if (sym) ownEntries.push({ sym, word: w }); else missing.push(w);
+  }
+  return missing;
+}
+
+/* ---- settings, kept in this browser ('wb-memory') ---- */
+const OPTS = ['optPairs', 'optKind', 'optLevel', 'optPlayers', 'optBack', 'optLabel', 'optSpeak', 'ownWords'];
+function saveOpts() {
+  const o = {};
+  for (const id of OPTS) o[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value;
+  try { localStorage.setItem('wb-memory', JSON.stringify(o)); } catch (_) {}
+}
+try {
+  const o = JSON.parse(localStorage.getItem('wb-memory') || '{}') || {};
+  for (const id of OPTS) {
+    if (!(id in o)) continue;
+    if ($(id).type === 'checkbox') $(id).checked = !!o[id];
+    else if ($(id).tagName === 'SELECT') { if ([...$(id).options].some(op => op.value === String(o[id]) && !op.hidden)) $(id).value = String(o[id]); }
+    else $(id).value = String(o[id]).slice(0, 2000);
+  }
+} catch (_) {}
+if (!WB_SPEECH) $('optSpeak').closest('label').hidden = true;
+$('ownRow').hidden = $('optLevel').value !== 'egna';
+
+/* ---- the page ---- */
+let G = null, backT = null, winT = null;
+const player = (k) => tr('Player ', 'Spelare ') + (k + 1);
+/* each player's colour (white text reads on all four) and the Bliss symbols of the game */
+const PCOL = ['#2463c9', '#c2540f', '#1f7f45', '#8a3fc4'];
+const GSYM = { person: '16161', turn: '17956', crown: '22618', prize: '25773', pair: '15959', winner: '29705', again: '12350,14418', look: '16747' };
+const icon = (ids) => `<span class="sym" aria-hidden="true">${wbIcons.svg(ids)}</span>`;
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* one player's best: the fewest moves for this many pairs of this kind, kept in this browser */
+const REC_KEY = 'wb-memory-rekord';
+const recKey = () => `${G.deck.length / 2}|${G.kind}`;
+function record() { try { return (JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {})[recKey()] || 0; } catch (_) { return 0; } }
+function saveRecord(moves) {
+  try { const r = JSON.parse(localStorage.getItem(REC_KEY) || '{}') || {}; r[recKey()] = moves; localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (_) {}
+}
+function say(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
+function speak(text, then) {
+  if (!$('optSpeak').checked || !text) { if (then) then(); return; }
+  const res = wbSpeak(text, then ? { onend: then } : {});
+  if (res === false && then) then();
+}
+
+function newGame() {
+  clearTimeout(backT); clearTimeout(winT);
+  $('win').hidden = true;
+  const level = $('optLevel').value;
+  let note = '';
+  if (level === 'egna') {
+    const missing = readOwnWords();
+    if (missing.length) note = tr('No Bliss symbol for: ', 'Ingen blissymbol för: ') + missing.join(', ') + '. ';
+  }
+  const want = +$('optPairs').value;
+  const entries = pickEntries(pool(level), want);
+  if (entries.length < 2) {
+    G = null; $('board').innerHTML = ''; renderPlayers();
+    say(note + (level === 'egna' ? tr('Write at least two words that have Bliss symbols.', 'Skriv minst två ord som har blissymboler.')
+                                 : tr('There are not enough words here.', 'Det finns inte tillräckligt många ord här.')), 'bad');
+    return;
+  }
+  if (entries.length < want) note += tr(`Only ${entries.length} pairs this time. `, `Bara ${entries.length} par den här gången. `);
+  G = newState(makeDeck(entries, $('optKind').value), +$('optPlayers').value);
+  G.kind = $('optKind').value;
+  G.best = G.scores.length === 1 ? record() : 0;
+  buildBoard();
+  say(note + (G.scores.length > 1 ? tr(`${player(0)} begins.`, `${player(0)} börjar.`) : ''), note ? 'bad' : '');
+  if (G.scores.length > 1) banner();
+}
+
+function cardLabel(i) {
+  const c = G.deck[i], n = i + 1;
+  if (!c.found && !G.up.includes(i)) return tr(`Card ${n}`, `Kort ${n}`);
+  const what = c.show === 'word' ? tr(`the word ${c.word}`, `ordet ${c.word}`) : c.word;
+  return tr(`Card ${n}: `, `Kort ${n}: `) + what + (c.found ? tr(', found', ', hittat') : '');
+}
+function faceHTML(c) {
+  const box = document.createElement('span');
+  box.className = 'face' + ($('optLabel').checked || c.show === 'word' ? '' : ' noLabel');
+  if (c.show === 'word') {
+    const w = document.createElement('span'); w.className = 'word'; w.lang = LNG; w.textContent = c.word; box.append(w);
+  } else {
+    try { box.innerHTML = blissSVG(c.sym, { unit: 6, color: 'currentColor' }); } catch (_) {}
+    if ($('optLabel').checked) {
+      const l = document.createElement('span'); l.className = 'lbl'; l.lang = LNG; l.textContent = c.word; box.append(l);
+    }
+  }
+  const svg = box.querySelector('svg');
+  if (svg) svg.setAttribute('aria-hidden', 'true');
+  return box;
+}
+function buildBoard() {
+  const b = $('board');
+  b.innerHTML = ''; b.classList.remove('won');
+  G.deck.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'card'; btn.dataset.i = i;
+    const back = document.createElement('span'); back.className = 'back';
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1; num.setAttribute('aria-hidden', 'true');
+    back.append(num);
+    btn.append(back, faceHTML(c));
+    btn.onclick = () => onCard(i);
+    b.append(btn);
+  });
+  layout(); paint();
+}
+function layout() {
+  if (!G) return;
+  const b = $('board'), r = b.getBoundingClientRect();
+  const g = G.grid = steadyGrid(G.grid, G.deck.length, r.width || 800, r.height || 500);
+  b.style.setProperty('--cols', g.cols); b.style.setProperty('--rows', g.rows);
+}
+function paint(miss) {
+  if (!G) return;
+  const cards = $('board').children;
+  G.deck.forEach((c, i) => {
+    const el = cards[i];
+    el.classList.toggle('up', G.up.includes(i));
+    el.classList.toggle('found', c.found);
+    el.classList.toggle('miss', !!miss && G.up.includes(i));
+    el.disabled = c.found;
+    // found by a player: their colour and number on the card
+    if (c.found && G.scores.length > 1) { el.dataset.by = c.by + 1; el.style.setProperty('--by', PCOL[c.by]); }
+    else { delete el.dataset.by; el.style.removeProperty('--by'); }
+    el.setAttribute('aria-label', cardLabel(i));
+  });
+  $('board').classList.toggle('won', G.over);
+  renderPlayers();
+}
+/* the players' cards: name, whose turn, who leads, the score and the pairs found */
+function foundBy(k) {
+  const seen = new Map();
+  for (const c of G.deck) if (c.found && c.by === k && !seen.has(c.p)) seen.set(c.p, c);
+  return [...seen.values()].sort((x, y) => x.at - y.at);
+}
+function tokens(k) {
+  return foundBy(k).map(c => {
+    let svg = '';
+    try { svg = blissSVG(c.sym, { unit: 2.4, color: 'currentColor' }); } catch (_) {}
+    return `<span class="tok" title="${esc(c.word)}">${svg}</span>`;
+  }).join('');
+}
+function renderPlayers(bump) {
+  const box = $('players');
+  box.innerHTML = '';
+  $('boardWrap').style.removeProperty('--turn');
+  $('turnBanner').hidden = true;
+  if (!G) return;
+  const multi = G.scores.length > 1, lead = multi ? leaders(G) : [], pairs = G.deck.length / 2;
+  if (multi && !G.over) {
+    $('boardWrap').style.setProperty('--turn', PCOL[G.turn]);
+    const b = $('turnBanner');
+    b.innerHTML = `${icon(GSYM.turn)}<span>${tr(`${player(G.turn)}'s turn`, `${player(G.turn)}:s tur`)}</span>`;
+    b.style.setProperty('--pc', PCOL[G.turn]);
+    b.hidden = false;
+  }
+  G.scores.forEach((v, k) => {
+    const el = document.createElement('div');
+    const on = multi && k === G.turn && !G.over, leads = lead.includes(k);
+    el.className = 'pc' + (on ? ' on' : '') + (multi && !on && !G.over ? ' wait' : '') + (leads ? ' lead' : '');
+    el.style.setProperty('--pc', multi ? PCOL[k] : 'var(--accent)');
+    if (multi) {
+      const leadTxt = !leads ? '' : lead.length > 1 ? tr('Shares the lead', 'Delar ledningen') : G.over ? tr('Winner', 'Vinnare') : tr('Leads', 'Leder');
+      el.innerHTML = `<div class="pcHead">${icon(GSYM.person)}<span class="pname">${player(k)}</span>` +
+        (on ? `<span class="badge turn">${icon(GSYM.turn)}${tr('Your turn', 'Din tur')}</span>` : '') +
+        (leads ? `<span class="badge lead">${icon(GSYM.crown)}${leadTxt}</span>` : '') + '</div>' +
+        `<div class="pcBody"><span class="pts${bump === k ? ' bump' : ''}">${v}</span><span class="tokens">${tokens(k)}</span></div>`;
+      el.setAttribute('aria-label', `${player(k)}: ${v} ${tr('pairs', 'par')}` + (on ? ', ' + tr('your turn', 'din tur') : '') + (leadTxt ? ', ' + leadTxt.toLowerCase() : ''));
+    } else {
+      el.innerHTML = `<div class="pcBody">` +
+        `<span class="stat">${icon(GSYM.pair)}${tr('Pairs', 'Par')} <b class="pts${bump === 0 ? ' bump' : ''}">${v}</b>/${pairs}</span>` +
+        `<span class="stat">${icon(GSYM.turn)}${tr('Moves', 'Drag')} <b>${G.moves}</b></span>` +
+        (G.best ? `<span class="stat">${icon(GSYM.prize)}${tr('Record', 'Rekord')} <b>${G.best}</b></span>` : '') +
+        `</div><div class="tokens">${tokens(0)}</div>`;
+      el.setAttribute('aria-label', `${v} ${tr('of', 'av')} ${pairs} ${tr('pairs', 'par')}, ${G.moves} ${tr('moves', 'drag')}` +
+        (G.best ? `, ${tr('record', 'rekord')} ${G.best}` : ''));
+    }
+    box.append(el);
+  });
+}
+/* the turn has changed: the strip at the top of the board jumps */
+function banner() {
+  const b = $('turnBanner');
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+/* the end: the winner, everyone's pairs, Play again */
+function showWin(newRecord) {
+  const multi = G.scores.length > 1, lead = leaders(G);
+  const box = $('win'), list = $('winList');
+  const col = multi && lead.length === 1 ? PCOL[lead[0]] : '';
+  box.querySelector('.winBox').style.setProperty('--win', col || 'var(--ok)');
+  box.querySelector('.big').innerHTML = icon(multi && lead.length === 1 ? GSYM.winner : GSYM.prize);
+  $('winTitle').textContent = endText() + (newRecord ? ' ' + tr('A new record!', 'Nytt rekord!') : '');
+  list.innerHTML = '';
+  list.hidden = !multi;
+  if (multi) {
+    G.scores.map((v, k) => [v, k]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).forEach(([v, k]) => {
+      const li = document.createElement('li');
+      li.style.setProperty('--pc', PCOL[k]);
+      li.innerHTML = `${icon(lead.includes(k) ? GSYM.crown : GSYM.person)}<span>${player(k)}</span><span class="n">${v}</span>`;
+      list.append(li);
+    });
+  }
+  // a little confetti in the players' colours
+  const conf = box.querySelector('.confetti');
+  conf.innerHTML = '';
+  const cols = multi ? PCOL.slice(0, G.scores.length).concat('#f2c230') : ['#f2c230', '#2463c9', '#1f7f45', '#c2540f'];
+  for (let n = 0; n < 48; n++) {
+    const i = document.createElement('i');
+    i.style.left = (Math.random() * 100).toFixed(1) + '%';
+    i.style.background = cols[n % cols.length];
+    i.style.animationDuration = (2.2 + Math.random() * 2).toFixed(2) + 's';
+    i.style.animationDelay = (Math.random() * 0.8).toFixed(2) + 's';
+    conf.append(i);
+  }
+  box.hidden = false;
+  $('btnAgain').focus();
+}
+function endText() {
+  if (G.scores.length === 1) return tr(`All pairs found in ${G.moves} moves!`, `Alla par hittade på ${G.moves} drag!`);
+  const w = leaders(G), m = Math.max(...G.scores);
+  if (w.length === G.scores.length) return tr(`A draw — ${m} pairs each!`, `Oavgjort — ${m} par var!`);
+  if (w.length > 1) {
+    const names = w.map(player), and = tr(' and ', ' och ');
+    const list = names.slice(0, -1).join(', ') + and + names[names.length - 1];
+    return tr(`${list} share the win, ${m} pairs each!`, `${list} delar segern med ${m} par var!`);
+  }
+  if (G.scores.length === 2) {
+    const o = G.scores[1 - w[0]];
+    return tr(`${player(w[0])} wins, ${m} pairs to ${o}!`, `${player(w[0])} vann med ${m} par mot ${o}!`);
+  }
+  return tr(`${player(w[0])} wins with ${m} pairs!`, `${player(w[0])} vann med ${m} par!`);
+}
+function onCard(i) {
+  if (!G) return;
+  clearTimeout(backT);
+  const r = turnCard(G, i);
+  if (r.what === 'none') return;
+  if (r.what === 'cover') { paint(); say(''); return; }
+  paint(r.what === 'miss');
+  const c = G.deck[i];
+  const multi = G.scores.length > 1;
+  if (r.what === 'pair' || r.what === 'end') {
+    // the pair jumps, and the finder's score with it
+    renderPlayers(G.deck[r.a].by);
+    for (const k of [r.a, r.b]) { const el = $('board').children[k]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  }
+  if (r.what === 'up') { say(c.word); speak(c.word); return; }
+  if (r.what === 'pair') {
+    say(tr(`A pair: ${c.word}!`, `Ett par: ${c.word}!`) + (G.scores.length > 1 ? ' ' + tr(`${player(G.turn)} goes again.`, `${player(G.turn)} fortsätter.`) : ''), 'good');
+    speak(c.word);
+  } else if (r.what === 'end') {
+    let rec = false;
+    if (!multi && (!G.best || G.moves < G.best)) { rec = !!G.best; saveRecord(G.moves); G.best = G.moves; }
+    const t = endText() + (rec ? ' ' + tr('A new record!', 'Nytt rekord!') : '');
+    say(t, 'good');
+    renderPlayers();
+    speak(c.word, () => speak(t));
+    winT = setTimeout(() => showWin(rec), 900);      // the last pair is seen first
+    return;
+  } else {
+    const manual = $('optBack').value === 'tryck';
+    say(tr('Not a pair.', 'Inte ett par.') + (G.scores.length > 1 ? ' ' + tr(`Now it is ${player(G.turn)}'s turn.`, `Nu är det ${player(G.turn)}:s tur.`) : '') +
+        (manual ? ' ' + tr('Press a card to go on.', 'Tryck på ett kort för att fortsätta.') : ''), 'bad');
+    if (multi) { banner(); speak(c.word, () => speak(tr(`${player(G.turn)}'s turn`, `${player(G.turn)}:s tur`))); }
+    else speak(c.word);
+    if (!manual) backT = setTimeout(() => { if (coverCards(G)) paint(); }, +$('optBack').value || 2000);
+  }
+  // a found card cannot keep the focus: the next card still in play gets it
+  const a = document.activeElement;
+  if (!G.over && (!a || a === document.body || a.disabled)) {
+    const cards = [...$('board').children];
+    const next = cards.slice(i).concat(cards.slice(0, i)).find(el => !el.disabled);
+    if (next) next.focus();
+  }
+}
+
+/* arrows walk the cards on the board, row by row; found cards are skipped */
+$('board').addEventListener('keydown', (ev) => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+  const cols = +getComputedStyle($('board')).getPropertyValue('--cols') || 4;
+  const step = d || { ArrowUp: -cols, ArrowDown: cols }[ev.key];
+  if (!step || !G) return;
+  const cards = [...$('board').children];
+  let i = cards.indexOf(document.activeElement);
+  if (i < 0) return;
+  ev.preventDefault();
+  for (let j = i + step; j >= 0 && j < cards.length; j += step) {
+    if (!cards[j].disabled) { cards[j].focus(); return; }
+  }
+});
+new ResizeObserver(() => layout()).observe($('board'));
+/* a switch steps through the cards still in play and New game — not the settings
+   (Tab still reaches everything); a dialog that is open keeps its own stops */
+if (window.wbSwitch) wbSwitch.scope = () => document.querySelector('dialog[open]') ? null
+  : !$('win').hidden ? [$('btnAgain'), $('btnLook')]
+  : [...$('board').children].filter(el => !el.disabled).concat($('btnNew'));
+
+/* ---- settings ---- */
+for (const id of ['optPairs', 'optKind', 'optPlayers']) $(id).onchange = () => { saveOpts(); newGame(); };
+/* pairs, players and the turning back: a row of big buttons with a picture each
+   (2026-11-26) instead of a list to open. The select stays, hidden: it holds
+   the value, is saved and starts the game as before. */
+const CARDS_COLS = { 4: 4, 6: 4, 8: 4, 10: 5, 12: 6 };
+function choiceRow(id, cls, face) {
+  const sel = $(id), lab = sel.closest('label'), head = $(id + 'Head');
+  const box = document.createElement('div');
+  box.className = 'choices ' + cls; box.id = id + 'Btns';
+  box.setAttribute('role', 'group'); box.setAttribute('aria-labelledby', head.id);
+  for (const o of sel.options) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'choice'; b.dataset.v = o.value;
+    b.setAttribute('aria-label', o.textContent);
+    b.innerHTML = face(o.value);
+    b.onclick = () => {
+      if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); }
+      syncChoices();
+    };
+    box.appendChild(b);
+  }
+  head.classList.add('optHead');
+  lab.replaceWith(head, box);
+  sel.hidden = true; box.after(sel);
+}
+function syncChoices() {
+  for (const id of ['optPairs', 'optPlayers', 'optBack'])
+    for (const b of $(id + 'Btns').children) b.setAttribute('aria-pressed', String(b.dataset.v === $(id).value));
+}
+choiceRow('optPairs', 'pairs', (v) => {
+  const n = 2 * v, c = CARDS_COLS[v] || 4;
+  return `<span class="mini" style="--c:${c}" aria-hidden="true">${'<i></i>'.repeat(n)}</span><span class="n">${v}</span><span class="u">${tr('pairs', 'par')}</span>`;
+});
+choiceRow('optPlayers', 'players', (v) => {
+  const ppl = PCOL.slice(0, +v).map(col => `<span class="sym" style="--pc:${col}">${wbIcons.svg(GSYM.person)}</span>`).join('');
+  return `<span class="ppl" aria-hidden="true">${ppl}</span><span class="n">${v}</span>`;
+});
+choiceRow('optBack', 'back', (v) => v === 'tryck'
+  ? `<span class="big" aria-hidden="true">${wbIcons.svg('14180')}</span><span>${tr('Press', 'Tryck')}</span>`
+  : `<span class="big" aria-hidden="true">${wbIcons.svg('13363')}</span><span>${+v / 1000} s</span>`);
+syncChoices();
+$('optLevel').onchange = () => {
+  saveOpts();
+  $('ownRow').hidden = $('optLevel').value !== 'egna';
+  if ($('optLevel').value === 'egna') { $('ownWords').focus(); if (!$('ownWords').value.trim()) return; }
+  newGame();
+};
+$('optLabel').onchange = () => { saveOpts(); if (G) buildBoard(); };
+for (const id of ['optBack', 'optSpeak', 'ownWords']) $(id).addEventListener('change', saveOpts);
+$('btnOwn').onclick = () => { saveOpts(); newGame(); };
+$('btnNew').onclick = newGame;
+$('btnAgain').onclick = newGame;
+$('btnLook').onclick = () => { $('win').hidden = true; $('btnNew').focus(); };
+$('win').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); $('btnLook').click(); } });
+$('btnList').onclick = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.wbs,.txt';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    f.arrayBuffer().then(buf => {
+      const syms = parseWbsText(decodeWbsBuffer(buf)).map(s => Object.assign(s, { own: true })).filter(drawable);
+      if (syms.length < 2) { say(tr('The list held fewer than two words with symbols.', 'Listan hade färre än två ord med symboler.'), 'bad'); return; }
+      customList = syms;
+      const op = $('optLevel').querySelector('option[value="lista"]');
+      op.hidden = false;
+      op.textContent = `${tr('List', 'Lista')}: ${f.name.replace(/\.wbs$/i, '')} (${syms.length} ${tr('words', 'ord')})`;
+      $('optLevel').value = 'lista';
+      $('ownRow').hidden = true;
+      newGame();
+    }).catch(() => say(tr('The list could not be read.', 'Listan gick inte att läsa.'), 'bad'));
+  };
+  inp.click();
+};
+
+/* ---- keys: on the buttons, in their tooltips, and all of them under Help ---- */
+let SC = null;
+// the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
+const KEYS = wbButtonKeys([
+  { id: 'btnNew' },
+  { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
+], { tool: 'memory' });
+try { SC = wbShortcuts({
+  title: () => tr('Memory', 'Memory'),
+  actions: {
+    O: { run: () => $('btnList').click(), desc: () => tr('open your own word list (.wbs)', 'öppna egen ordlista (.wbs)') },
+    H: { run: () => { location.href = 'start.html'; }, desc: () => tr('to the start page', 'till startsidan') },
+  },
+  extra: () => [
+    [tr('Buttons', 'Knappar')], ...KEYS.rows(),
+    [tr('On the board', 'På spelplanen')],
+    [tr('Arrows', 'Pilar'), tr('move between the cards', 'flytta mellan korten')],
+    ['Enter · ' + tr('Space', 'Mellanslag'), tr('turn the card', 'vänd kortet')],
+  ],
+}); } catch (_) {}
+$('btnKeys').onclick = () => SC && SC.openList();
+
+newGame();
+
+/* a Bliss symbol beside every setting and button (js/shared/ikoner.js, 2026-11-20) */
+wbIcons.put({
+  '#btnNew': '15710,14418',
+  '#optPairsHead': '15742,15959',
+  '#optKind': '15959',
+  '#optLevel': '18272',
+  '#btnOwn': '14418,18272',
+  '#btnList': 'std:open',
+  '#optPlayersHead': '16161',
+  '#optBackHead': '17957',
+  '#optLabel': '18272,17969',
+  '#optSpeak': '16728',
+  '#btnKeys': '14704',
+  '#btnAgain': GSYM.again,
+  '#btnLook': GSYM.look,
+});
+</script>
+</body>
+</html>

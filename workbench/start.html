@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>WinBliss² — start</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Started again (Håkan, 2026-11-08): the first page of a new run of
+// Blissverktyget goes back to the part that was open last. Inside a run (the
+// home link, the back button) the start page stays. "?start" always stays.
+(() => {
+  try {
+    // the part used last, for its card (read before window.js remembers this page instead)
+    window.wbLastPart = localStorage.getItem('wb-senast') || '';
+    if (sessionStorage.getItem('wb-igang')) return;
+    sessionStorage.setItem('wb-igang', '1');
+    if (/[?&]start\b/.test(location.search)) return;
+    const last = localStorage.getItem('wb-senast') || '';
+    if (/^(index|bildspel|bildspel-ny|almanacka|gissa|memory|svara|former|gravyr)\.html(\?[\w=&%-]*)?$/.test(last)) {
+      window.wbGoingBack = true;
+      location.replace(last);
+    }
+  } catch (_) {}
+})();
+</script>
+<link rel="stylesheet" href="css/wb-base.css">
+<style>
+body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+/* the top bar (2026-11-26): the name left, every setting in one row on the right */
+body > header{padding:12px 18px}
+header h1{font-size:24px}
+header .wbTitle .sub{font-size:13.5px;max-width:none}
+#startEnd{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:var(--s2);margin-left:auto}
+#startEnd > [data-wb-end]{display:flex;align-items:center;gap:var(--s2)}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 18px 20px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 260px));
+  gap:16px;justify-content:center;max-width:920px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
+  background:var(--panel);border:2px solid var(--rule);border-radius:var(--r3);padding:20px 16px 16px;
+  text-decoration:none;color:var(--ink);box-shadow:var(--shadow-1);
+  transition:border-color var(--ease),background-color var(--ease),box-shadow var(--ease),transform var(--ease)}
+/* pointed at or reached with Tab: the same clear state */
+.card:hover,.card:focus-visible{border-color:var(--accent);background:var(--accent-soft);box-shadow:var(--shadow-2);transform:translateY(-2px)}
+.card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.card:active{transform:none}
+.card:hover h2,.card:focus-visible h2{color:var(--accent)}
+/* the part used last: a small tag and a soft accent edge */
+.card.last{border-color:color-mix(in srgb,var(--accent) 55%,var(--rule))}
+.card .lastTag{position:absolute;top:8px;right:8px;font-size:11.5px;font-weight:700;line-height:1;padding:5px 8px;border-radius:999px;
+  background:var(--accent-soft);color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+@media (prefers-reduced-motion: reduce){.card{transition:none}.card:hover,.card:focus-visible{transform:none}}
+.card .icon{height:74px;display:flex;align-items:center;justify-content:center;gap:8px}
+.card .icon svg{max-height:70px;width:auto;height:auto}
+.card h2{font-size:17px}
+.card p{font-size:13px;color:var(--dim);line-height:1.35}
+/* the start page is the one surface with room to spare — it carries the FULL
+   attribution (PeO, 2026-09-25), while the working views keep the compact one */
+footer{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;
+  padding:10px 16px 14px;font-size:11.5px;color:var(--dim)}
+footer a{color:var(--dim);text-decoration-color:var(--rule)}
+.arvs{margin:2px 0 6px}
+.arvs img{display:block;height:48px;width:auto}
+.arvs .neg{display:none}
+footer .more{font-size:14px;margin-bottom:4px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .arvs .pos{display:none}:root:not([data-theme="light"]) .arvs .neg{display:block}}
+:root[data-theme="dark"] .arvs .pos{display:none}:root[data-theme="dark"] .arvs .neg{display:block}
+footer a:hover{color:var(--accent)}
+/* Svenska | English as one segmented choice (css/wb-base.css .seg) */
+#langRow > button{font-size:14px;padding:6px 12px}
+/* shown by js/shared/pwa.js only while the browser offers to install */
+#installApp{font-size:14px;min-height:var(--target);padding:6px 14px}
+#installApp[hidden]{display:none}
+#btnSwitch{display:inline-flex;align-items:center;gap:6px;min-height:var(--target);font-size:14px;padding:6px 14px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;white-space:nowrap}
+#btnSwitch:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+/* a narrow window: the settings under the name, the whole width */
+@media (max-width:640px){#startEnd{margin-left:0;justify-content:flex-start;flex:1 0 100%}header .wbTitle .sub{white-space:normal}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wbTitle"><h1>WinBliss<sup>2</sup></h1>
+    <span class="sub" data-sv="välj ett verktyg"
+          data-en="pick a tool">välj ett verktyg</span></div>
+  <!-- 2026-11-26: every setting in one row at the top right; js/shared/hovertal.js puts
+       "Läs vid muspekare" last in [data-wb-end], before the language choice -->
+  <div id="startEnd">
+    <div data-wb-end>
+      <button id="installApp" hidden data-sv="⤓ Installera som app" data-en="⤓ Install as an app">⤓ Installera som app</button>
+      <!-- 2026-11-20: one settings page for steering every part — switches, joystick, eye control, shortcuts -->
+      <a id="btnSwitch" href="installningar.html" data-sv="⚙ Inställningar" data-en="⚙ Settings">⚙ Inställningar</a>
+    </div>
+    <div id="langRow" class="seg" role="group" aria-label="Språk · Language">
+      <button data-lang="sv" class="on">Svenska</button><button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div id="cards" aria-label="Verktygen">
+    <a class="card" href="index.html">
+      <span class="icon" aria-hidden="true" data-gloss="symbol,language,word"></span>
+      <h2 data-sv="Editera" data-en="Edit">Editera</h2>
+      <p data-sv="skapa symboler och ordlistor"
+         data-en="create symbols and word lists">skapa symboler och ordlistor</p>
+    </a>
+    <a class="card" href="index.html?vy=skriv">
+      <span class="icon" aria-hidden="true" data-gloss="write-(to),pen,writing"></span>
+      <h2 data-sv="Skriv" data-en="Write">Skriv</h2>
+      <p data-sv="text blir bliss"
+         data-en="text becomes Bliss">text blir bliss</p>
+    </a>
+    <a class="card" href="bildspel.html">
+      <span class="icon" aria-hidden="true" data-gloss="picture,image,photograph"></span>
+      <h2 data-sv="Bildspel" data-en="Slideshow">Bildspel</h2>
+      <p data-sv="bilder med blisstext"
+         data-en="pictures with Bliss text">bilder med blisstext</p>
+    </a>
+    <a class="card" href="almanacka.html">
+      <span class="icon" aria-hidden="true" data-gloss="calendar,week,today"></span>
+      <h2 data-sv="Almanacka" data-en="Almanac">Almanacka</h2>
+      <p data-sv="veckan i bliss"
+         data-en="the week in Bliss">veckan i bliss</p>
+    </a>
+    <a class="card" href="gissa.html">
+      <span class="icon" aria-hidden="true" data-gloss="question,riddle,game"></span>
+      <h2 data-sv="Hänga gubbe" data-en="Hangman">Hänga gubbe</h2>
+      <p data-sv="gissa symbolens delar"
+         data-en="guess the symbol's parts">gissa symbolens delar</p>
+    </a>
+    <a class="card" href="memory.html">
+      <span class="icon" aria-hidden="true" data-gloss="memory,remember"></span>
+      <h2 data-sv="Memory" data-en="Memory">Memory</h2>
+      <p data-sv="hitta paren"
+         data-en="find the pairs">hitta paren</p>
+    </a>
+    <a class="card" href="svara.html">
+      <span class="icon" aria-hidden="true" data-gloss="answer,question"></span>
+      <h2 data-sv="Svara" data-en="Answer">Svara</h2>
+      <p data-sv="quiz, enkäter, utvärderingar"
+         data-en="quizzes, surveys, evaluations">quiz, enkäter, utvärderingar</p>
+    </a>
+    <a class="card" href="former.html">
+      <span class="icon" aria-hidden="true" data-elements="1"></span>
+      <h2 data-sv="Formfamiljer" data-en="Form families">Formfamiljer</h2>
+      <p data-sv="välj former, se orden"
+         data-en="pick shapes, see the words">välj former, se orden</p>
+    </a>
+    <a class="card" href="gravyr.html">
+      <span class="icon" aria-hidden="true" data-gloss="gift,jewellery,name"></span>
+      <h2 data-sv="Gravyrkort" data-en="Engraving tags">Gravyrkort</h2>
+      <p data-sv="brickor för laser"
+         data-en="tags for a laser">brickor för laser</p>
+    </a>
+  </div>
+</main>
+<footer>
+  <!-- 2026-12-10: "Med stöd från Allmänna arvsfonden" — the green logo on light, the one with white words on dark -->
+  <div class="arvs">
+    <img class="pos" src="img/arvsfonden-positiv.png" width="600" height="144" alt="Med stöd från Allmänna arvsfonden">
+    <img class="neg" src="img/arvsfonden-negativ.png" width="600" height="144" alt="Med stöd från Allmänna arvsfonden">
+  </div>
+  <!-- 2026-12-10: Furuboda's Bliss site, for more about Bliss -->
+  <span class="more"><span data-sv="Mer om Bliss:" data-en="More about Bliss:">Mer om Bliss:</span>
+  <a href="https://bliss.furuboda.se">bliss.furuboda.se</a></span>
+  <span data-sv="WinBliss² · Blissverktyget 1997–2026 · © 2026 AnyCom AB · CC BY 4.0"
+        data-en="WinBliss² · THE Bliss tool 1997–2026 · © 2026 AnyCom AB · CC BY 4.0">WinBliss² · Blissverktyget 1997–2026 · © 2026 AnyCom AB · CC BY 4.0</span>
+  <span><span data-sv="Blissymbolics © C.K. Bliss 1949, 1965 · symbolerna © Blissymbolics Communication International (BCI),
+  distribuerade under CC BY-SA 4.0 — följer BCI:s auktoriserade ordförråd (BCI Authorized Vocabulary),"
+        data-en="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI),
+  distributed under CC BY-SA 4.0 — conforming to the BCI Authorized Vocabulary,">Blissymbolics © C.K. Bliss 1949, 1965 · symbolerna © Blissymbolics Communication International (BCI),
+  distribuerade under CC BY-SA 4.0 — följer BCI:s auktoriserade ordförråd (BCI Authorized Vocabulary),</span>
+  <a href="https://www.blissymbolics.org">blissymbolics.org</a></span>
+</footer>
+
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<script>
+'use strict';
+// Language (PeO, 2026-09-25): the switch translates this page AND sets the same
+// wb-lang that WinBliss itself reads, so Editera/Skriv open in the chosen language.
+// The Swedish-only parts (Gissa, Formfamiljer, Gravyrkort) are unaffected.
+let lang = wbLang();
+function applyStartLang() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-sv]')) el.textContent = el.dataset[lang] || el.dataset.sv;
+  document.getElementById('cards').setAttribute('aria-label', lang === 'en' ? 'The tools' : 'Verktygen');
+  for (const b of document.querySelectorAll('#langRow button'))
+    { b.classList.toggle('on', b.dataset.lang === lang); b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); }
+}
+for (const b of document.querySelectorAll('#langRow button'))
+  b.onclick = () => { lang = b.dataset.lang; wbSetLang(lang); applyStartLang(); };
+// the part used last gets a small tag (2026-11-26): its page, and Skriv apart from Editera
+{
+  const last = String(window.wbLastPart || '');
+  const want = last.split('?')[0].replace(/^bildspel-ny\.html$/, 'bildspel.html') + (/[?&]vy=skriv\b/.test(last) ? '?vy=skriv' : '');
+  const card = [...document.querySelectorAll('#cards .card')].find(c => c.getAttribute('href') === want);
+  if (card) {
+    card.classList.add('last');
+    const tag = document.createElement('span');
+    tag.className = 'lastTag'; tag.dataset.sv = 'Senast'; tag.dataset.en = 'Last used';
+    // read with the card's name: "Bildspel, senast använd"
+    tag.setAttribute('aria-hidden', 'true');
+    card.prepend(tag);
+    card.setAttribute('aria-describedby', 'lastNote');
+    const note = document.createElement('span');
+    note.id = 'lastNote'; note.hidden = true; note.dataset.sv = 'senast använd'; note.dataset.en = 'last used';
+    document.body.appendChild(note);
+  }
+}
+applyStartLang();
+// Card icons drawn by the real engine: a Bliss symbol per part, forms for former.html.
+for (const el of document.querySelectorAll('.icon[data-gloss]')) {
+  const names = el.dataset.gloss.split(',');
+  let sym = null;
+  for (const n of names) {
+    sym = BLISS_DATA.find(s => s.e && s.e.length && (s.n || '').split(',')[0] === n);
+    if (sym) break;
+  }
+  if (!sym) for (const n of names) {
+    sym = BLISS_DATA.find(s => s.e && s.e.length && (s.n || '').includes(n));
+    if (sym) break;
+  }
+  if (sym) try { el.innerHTML = blissSVG(sym, { unit: 6, color: 'currentColor' }); } catch (_) {}
+}
+for (const el of document.querySelectorAll('.icon[data-elements]')) {
+  const one = (f, s) => blissSVG({ e: [[f, s, 1, 0, 0, 0, 0, 0, '', 0, 4]] }, { unit: 5, color: 'currentColor' });
+  try { el.innerHTML = one('B', 1) + one('F', 1) + one('H', 3); } catch (_) {}
+}
+</script>
+</body>
+</html>

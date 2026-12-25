@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#28558C">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>WinBliss² — Gravyrkort</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/wb-base.css">
+<link rel="stylesheet" href="css/wb-blisstext.css">
+<style>
+body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+main{flex:1;display:grid;grid-template-columns:250px 1fr 300px;gap:var(--s4);padding:0 18px 14px;min-height:0}
+.col{display:flex;flex-direction:column;gap:var(--s2);min-height:0}
+/* the left column: search, the words found, the own word list */
+#search{min-height:var(--target);border-radius:var(--r2);padding:8px 12px;width:100%}
+#hits{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:2px;
+  background:var(--panel);border:1px solid var(--rule);border-radius:var(--r2);padding:6px}
+#hits button{text-align:left;border-color:transparent;background:transparent;padding:6px 10px;font-size:14px;min-height:38px;border-radius:var(--r1)}
+#hits button:hover{background:var(--accent-soft);border-color:var(--accent)}
+#hits .msg{font-size:13px;color:var(--dim);padding:8px 10px}
+#btnList{min-height:var(--target);text-align:left;font-size:14px;display:flex;align-items:center;gap:var(--s2);line-height:1.25}
+#mid{display:flex;flex-direction:column;gap:10px;min-height:0}
+/* the text box, word chips and chooser: css/wb-blisstext.css (as in Bildspel) */
+#controls > *{flex-shrink:0}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  background:var(--panel-2);border:1px solid var(--rule);border-radius:var(--r3);padding:18px;overflow:auto}
+#stage svg{background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);max-width:100%;max-height:100%;height:auto}
+#hint{font-size:12.5px;color:var(--dim)}
+#fitWarn{font-size:13px;color:var(--sel);font-weight:600}
+#fitNote{font-size:13px;color:var(--ok);font-weight:600}
+/* the right column: the parts that fold scroll, the export stays at the bottom */
+#controls{flex:1 1 auto;display:flex;flex-direction:column;gap:var(--s2);overflow-y:auto;min-height:0;padding:2px}
+/* the parts as cards in their tabs (2026-12-10) */
+#controls .tabPanel > .secBody{border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel)}
+#controls .tabPanel{display:flex;flex-direction:column;gap:var(--s2)}
+#controls #secBg{display:flex;flex-direction:column;gap:6px;border:1px solid var(--rule);border-radius:var(--r2);background:var(--panel)}
+#controls .subHead{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:0;padding:10px 12px 0}
+#controls .subHead .wbi svg{height:20px}
+#controls .secBody{display:flex;flex-direction:column;gap:10px;padding:12px}
+#controls #secBg .secBody{padding-top:4px}
+#controls label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+#controls label.field{flex-direction:column;align-items:stretch;gap:4px}
+#controls input[type=text],#controls textarea{width:100%}
+#controls select{min-height:38px}
+#controls input[type=checkbox]{width:22px;height:22px}
+/* the settings are sliders (2026-11-19, as in Bildspel): the name and the value on
+   one row, − slider + the whole width under them — the arrow keys step it finely,
+   the − and + need no dragging (a switch, the eyes) */
+#controls label.slider{flex-wrap:wrap;row-gap:4px}
+#controls label.slider output{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;min-width:3.5ch;text-align:right}
+#controls label.slider > .stepper,#controls label.slider > input[type=range],#controls label.slider .posRow{flex:1 0 100%}
+#controls input[type=range]{width:100%;margin:0;accent-color:var(--accent);min-height:32px}
+.stepper{display:flex;align-items:center;gap:6px;min-width:0}
+.stepper .tb{min-width:42px;min-height:42px;padding:0;font-size:22px;font-weight:700;line-height:1;flex:none}
+.stepper input[type=range]{flex:1;width:auto;min-width:0}
+#controls .posRow{display:flex;gap:6px;align-items:center}
+#controls .posRow .stepper{flex:1}
+#controls .posRow #posMid{min-height:42px;padding:4px 10px;font-size:13.5px;flex:none}
+/* ring holes: four sides as chips, big enough to hit */
+#holes{display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+#holes .holeSides{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#controls #holes label{justify-content:center;gap:6px;min-height:var(--target);border:1px solid var(--line);border-radius:var(--r1);
+  background:var(--panel);font-size:18px;cursor:pointer}
+#controls #holes label:hover{border-color:var(--accent)}
+#controls #holes label:has(input:checked){background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+#controls .bgRow{display:flex;gap:6px;align-items:center}
+#controls .bgRow #btnBg{flex:1;min-height:var(--target)}
+#controls .bgRow #btnBgOff{min-height:var(--target);min-width:var(--target)}
+/* the one main action, always in view */
+#exportBox{flex:none;display:flex;flex-direction:column;gap:6px;padding-top:var(--s2);border-top:1px solid var(--rule)}
+#btnSVG{min-height:52px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+#exportInfo > summary{font-size:13px;color:var(--dim);cursor:pointer;padding:4px 2px;width:max-content}
+#exportInfo > summary:hover{color:var(--accent)}
+#hint2{font-size:12.5px;color:var(--dim);line-height:1.4;padding:2px 2px 0}
+footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
+/* phones and tablets (no zoom there): one column, and the page scrolls */
+@media (max-width:900px){body{height:auto;min-height:100vh}main{grid-template-columns:1fr}
+  #hits{max-height:40vh}#stage{min-height:50vh}#controls{overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+  <a class="homeLink" href="start.html" title="Till startsidan"><span class="homeIco" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>Start</a>
+  <div class="wbTitle"><h1>Gravyrkort <span style="color:var(--sel)">·</span> Bliss</h1>
+    <span class="sub">brickor för laser</span></div>
+  <span class="grow"></span>
+</header>
+<main>
+  <aside class="col" aria-label="Sök symboler">
+    <input id="search" type="search" placeholder="Sök ord…" aria-label="Sök ord" autocomplete="off">
+    <!-- Håkan, 2026-11-05: ett klick lägger ordet sist i blisstexten till höger -->
+    <div id="hits"></div>
+    <!-- Håkan, 2026-09-24: egna symboler (t.ex. "person Lisa") kommer från den egna listan -->
+    <button id="btnList" title="Öppna en egen ordlista (.wbs)">Egen ordlista…</button>
+  </aside>
+  <section id="mid" aria-label="Förhandsvisning">
+    <div id="stage"></div>
+    <div id="fitWarn" role="status" style="display:none"></div>
+    <div id="fitNote" role="status" hidden></div>
+    <div id="hint">Verklig proportion. Svart graveras, röd linje skärs.</div>
+  </section>
+  <aside class="col" id="side" aria-label="Inställningar">
+    <!-- 2026-12-10: the panel in four tabs (as in Bildspel) instead of parts that fold:
+         one at a time, nothing to scroll; the export stays below them, always in view -->
+    <div id="sideTabs" class="wbTabs" role="tablist" aria-label="Inställningar" data-en-aria="Settings">
+      <button id="tabText" role="tab" aria-controls="secText" aria-selected="true"><span class="lbl" data-en="Text">Text</span></button>
+      <button id="tabSym" role="tab" aria-controls="secSym" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Symbols">Symboler</span></button>
+      <button id="tabCard" role="tab" aria-controls="secCard" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Tag">Kort</span></button>
+      <button id="tabHoles" role="tab" aria-controls="secHoles" aria-selected="false" tabindex="-1"><span class="lbl" data-en="Holes">Hål</span></button>
+    </div>
+    <div id="controls">
+      <div id="secText" class="tabPanel" role="tabpanel" aria-labelledby="tabText">
+        <div class="secBody">
+          <!-- Håkan, 2026-11-05: skriv texten som i Bildspel — orden blir symboler,
+               klicka på ett ord för att välja symbol, böjning eller text -->
+          <textarea id="txt" placeholder="t.ex. hej jag heter Lisa" spellcheck="false"></textarea>
+          <div id="chips"></div>
+          <div id="chooser" hidden></div>
+          <!-- Håkan, 2026-11-16: samma två val som i Bildspel, på samma plats under texten -->
+          <label>Blissymboler <input id="optSymbols" type="checkbox" checked></label>
+          <label>Ord under <input id="optLabels" type="checkbox"></label>
+          <label class="field">Textrad
+            <input id="caption" type="text" placeholder="t.ex. ett namn"></label>
+          <label class="slider">Texthöjd (mm) <output for="txtH"></output><input id="txtH" type="range" min="2" max="60" step="0.5" value="7"></label>
+        </div>
+      </div>
+      <div id="secSym" class="tabPanel" role="tabpanel" aria-labelledby="tabSym" hidden>
+        <div class="secBody">
+          <label class="slider">Symbolhöjd (mm) <output for="symH"></output><input id="symH" type="range" min="5" max="300" step="1" value="24"></label>
+          <label class="slider">Mellanrum (mm) <output for="gap"></output><input id="gap" type="range" min="0" max="100" step="0.5" value="6"></label>
+          <label class="slider">Linjebredd (mm) <output for="penW"></output><input id="penW" type="range" min="0.1" max="3" step="0.1" value="0.4"></label>
+          <!-- Håkan, 2026-11-04: flytta symbolerna och textraden tillsammans uppåt/nedåt på kortet -->
+          <!-- 2026-11-19: a slider instead of the arrow buttons; it reaches from the bottom edge to the top -->
+          <label class="slider" for="posY">Höjdläge (mm) <output for="posY"></output><span class="posRow">
+              <input id="posY" type="range" min="-27.5" max="27.5" step="0.5" value="0">
+              <button id="posMid" type="button" title="Mitt på kortet igen">Mitten</button></span></label>
+        </div>
+      </div>
+      <div id="secCard" class="tabPanel" role="tabpanel" aria-labelledby="tabCard" hidden>
+        <div class="secBody">
+          <!-- Håkan, 2026-11-05: färdiga pappersformat — fyller i bredd och höjd -->
+          <label>Format
+            <select id="cardFmt">
+              <option value="">Egen storlek</option>
+              <option value="210x297">A4 stående</option>
+              <option value="297x210">A4 liggande</option>
+              <option value="148x210">A5 stående</option>
+              <option value="210x148">A5 liggande</option>
+            </select></label>
+          <label class="slider">Bredd (mm) <output for="cardW"></output><input id="cardW" type="range" min="20" max="600" step="1" value="85"></label>
+          <label class="slider">Höjd (mm) <output for="cardH"></output><input id="cardH" type="range" min="15" max="600" step="1" value="55"></label>
+          <label>Skärram <input id="cutFrame" type="checkbox" checked></label>
+          <label class="slider">Hörnradie (mm) <output for="cornerR"></output><input id="cornerR" type="range" min="0" max="30" step="0.5" value="4"></label>
+        </div>
+        <!-- the background picture belongs to the tag: on the Kort tab, under its own heading -->
+        <div id="secBg">
+          <h3 class="subHead"><span data-en="Background">Bakgrund</span></h3>
+          <div class="secBody">
+          <!-- Håkan, 2026-10-14: egen bakgrundsbild — graveras som raster bakom symbolerna -->
+          <label class="field">Bakgrundsbild
+            <span class="bgRow">
+              <button id="btnBg">Välj bild…</button>
+              <button id="btnBgOff" title="Ta bort bakgrundsbilden" aria-label="Ta bort bakgrundsbilden" style="display:none">✕</button>
+            </span>
+          </label>
+          <label id="bgLightRow" class="slider" style="display:none">Ljusare bakgrund (%) <output for="bgLight"></output><input id="bgLight" type="range" min="0" max="90" step="5" value="50"></label>
+          </div>
+        </div>
+      </div>
+      <div id="secHoles" class="tabPanel" role="tabpanel" aria-labelledby="tabHoles" hidden>
+        <div class="secBody">
+          <!-- Håkan, 2026-09-24: hål för ring på valfri kant — 0/90/180/270 grader, flera går bra -->
+          <div id="holes">
+            <span>Hål för ring</span>
+            <span class="holeSides">
+              <label title="Ovankant (0°)"><input class="hole" data-side="top" type="checkbox" aria-label="Ovankant (0°)"> ↑</label>
+              <label title="Höger (90°)"><input class="hole" data-side="right" type="checkbox" aria-label="Höger (90°)"> →</label>
+              <label title="Underkant (180°)"><input class="hole" data-side="bottom" type="checkbox" aria-label="Underkant (180°)"> ↓</label>
+              <label title="Vänster (270°)"><input class="hole" data-side="left" type="checkbox" aria-label="Vänster (270°)"> ←</label>
+            </span>
+          </div>
+          <label class="slider">Håldiameter (mm) <output for="holeD"></output><input id="holeD" type="range" min="1" max="20" step="0.5" value="4"></label>
+        </div>
+      </div>
+    </div>
+    <div id="exportBox">
+      <button id="btnSVG" class="primary">Laser-SVG ↓</button>
+      <details id="exportInfo"><summary><span data-en="About the file">Om filen</span></summary>
+        <div id="hint2">Symbolerna blir vektorbanor. Text följer med som SVG-text — kontrollera typsnittet i laserprogrammet.
+        Svart lager graveras och rött skärs (LightBurn sorterar på färg).</div></details>
+    </div>
+  </aside>
+</main>
+<footer>WinBliss² · gravyrkort · 2026 AnyCom AB · CC BY 4.0 · <span title="Blissymbolics © C.K. Bliss 1949, 1965 · symbols © Blissymbolics Communication International (BCI), distributed under CC BY-SA 4.0 — conforming to the BCI Authorized Vocabulary, blissymbolics.org">Blissymbolics © BCI, CC BY-SA 4.0</span></footer>
+
+<script src="js/shared/lang.js"></script>
+<script src="js/shared/styrning.js"></script>
+<script src="js/shared/speak.js"></script>
+<script src="js/shared/hovertal.js"></script>
+<script src="js/shared/ikoner.js"></script>
+<script src="js/shared/pwa.js"></script>
+<script src="js/shared/window.js"></script>
+<script src="js/shared/wbs.js"></script>
+<script src="js/shared/shortcuts.js"></script>
+<script src="js/shared/switch.js"></script>
+<script src="js/shared/flikar.js"></script>
+<script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
+<script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
+<script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
+<script src="js/data/bliss-data.js" integrity="sha384-k+4utm9Xd2j9VWIjDR7F0ryLqj4tbgyOEmeD7NCnIZ3acKZGKOgGgsdr/SGkPj4E"></script>
+<script src="js/data/glosses-sv.js"></script>
+<script src="js/shared/sv-morph.js"></script>
+<script src="js/shared/bliss-grammar.js"></script>
+<script src="js/data/bliss-skriv-data.js"></script>
+<script src="js/data/bliss-synonymer.js"></script>
+<script src="js/data/bliss-harledda.js"></script>
+<script src="js/shared/bliss-skriv.js"></script>
+<script src="js/shared/skriv-glosor.js"></script>
+<script src="js/shared/blisstext.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const G = 100;
+
+/* Language (PeO, 2026-09-25): follows the suite's wb-lang from the start page. */
+const LNG = wbLang();
+const tr = (en, sv) => LNG === 'sv' ? sv : en;
+document.documentElement.lang = LNG;
+if (LNG === 'en') {
+  document.title = 'WinBliss² — Engraving tags';
+  document.querySelector('.homeLink').title = 'To the start page';
+  document.querySelector('header h1').innerHTML = 'Engraving tags <span style="color:var(--sel)">·</span> Bliss';
+  document.querySelector('header .sub').textContent = 'tags for a laser';
+  document.querySelector('aside[aria-label="Sök symboler"]').setAttribute('aria-label', 'Search symbols');
+  document.querySelector('section[aria-label="Förhandsvisning"]').setAttribute('aria-label', 'Preview');
+  document.querySelector('aside[aria-label="Inställningar"]').setAttribute('aria-label', 'Settings');
+  $('search').placeholder = 'Search words…';
+  $('btnList').textContent = 'Own word list…';
+  $('txt').placeholder = 'e.g. hello my name is Lisa';
+  $('hint').innerHTML = 'True proportion. Black is engraved, the red line is cut.';
+  $('hint2').innerHTML = 'The symbols become vector paths. Text comes along as SVG text — check the typeface in the laser software. ' +
+    'The black layer is engraved and the red one cut (LightBurn sorts by colour).';
+  for (const el of document.querySelectorAll('#side summary [data-en], #side [role="tab"] [data-en], #side .subHead [data-en]')) el.textContent = el.dataset.en;
+  $('search').setAttribute('aria-label', 'Search words');
+  $('sideTabs').setAttribute('aria-label', 'Settings');
+  $('btnBgOff').setAttribute('aria-label', 'Remove the background image');
+  const L = (id, txt) => { const el = $(id).closest('label') || $(id).parentElement; el.firstChild.nodeValue = txt + ' '; };
+  L('cardW', 'Width (mm)'); L('cardH', 'Height (mm)'); L('cutFrame', 'Cut frame');
+  L('cardFmt', 'Format');
+  L('optSymbols', 'Bliss symbols'); L('optLabels', 'Words below');
+  [...$('cardFmt').options].forEach((o, i) => { o.textContent = ['Custom size', 'A4 portrait', 'A4 landscape', 'A5 portrait', 'A5 landscape'][i]; });
+  L('cornerR', 'Corner radius (mm)'); L('holeD', 'Hole diameter (mm)');
+  L('symH', 'Symbol height (mm)'); L('gap', 'Word spacing (mm)'); L('penW', 'Line width (mm)');
+  L('txtH', 'Text height (mm)');
+  L('posY', 'Vertical position (mm)');
+  $('posMid').textContent = 'Middle'; $('posMid').title = 'Back to the middle of the tag';
+  L('btnBg', 'Background image'); L('bgLight', 'Lighten background (%)');
+  $('btnBg').textContent = 'Choose image…';
+  $('btnBgOff').title = 'Remove the background image';
+  document.querySelector('#holes > span').textContent = 'Ring holes';
+  const holeTitles = { top: 'Top (0°)', right: 'Right (90°)', bottom: 'Bottom (180°)', left: 'Left (270°)' };
+  document.querySelectorAll('.hole').forEach(h => { h.closest('label').title = holeTitles[h.dataset.side]; h.setAttribute('aria-label', holeTitles[h.dataset.side]); });
+  const capLab = $('caption').closest('label');
+  capLab.firstChild.nodeValue = 'Caption';
+  $('caption').placeholder = 'e.g. a name';
+  $('btnSVG').textContent = 'Laser SVG ↓';
+  document.querySelector('footer').firstChild.nodeValue = 'WinBliss² · engraving tags · 2026 AnyCom AB · CC BY 4.0 · ';
+}                    // engine units per half-unit
+const STAFF = 8 * G;              // skyline->earthline: the SEMANTIC height reference —
+                                  // symbols scale by the staff, never by their own bbox,
+                                  // so Bliss size semantics survive onto the plate
+const SV = (BLISS_GLOSSES && BLISS_GLOSSES.sv) || {};
+
+/* ---- vocabulary search (Swedish glosses + English source) ---- */
+function svName(s) { return (LNG === 'sv' ? (SV[s.id] || s.n || '') : (s.n || SV[s.id] || '')).split(',')[0].replace(/_/g, ' '); }
+/* egen ordlista — läses med js/shared/wbs.js */
+let customList = null;
+$('btnList').onclick = () => {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.wbs,.txt';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    f.arrayBuffer().then(buf => {
+      customList = parseWbsText(decodeWbsBuffer(buf)).filter(s => s.e && s.e.length);
+      $('btnList').textContent = `${tr('List', 'Lista')}: ${f.name.replace(/\.wbs$/i, '')} (${customList.length} ${tr('words', 'ord')}) ${tr('— searched together with BCI-AV', '— sök i den och i BCI-AV')}`;
+      // the text finds the list's own symbols too; words without a symbol try again
+      BT.useCustom(customList, true);
+      state.words = state.words.map(w => (w.asText && !w.ids.length) ? null : w);
+      textChanged();
+      renderHits();
+    });
+  };
+  inp.click();
+};
+function renderHits() {
+  const q = $('search').value.trim().toLowerCase();
+  const box = $('hits'); box.innerHTML = '';
+  if (q.length < 2) { box.innerHTML = '<span class="msg">' + tr('Type at least two letters…', 'Skriv minst två bokstäver…') + '</span>'; return; }
+  const out = [];
+  for (const s of [...(customList || []), ...BLISS_DATA]) {
+    if (!s.e || !s.e.length) continue;
+    const sv = (SV[s.id] || '').toLowerCase(), en = (s.n || '').toLowerCase();
+    if (sv.includes(q) || en.includes(q)) out.push(s);
+    if (out.length >= 120) break;
+  }
+  for (const s of out) {
+    const b = document.createElement('button');
+    b.textContent = svName(s);
+    b.title = (s.n || '') + ' · ' + s.id;
+    b.onclick = () => addSymbol(s);
+    box.appendChild(b);
+  }
+  if (!out.length) box.innerHTML = '<span class="msg">' + tr('No word matched.', 'Inget ord matchade.') + '</span>';
+}
+$('search').addEventListener('input', renderHits);
+
+/* ---- the tag's content: the Bliss text (Håkan, 2026-11-05) ----
+   Written and chosen as in Bildspel (js/shared/blisstext.js): every word
+   becomes its symbol, a click on a word chooses another symbol, a form or
+   text, "gå #2" and "#12345" work. The tag's members are made from the words:
+   a symbol already composed with its form, a word kept as text a text run. */
+const state = { text: '', words: [] };
+let open = -1;                 // word whose chooser is open
+let chosen = [];               // the members drawn on the tag, made from state.words
+/* a text run as a card member: one Z element, 6 units high, baseline on the
+   earthline — the same geometry Skriv uses for words that stay text */
+function textSym(txt) {
+  return { id: 0, n: txt, text: true, e: [['Z', 1, 1, 0, 0, 10, 0, 0, txt, 0, 6]] };
+}
+function membersFromWords() {
+  const out = [];
+  // "Blissymboler" off (as in Bildspel): every word is its text, one row of words
+  const symbols = $('optSymbols').checked;
+  for (const w of state.words) {
+    if (w.br) continue;                         // the tag is one row
+    if (!symbols) { if (w.token || w.label) out.push(textSym(w.label || w.token)); continue; }
+    if (w.skip) continue;                       // left out of the Bliss text (an article, "ska")
+    if (w.asText) { out.push(textSym(w.label || w.token)); continue; }
+    const id = w.ids[w.pick], s = BT.symById(id);
+    const e = w.parts ? BT.wordEls(w) : BT.composeEls(id, w.punct ? '' : w.ind);   // "fisk+pinne": one word
+    if (s && e.length) out.push({ id: s.id, n: w.punct ? s.n : (w.label || w.token), c: s.c, e,
+      lab: w.punct ? '' : (w.label || w.token) });
+  }
+  return out;
+}
+/* the two choices (Håkan, 2026-11-16): words under the symbols only mean
+   something while there are symbols — the same rule as in Bildspel */
+function syncOpts() { $('optLabels').disabled = !$('optSymbols').checked; }
+$('optSymbols').addEventListener('change', () => { syncOpts(); chosen = membersFromWords(); renderStage(); });
+$('optLabels').addEventListener('change', renderStage);
+syncOpts();
+/* a word's width in mm at the text height — for room under each symbol */
+const measureCtx = document.createElement('canvas').getContext('2d');
+function textWidthMM(t, h) {
+  measureCtx.font = `${h * 10}px "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", sans-serif`;
+  return measureCtx.measureText(t).width / 10;
+}
+function renderChips() {
+  BT.renderChips($('chips'), state, open, (i) => { open = open === i ? -1 : i; renderChips(); renderChooser(); });
+}
+function renderChooser() {
+  BT.renderChooser($('chooser'), state, open, {
+    change: () => { renderChips(); renderChooser(); chosen = membersFromWords(); renderStage(); },
+    label: () => { chosen = membersFromWords(); renderStage(); },
+    labelDone: renderChips,
+  });
+}
+/* the text box and everything that writes into it */
+function textChanged() {
+  BT.parse(state, $('txt'));
+  if (open >= state.words.length) open = -1;
+  chosen = membersFromWords();
+  renderAll();
+}
+$('txt').addEventListener('input', () => { state.text = $('txt').value; textChanged(); });
+/* add a symbol at the end of the text — the search list, Formfamiljer, the editor.
+   "#id" is the exact symbol, never a guess (Skriv's own code syntax) */
+function addSymbol(s) {
+  if (!s || !s.e || !s.e.length) return;
+  if (!BT.symById(s.id) || BT.symById(s.id) !== s) BT.useCustom([s]);
+  state.text = (state.text.replace(/\s+$/, '') + ' #' + s.id + ' ').replace(/^\s+/, '');
+  $('txt').value = state.text;
+  textChanged();
+}
+/* ---- geometry: measure a symbol's engine-space bbox ---- */
+const NS = 'http://www.w3.org/2000/svg';
+function measure(els) {
+  const tmp = document.createElementNS(NS, 'svg');
+  tmp.style.cssText = 'position:absolute;left:-9999px;top:-9999px';
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = renderBliss({ e: els }).body;
+  tmp.appendChild(g); document.body.appendChild(tmp);
+  let bb = { x: 0, y: 0, width: STAFF, height: STAFF };
+  try { bb = g.getBBox(); } catch (_) {}
+  tmp.remove(); return bb;
+}
+
+/* ---- background image (Håkan, 2026-10-14) ----
+   Engraved as a raster behind the symbols: the bitmap is cover-cropped to the
+   tag's proportions and embedded in the SVG as a data URI, so one file holds
+   everything and the laser program rasterises it. "Lighter" is baked into the
+   pixels (a white veil) rather than set as SVG opacity — opacity support
+   varies between laser programs; baked pixels render the same everywhere. */
+let bgImg = null, bgName = '';
+let bgBaked = null, bgKey = '';
+const bgFile = document.createElement('input');
+bgFile.type = 'file'; bgFile.accept = 'image/*';
+bgFile.onchange = () => {
+  const f = bgFile.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    bgImg = img; bgName = f.name; bgKey = '';
+    $('btnBg').textContent = f.name;
+    $('btnBgOff').style.display = '';
+    $('bgLightRow').style.display = '';
+    renderStage();
+  };
+  img.src = URL.createObjectURL(f);
+};
+$('btnBg').onclick = () => bgFile.click();
+$('btnBgOff').onclick = () => {
+  bgImg = null; bgBaked = null; bgKey = ''; bgFile.value = '';
+  $('btnBg').textContent = tr('Choose image…', 'Välj bild…');
+  $('btnBgOff').style.display = 'none';
+  $('bgLightRow').style.display = 'none';
+  renderStage();
+};
+function bgDataURI(W, H) {
+  if (!bgImg) return null;
+  const light = Math.max(0, Math.min(90, parseFloat($('bgLight').value) || 0));
+  const key = W + 'x' + H + '@' + light + '@' + bgName;
+  if (bgKey === key) return bgBaked;
+  const px = Math.min(16, 2400 / Math.max(W, H));       // px per mm, capped
+  const cw = Math.max(2, Math.round(W * px)), ch = Math.max(2, Math.round(H * px));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);   // transparent PNGs land on white (= no engrave)
+  const s = Math.max(cw / bgImg.naturalWidth, ch / bgImg.naturalHeight);
+  const dw = bgImg.naturalWidth * s, dh = bgImg.naturalHeight * s;
+  ctx.drawImage(bgImg, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  if (light > 0) { ctx.fillStyle = `rgba(255,255,255,${light / 100})`; ctx.fillRect(0, 0, cw, ch); }
+  bgBaked = cv.toDataURL('image/jpeg', 0.85); bgKey = key;
+  return bgBaked;
+}
+
+/* ---- build the card as an SVG in MILLIMETRES (1 viewBox unit = 1 mm) ---- */
+function num(id, fb) { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : fb; }
+function buildSVG() {
+  const W = num('cardW', 85), H = num('cardH', 55);
+  const symH = num('symH', 24), gap = num('gap', 6), penW = num('penW', 0.4);
+  const caption = $('caption').value.trim();
+  const txtH = num('txtH', 7);
+  const scale = symH / STAFF;            // mm per engine unit, anchored to the staff
+
+  // "Ord under symbolerna": each word centred under its own symbol (as in Bildspel)
+  const labels = $('optSymbols').checked && $('optLabels').checked && chosen.some(s => s.lab);
+  // "Blissymboler" off: the words as one text row at the text height ("Texthöjd")
+  const wordLine = $('optSymbols').checked ? '' : chosen.map(s => s.n).join(' ');
+  const parts = wordLine ? [] : chosen.map(s => ({ s, bb: measure(s.e) }));
+  // a symbol's slot is as wide as the symbol or its word, whichever is wider
+  const widths = parts.map(p => Math.max(p.bb.width * scale,
+    labels && p.s.lab ? textWidthMM(p.s.lab, txtH) : 0));
+  // a text run belongs to the symbol before it ("kvinna Lisa" is one word):
+  // a fixed quarter-square between them, never the card's word gap (Håkan, 2026-09-24)
+  const gapBefore = (i) => i === 0 ? 0 : (parts[i].s.text ? 2 * G * scale : gap);
+  const total = wordLine ? textWidthMM(wordLine, txtH)
+    : widths.reduce((a, b) => a + b, 0) + parts.reduce((a, _, i) => a + gapBefore(i), 0);
+
+  // vertical: symbols share ONE engine coordinate space (baseline alignment)
+  let minY = Infinity, maxY = -Infinity;
+  for (const p of parts) { minY = Math.min(minY, p.bb.y); maxY = Math.max(maxY, p.bb.y + p.bb.height); }
+  const contentH = wordLine ? txtH * 1.3 : parts.length ? (maxY - minY) * scale : 0;
+  const labBand = labels ? txtH * 1.5 : 0;
+  const capBand = (caption ? txtH * 1.7 : 0) + labBand;
+
+  // ring holes (Håkan, 2026-09-24): 0/90/180/270°, any combination; the content
+  // is centred in the area the holes leave free so nothing engraves over them
+  const holes = [...document.querySelectorAll('.hole:checked')].map(h => h.dataset.side);
+  const holeR = num('holeD', 4) / 2;
+  const holeIn = 5;                             // hole centre from its edge (mm)
+  const keep = holeIn + holeR + 1.5;            // space a hole reserves on its edge
+  const x0 = holes.includes('left') ? keep : 0, x1 = W - (holes.includes('right') ? keep : 0);
+  const y0 = holes.includes('top') ? keep : 0, y1 = H - (holes.includes('bottom') ? keep : 0);
+  // centred in the free area, then moved by "Läge i höjd" (+ = up) — symbols
+  // and caption move together (Håkan, 2026-11-04)
+  const posY = num('posY', 0);
+  const topY = Math.max(y0 + 2, y0 + (y1 - y0 - capBand - contentH) / 2) - posY;
+
+  // does the content fit the free area? (renderStage shows a warning if not —
+  // the symbol height is the user's choice and is never shrunk silently)
+  const needH = contentH + capBand;
+  const outside = topY < -0.01 || topY + needH > H + 0.01;           // moved off the tag
+  const intoHoles = topY < y0 - 0.01 || topY + needH > y1 + 0.01;    // moved into the holes' band
+  lastFit = { ok: total <= x1 - x0 + 0.01 && needH <= y1 - y0 + 0.01 && !intoHoles,
+              holes: holes.length > 0, overCard: total > W || needH > H,
+              moved: posY !== 0, outside };
+
+  let engrave = '';
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let x = x0 + (x1 - x0 - total) / 2;
+  parts.forEach((p, i) => {
+    x += gapBefore(i);
+    const tx = x + (widths[i] - p.bb.width * scale) / 2 - p.bb.x * scale;   // centred in its slot
+    const ty = topY - minY * scale;
+    engrave += `<g transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(6)})">` +
+               renderBliss({ e: p.s.e }).body + `</g>`;
+    if (labels && p.s.lab)
+      engrave += `<text x="${(x + widths[i] / 2).toFixed(2)}" y="${(topY + contentH + txtH * 1.1).toFixed(2)}"
+      text-anchor="middle" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif"
+      font-size="${txtH}" stroke="none" fill="#000">${esc(p.s.lab)}</text>`;
+    x += widths[i];
+  });
+  if (wordLine)
+    engrave += `<text x="${((x0 + x1) / 2).toFixed(2)}" y="${(topY + txtH).toFixed(2)}"
+      text-anchor="middle" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif"
+      font-size="${txtH}" stroke="none" fill="#000">${esc(wordLine)}</text>`;
+  if (caption)
+    engrave += `<text x="${((x0 + x1) / 2).toFixed(2)}" y="${(topY + contentH + labBand + (capBand - labBand) * 0.75).toFixed(2)}"
+      text-anchor="middle" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, sans-serif"
+      font-size="${txtH}" stroke="none" fill="#000">${caption
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>`;
+
+  let cut = '';
+  if ($('cutFrame').checked) {
+    const r = num('cornerR', 4);
+    cut += `<rect x="0.05" y="0.05" width="${(W - 0.1).toFixed(2)}" height="${(H - 0.1).toFixed(2)}"
+      rx="${r}" fill="none"/>`;
+  }
+  const holeAt = { top: [W / 2, holeIn], right: [W - holeIn, H / 2],
+                   bottom: [W / 2, H - holeIn], left: [holeIn, H / 2] };
+  for (const side of holes) {
+    const [cx, cy] = holeAt[side];
+    cut += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${holeR.toFixed(2)}" fill="none"/>`;
+  }
+
+  const bg = bgDataURI(W, H);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}mm" height="${H}mm"
+  viewBox="0 0 ${W} ${H}">
+  <style>.bfill{fill:#000}</style>
+  ${bg ? `<image id="bakgrund" x="0" y="0" width="${W}" height="${H}" href="${bg}" xlink:href="${bg}"/>` : ''}
+  <g id="gravyr" stroke="#000" stroke-width="${(penW / scale).toFixed(1)}"
+     stroke-linecap="round" stroke-linejoin="round" fill="none"
+     style="color:#000">${engrave}</g>
+  <g id="skar" stroke="#FF0000" stroke-width="0.1">${cut}</g>
+</svg>`;
+}
+/* NB: stroke-width sits on the OUTER group in pre-scale units for the symbol
+   groups — but they carry their own transform scale, so the width above is
+   correct only for unscaled children (the text). The symbol groups get their
+   width via the inner override below. */
+function buildCard() {
+  // wrap: per-symbol groups need stroke width in ENGINE units (they are scaled)
+  const penW = num('penW', 0.4);
+  const scale = num('symH', 24) / STAFF;
+  let svg = buildSVG();
+  svg = svg.replace(/<g transform=/g,
+    `<g stroke-width="${(penW / scale).toFixed(1)}" transform=`);
+  // the outer engrave group then only carries width for unscaled members (text has stroke:none)
+  return svg;
+}
+
+let lastFit = { ok: true };
+/* the value beside each slider, and how far "Läge i höjd" reaches: from the
+   bottom edge of the tag to the top (half its height each way) */
+function syncSliders() {
+  const half = Math.floor(num('cardH', 55)) / 2;
+  const py = $('posY');
+  py.min = String(-half); py.max = String(half);
+  if (+py.value > half) py.value = String(half);
+  if (+py.value < -half) py.value = String(-half);
+  for (const o of document.querySelectorAll('#controls output[for]')) {
+    const id = o.getAttribute('for'), v = num(id, 0);
+    o.textContent = (id === 'posY' && v > 0 ? '+' : '') + v.toLocaleString(LNG === 'sv' ? 'sv-SE' : 'en-GB', { maximumFractionDigits: 1 });
+  }
+}
+function renderStage() {
+  syncSliders();
+  $('stage').innerHTML = chosen.length || $('caption').value.trim() || bgImg
+    ? buildCard()
+    : '<span style="color:var(--dim);font-size:14px">' + tr('Add a symbol and the tag appears here.', 'Lägg till en symbol så visas kortet här.') + '</span>';
+  const w = $('fitWarn');
+  if (chosen.length && !lastFit.ok) {
+    w.textContent = lastFit.overCard
+      ? tr('⚠ The symbols do not fit on the tag — reduce the symbol height or enlarge the tag.',
+           '⚠ Symbolerna får inte plats på kortet — minska symbolhöjden eller gör kortet större.')
+      : lastFit.moved && lastFit.outside
+      ? tr('⚠ Moved off the tag — move it back towards the middle (⊙).',
+           '⚠ Innehållet hamnar utanför kortet — flytta det tillbaka mot mitten (⊙).')
+      : lastFit.moved
+      ? tr("⚠ Moved into the holes' area — move it back towards the middle (⊙).",
+           '⚠ Innehållet hamnar i hålens område — flytta det tillbaka mot mitten (⊙).')
+      : tr("⚠ The symbols reach into the holes' area — reduce the symbol height, the spacing or the tag's holes.",
+           '⚠ Symbolerna når in i hålens område — minska symbolhöjden, mellanrummet eller kortets hål.');
+    w.style.display = 'block';
+  } else w.style.display = 'none';
+}
+function renderAll() { renderChips(); renderChooser(); renderStage(); }
+
+for (const id of ['cardW', 'cardH', 'symH', 'gap', 'penW', 'caption', 'txtH', 'cornerR', 'holeD', 'bgLight', 'posY'])
+  $(id).addEventListener('input', renderStage);
+/* paper formats (Håkan, 2026-11-05): a choice fills in width and height; typing
+   another size by hand shows "Egen storlek" again — the list always tells the truth */
+function syncFmt() {
+  const v = `${num('cardW', 0)}x${num('cardH', 0)}`;
+  $('cardFmt').value = [...$('cardFmt').options].some(o => o.value === v) ? v : '';
+}
+$('cardFmt').addEventListener('change', () => {
+  const v = $('cardFmt').value; if (!v) return;
+  const [w, h] = v.split('x');
+  $('cardW').value = w; $('cardH').value = h;
+  renderStage();
+});
+$('cardW').addEventListener('input', syncFmt);
+$('cardH').addEventListener('input', syncFmt);
+$('posMid').onclick = () => { $('posY').value = '0'; renderStage(); };
+$('cutFrame').addEventListener('change', renderStage);
+document.querySelectorAll('.hole').forEach(h => h.addEventListener('change', renderStage));
+
+$('btnSVG').onclick = () => {
+  const blob = new Blob([buildCard()], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const name = chosen.map(s => svName(s)).join('-') || 'gravyrkort';
+  a.download = `gravyrkort-${name}.svg`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+/* ---- reachable with a switch or the eyes (2026-11-26, as in Bildspel) ----
+   A slider needs dragging or arrow keys: each gets a − and a + button.
+   The number is how many of the slider's own steps one press moves. */
+const STEPS = { cardW: 5, cardH: 5, cornerR: 1, holeD: 1, bgLight: 1, symH: 1, gap: 2, penW: 1, posY: 2, txtH: 1 };
+for (const [id, n] of Object.entries(STEPS)) {
+  const inp = $(id), lab = inp.closest('label');
+  const words = [...lab.childNodes].find(x => x.nodeType === 3 && x.textContent.trim());
+  const name = words ? words.textContent.trim() : '';
+  const wrap = document.createElement('span'); wrap.className = 'stepper';
+  const mk = (sign) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tb'; b.textContent = sign < 0 ? '−' : '+';
+    b.setAttribute('aria-label', (sign < 0 ? tr('Less: ', 'Mindre: ') : tr('More: ', 'Mer: ')) + name);
+    b.title = b.getAttribute('aria-label');
+    b.onclick = (ev) => {
+      ev.preventDefault();                          // inside a <label>: not a click on the slider
+      if (sign < 0) inp.stepDown(n); else inp.stepUp(n);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    return b;
+  };
+  inp.replaceWith(wrap);
+  wrap.append(mk(-1), inp, mk(1));
+}
+
+/* ---- the panel's tabs (js/shared/flikar.js, 2026-12-10): the chosen one is remembered ---- */
+const sideTabs = wbTabs($('sideTabs'), { key: 'wb-gravyr-tab' });
+
+/* Text from Skriv is made to fit the tag (2026-12-10): the symbol height — and the
+   text height and the word spacing with it, in the same proportion — goes down step by step until the
+   whole text fits the free area (holes kept clear). Only for text that comes from
+   Skriv: a height the user sets here is still never shrunk behind their back. */
+let fromSkriv = false;
+function fitToTag() {
+  const sym = $('symH'), txt = $('txtH'), gp = $('gap');
+  const s0 = +sym.value, t0 = +txt.value, g0 = +gp.value;
+  buildSVG();
+  if (lastFit.ok) return null;
+  for (let f = 0.96; f > 0.05; f -= 0.04) {
+    sym.value = String(Math.max(+sym.min, Math.floor(s0 * f)));
+    txt.value = String(Math.max(+txt.min, Math.floor(t0 * f * 2) / 2));
+    gp.value = String(Math.max(+gp.min, Math.round(g0 * f * 2) / 2));
+    buildSVG();
+    if (lastFit.ok || (+sym.value === +sym.min && +txt.value === +txt.min)) break;
+  }
+  return { from: s0, to: +sym.value, ok: lastFit.ok };
+}
+/* bridges, all into the Bliss text:
+   ?w=id,id,id — standard symbols (Formfamiljer → gravyr);
+   ?from=editor — the symbol WinBliss's editor left in localStorage (any
+   composition, incl. text elements — the "person Lisa" case);
+   ?from=skriv — Skriv's whole text with every word's choice (symbol, form,
+   text), as Bildspel gets it (Håkan, 2026-11-04/05) */
+(() => {
+  const q = new URLSearchParams(location.search);
+  // words sent here from another part land in the Bliss text: its tab is shown
+  if (q.get('w') || q.get('from')) sideTabs.show('tabText');
+  const w = q.get('w');
+  if (w) for (const id of w.split(',')) addSymbol(BLISS_DATA.find(x => x.id === +id));
+  if (q.get('from') === 'editor') {
+    try {
+      const s = JSON.parse(localStorage.getItem('wb-gravyr') || 'null');
+      // an unsaved composition has no id of its own: give it one outside BCI's range
+      if (s && s.e && s.e.length) addSymbol(Object.assign({}, s, { id: s.id || 990000 }));
+    } catch (_) {}
+  }
+  if (q.get('from') === 'skriv') {
+    try {
+      const data = JSON.parse(localStorage.getItem('wb-gravyr-fran-skriv') || 'null');
+      localStorage.removeItem('wb-gravyr-fran-skriv');
+      if (data && typeof data.text === 'string') {
+        if (Array.isArray(data.custom) && data.custom.length) BT.useCustom(data.custom);
+        state.text = data.text; state.words = Array.isArray(data.words) ? data.words : [];
+        $('txt').value = state.text;
+        BT.parse(state, $('txt'));
+        for (const ww of state.words) if (!ww.br && !ww.asText && ww.ind) BT.autoLabel(ww);
+        chosen = membersFromWords();
+        fromSkriv = true;
+      }
+    } catch (_) {}
+    q.delete('from');                     // a reload must not add the text again
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  }
+})();
+renderHits(); renderAll();
+if (fromSkriv && chosen.length) {
+  const r = fitToTag();
+  if (r) {
+    const n = $('fitNote');
+    n.textContent = r.ok
+      ? tr(`The text from Write was made smaller to fit: symbol height ${r.from} → ${r.to} mm.`,
+           `Texten från Skriv har förminskats för att få plats: symbolhöjd ${r.from} → ${r.to} mm.`)
+      : tr(`The text from Write is too long for the tag even at ${r.to} mm — make the tag bigger or the text shorter.`,
+           `Texten från Skriv är för lång för kortet även vid ${r.to} mm — gör kortet större eller texten kortare.`);
+    n.hidden = false;
+    // the note goes when the user changes something
+    document.getElementById('controls').addEventListener('input', () => { n.hidden = true; }, { once: true });
+    renderAll();
+  }
+}
+
+/* delade $-genvägar (shortcuts.js) */
+wbShortcuts({
+  title: () => tr('Engraving tags', 'Gravyrkort'),
+  actions: {
+    S: { run: () => $('btnSVG').click(), desc: () => tr('download the laser SVG', 'ladda ner laser-SVG') },
+    O: { run: () => $('btnList').click(), desc: () => tr('open your own word list (.wbs)', 'öppna egen ordlista (.wbs)') },
+    H: { run: () => { location.href = 'start.html'; }, desc: () => tr('to the start page', 'till startsidan') },
+  },
+  extra: () => [[tr('the Bliss text', 'Blisstexten'), tr('write — every word becomes its symbol; click a word for symbol, form or text', 'skriv — varje ord blir sin symbol; klicka på ett ord för symbol, böjning eller text')]],
+});
+
+/* a Bliss symbol beside every setting and button (js/shared/ikoner.js, 2026-11-20) */
+wbIcons.put({
+  '#tabText': '29846',
+  '#tabSym': '12857',
+  '#tabCard': '16940',
+  '#tabHoles': '14883',
+  '#secBg > .subHead': '16172',
+  '#btnList': 'std:open',
+  '#optSymbols': '12857',
+  '#optLabels': '18272,17969',
+  '#cardFmt': '16940',
+  '#cardW': '18250',
+  '#cardH': '14711',
+  '#cutFrame': '13628,13907',
+  '#cornerR': '25537',
+  '#holes > span:first-child': '14883',
+  '#holeD': '14883,23214',
+  'label:has(> span > #btnBg)': '16172',
+  '#bgLight': '15208',
+  '#symH': '12857,14711',
+  '#gap': '25996',
+  '#penW': '15214,18250',
+  '#posY': '16224',
+  '#posMid': '15464',
+  '#caption': '29846',
+  '#txtH': '29846,14711',
+  '#btnSVG': '26158',
+});
+</script>
+</body>
+</html>
