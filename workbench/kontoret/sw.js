@@ -9,7 +9,7 @@
    copies (kontoret-…) are ever removed. */
 'use strict';
 const VERSION = '2026-12-21.30';
-const CACHE = 'kontoret-' + VERSION;
+const CACHE = 'kontoret2-' + VERSION;
 const CORE = [
   './', 'index.html', 'skriv.html', 'bildspel.html', 'almanacka.html', 'gravyr.html', 'kalkylator.html', 'installningar.html',
   'manifest.webmanifest', 'css/kt.css',
@@ -27,7 +27,7 @@ self.addEventListener('install', (ev) => {
 });
 self.addEventListener('activate', (ev) => {
   ev.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('kontoret-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('kontoret2-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
