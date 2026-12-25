@@ -1416,7 +1416,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const groupOf = (id) => {
     const a = html.indexOf(`id="${id}"`);
     if (a < 0) return null;
-    const ends = ['class="tGroup"', 'id="wHint"', 'id="hint"', 'id="edStdBadge"'].map(t => html.indexOf(t, a + 1)).filter(i => i > 0);
+    const ends = ['class="tGroup"', 'id="wtSeg"', 'id="wHint"', 'id="hint"', 'id="edStdBadge"'].map(t => html.indexOf(t, a + 1)).filter(i => i > 0);
     const part = html.slice(a, Math.min(...ends));
     return { head: html.slice(html.lastIndexOf('<', a), html.indexOf('>', a) + 1), btns: [...part.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]) };
   };
@@ -1437,16 +1437,39 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /\.wToggle:not\(\.on\)\{opacity/.test(html)],
     [true, ['wtList', 'wtChooser'], false]);
   const cls = (id) => ((html.match(new RegExp(`<button id="${id}"[^>]*?class="([^"]*)"`)) || [])[1] || '');
-  check('design 2a: beside the text, Diktera and Läs upp stand out and Blissbitar, Rensa and ⚙ are quiet',
-    [['wMic', 'wSpeak'].map(cls), ['wFam', 'wClear', 'wSettings', 'wHelp'].map(cls),
+  check('design 2a: beside the text, Diktera stands out and Blissbitar and ⚙ are quiet',
+    [['wMic'].map(cls), ['wFam', 'wSettings', 'wHelp'].map(cls),
      /<div id="wInActs">/.test(html), /tr\('Dictate', 'Diktera'\)/.test(app)],
-    [['wMain', 'wMain'], ['quiet', 'quiet', 'quiet', 'quiet'], true, true]);
+    [['wMain'], ['quiet', 'quiet', 'quiet'], true, true]);
+  // 2026-12-25: the tools are in the top bar left of Lista; under the page is what is done while writing
+  const head = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
+  check('Skriv: open, save, share and send are in the top bar, left of Lista',
+    [head.includes('id="wTools"'), head.indexOf('id="wTools"') < head.indexOf('id="wtSeg"'), /append\(\$\('wTools'\)\)/.test(app)], [true, true, true]);
+  const ft = html.slice(html.indexOf('<div id="wFoot"'), html.indexOf('id="wHint"'));
+  check('Skriv: the row under the page — read, the caret, copy and paste, erase',
+    [...ft.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), ['wHover', 'wSpeak', 'wToStart', 'wToEnd', 'wCopy', 'wPaste', 'wErase', 'wEraseWord', 'wClear']);
+  const pic = (src, id) => (src.match(new RegExp('<button id="' + id + '".*?(<svg.*?</svg>)')) || [])[1];
+  const bits = read('blissbitar.html');
+  check('Skriv: Peka, Läs upp and Töm have the same pictures as in Blissbitar',
+    [['wHover', 'bHover'], ['wSpeak', 'bSpeak'], ['wClear', 'bNew']].filter(([s, b]) => !pic(html, s) || pic(html, s) !== pic(bits, b)), []);
+  {
+    const src = app.slice(app.indexOf('function wEraseRange'), app.indexOf('function wEraseNow'));
+    const erase = (v, a, word, b = a) => {
+      const W = [...v.matchAll(/tycker om|\S+/g)].map(m => ({ off: m.index, end: m.index + m[0].length, code: m[0][0] === '#' ? 1 : null }));
+      const [x, y] = new Function('$', 'W', 'wIsCode', src + ';return wEraseRange')(() => ({ value: v, selectionStart: a, selectionEnd: b }), W, w => w.code != null)(word);
+      return v.slice(0, x) + '|' + v.slice(y);
+    };
+    check('Skriv: Sudda takes a letter, a whole symbol from the list, or the selection; Sudda ord takes the whole symbol word',
+      [erase('jag ser', 7, false), erase('jag #123 ', 9, false), erase('jag ser katt', 4, false, 8), erase('', 0, false),
+       erase('jag tycker om katter', 14, true), erase('jag ser', 6, true), erase('jag\n', 4, true), erase('jag ser', 0, true)],
+      ['jag se|', 'jag |', 'jag |katt', '|', 'jag |katter', 'jag |', 'jag|', '|jag ser']);
+  }
   // Editera: the save is the one primary action above the canvas
   const ed = html.slice(html.indexOf('<section id="editor"'), html.indexOf('</section>', html.indexOf('<section id="editor"')));
   check('design 2a: in Editera the save is the one primary button (its twin for list B shows only instead of it)',
     [...ed.matchAll(/<button id="(\w+)" class="primary"/g)].map(m => m[1]), ['btnAddToList', 'btnAddToListB']);
   // nothing lost: every id, once
-  const ids = ['wtList', 'wtChooser', 'btnWrite', 'btnSettings', 'btnHelp', 'wMic', 'wAI', 'wSpeak', 'wFam', 'wClear', 'wSettings', 'wHelp',
+  const ids = ['wtList', 'wtChooser', 'btnWrite', 'btnSettings', 'btnHelp', 'wMic', 'wAI', 'wSpeak', 'wHover', 'wToStart', 'wToEnd', 'wCopy', 'wPaste', 'wErase', 'wEraseWord', 'wFoot', 'wTools', 'wFam', 'wClear', 'wSettings', 'wHelp',
     'wNoSymBar', 'wNoSymPrev', 'wNoSymNext', 'gloss', 'symId', 'wclass', 'edBackWrite', 'edStdBadge', 'hint', 'wHint']
     .concat(...Object.values(groups));
   check('design 2a: every button and field keeps its id, once', ids.filter(id => html.split(`id="${id}"`).length !== 2), []);

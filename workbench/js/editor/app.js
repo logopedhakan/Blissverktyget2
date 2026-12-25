@@ -2735,7 +2735,93 @@ for (const id of ['wPreview']) {
     wAppendWords(ev.dataTransfer.getData('text/plain').trim());
   });
 }
-$('wClear').onclick = () => { $('wInput').value = ''; wOpen = -1; wParse(); };
+/* ---- the row under the page (Håkan, 2026-12-25): the caret, copy and paste, erase. They work
+   where the writing is — on the page, or in the text field — and Ctrl+Z takes them back. ---- */
+// the writing keeps the focus while a button is pressed with a pointer
+$('wFoot').addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
+/** Runs what a button does in the text; a button pressed with a key or a switch keeps the focus. */
+function wFootDo(id, run) {
+  $(id).onclick = (ev) => {
+    wFlushParse();
+    run();
+    wFlushParse();
+    if (ev.detail === 0) $(id).focus({ preventScroll: true });
+  };
+}
+function wTextFocus() { wpEntering = true; $('wInput').focus({ preventScroll: true }); wpEntering = false; }
+/** Replaces from–to in the text, as if it were typed. */
+function wReplace(from, to, text) {
+  const t = $('wInput');
+  wOpen = -1;
+  wTextFocus();
+  t.setSelectionRange(from, to);
+  const ok = text ? document.execCommand('insertText', false, text) : document.execCommand('delete');
+  if (!ok) { t.setRangeText(text, from, to, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+/** What Sudda (or Sudda ord) takes away: the selection, else what stands before the caret. */
+function wEraseRange(word) {
+  const t = $('wInput'), v = t.value, codes = W.filter(wIsCode);
+  let a = t.selectionStart, b = t.selectionEnd;
+  if (a !== b) return [Math.min(a, ...codes.filter(w => w.off < a && a < w.end).map(w => w.off)), Math.max(b, ...codes.filter(w => w.off < b && b < w.end).map(w => w.end))];
+  if (!a) return [0, 0];
+  const before = (w) => w.off < a && (a <= w.end || !/[^ ]/.test(v.slice(w.end, a)));
+  const code = codes.find(before);                                  // a symbol from the list is one whole
+  const w = code || (word && W.find(x => !x.br && x.end != null && before(x)));
+  if (!w && !word) return [a - (/[\uDC00-\uDFFF]/.test(v[a - 1]) && a > 1 ? 2 : 1), a];
+  if (w) { b = Math.max(a, w.end); a = w.off; }
+  else a -= v.slice(0, a).match(/(?:\n|\S+ *| +)$/)?.[0].length || 1;
+  // no double space is left where the word was
+  if (v[b] === ' ' && (a === 0 || /\s/.test(v[a - 1]))) b++;
+  return [a, b];
+}
+function wEraseNow(word) {
+  wpUnpad();
+  const [a, b] = wEraseRange(word);
+  if (a !== b) wReplace(a, b, ''); else wTextFocus();
+}
+wFootDo('wErase', () => wEraseNow(false));
+wFootDo('wEraseWord', () => wEraseNow(true));
+wFootDo('wClear', () => {
+  if (!$('wInput').value) return;
+  wReplace(0, $('wInput').value.length, '');
+  toast(tr('The text is gone. Undo with Ctrl+Z.', 'Texten är borta. Ångra med Ctrl+Z.'));
+});
+// the caret itself is what these are for: the focus stays on the page
+$('wToStart').onclick = () => { wFlushParse(); wpWriteAt(0); $('wPreviewWrap').scrollTop = 0; };
+$('wToEnd').onclick = () => { wFlushParse(); wpWriteAt($('wInput').value.length); };
+$('wCopy').onclick = async () => {
+  const t = $('wInput'), v = t.selectionStart !== t.selectionEnd ? t.value.slice(t.selectionStart, t.selectionEnd) : t.value.trim();
+  if (!v) return toast(tr('Nothing to copy', 'Inget att kopiera'));
+  try { await navigator.clipboard.writeText(v); toast(tr('The text is copied. Paste with Paste or Ctrl+V.', 'Texten är kopierad. Klistra in med Klistra in eller Ctrl+V.')); }
+  catch (_) { toast(tr('Copy failed', 'Kopieringen misslyckades')); }
+};
+$('wPaste').onclick = async (ev) => {
+  let text;
+  try { text = await navigator.clipboard.readText(); }
+  catch (_) { return toast(tr('The browser did not let the page read the clipboard. Click in the text and press Ctrl+V.', 'Webbläsaren lät inte sidan läsa urklipp. Klicka i texten och tryck Ctrl+V.')); }
+  if (!text.trim()) return toast(tr('There is no text to paste.', 'Det finns ingen text att klistra in.'));
+  wFlushParse();
+  const t = $('wInput');
+  if (wpOn && t.selectionStart === t.selectionEnd) wpWriteAt(t.selectionStart);     // room beside the words
+  wReplace(t.selectionStart, t.selectionEnd, wTidyPaste(text.replace(/\r\n?/g, '\n')));
+  wFlushParse();
+  if (ev.detail === 0) $('wPaste').focus({ preventScroll: true });
+};
+// Peka: the same switch as "Läs vid muspekare" in the other parts
+$('wHover').hidden = !WB_SPEECH;
+$('wHover').onclick = () => wbHover.set(!wbHover.on());
+const wPaintHover = () => $('wHover').setAttribute('aria-pressed', String(wbHover.on()));
+wbStyr.onChange(wPaintHover); wPaintHover();
+for (const [id, en, sv] of [
+  ['wHover', 'Read aloud what the mouse points at, in every part', 'Läs upp det musen pekar på, i alla delar'],
+  ['wToStart', 'Put the text cursor at the start of the text', 'Sätt textmarkören i början av texten'],
+  ['wToEnd', 'Put the text cursor at the end of the text', 'Sätt textmarkören i slutet av texten'],
+  ['wCopy', 'Copy the selected text, or all of it', 'Kopiera den markerade texten, eller hela texten'],
+  ['wPaste', 'Paste text at the text cursor', 'Klistra in text vid textmarkören'],
+  ['wErase', 'Erase the character before the text cursor', 'Sudda tecknet före textmarkören'],
+  ['wEraseWord', 'Erase the word before the text cursor', 'Sudda ordet före textmarkören'],
+  ['wClear', 'Empty the text', 'Töm hela texten'],
+]) $(id).title = tr(en, sv);
 
 /* documents (Håkan's users, 2026-09-10): save the text WITH every word's
    choice (symbol, form, label, as-text), reopen later or on someone else's
@@ -3264,6 +3350,7 @@ applyWS();
   if (!q.get('skriv')) { wLoadDraft(); wDraftOn = true; }
   if (q.get('skriv')) {
     document.body.classList.add('embed');
+    $('writeView').append($('wTools'));              // no top bar here: the tools go under the page
     if (q.get('verktyg') === '0') document.body.classList.add('embed-notools');
     // Embed DEFAULTS to the maximal writing surface (list, word alternatives
     // and form row OFF) — saved settings from the normal view do not apply

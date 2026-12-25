@@ -16,11 +16,18 @@ const SV = [
   ['#wHelp', '? Hjälp'],
   ['#wtList', 'Lista'],
   ['#wtChooser', 'Böjning'],
-  ['#wClear', 'Rensa'],
+  ['#wClear .lbl', 'Töm'],
   ['#wNoSymPrev', '◀ Förra'],
   ['#wNoSymNext', 'Nästa ▶'],
   ['#wFam', '⬡ Blissbitar…'],
-  ['#wSpeak', '🔊 Läs upp'],
+  ['#wSpeak .lbl', 'Läs upp'],
+  ['#wHover .lbl', 'Peka'],
+  ['#wToStart .lbl', 'Till början'],
+  ['#wToEnd .lbl', 'Till slutet'],
+  ['#wCopy .lbl', 'Kopiera'],
+  ['#wPaste .lbl', 'Klistra in'],
+  ['#wErase .lbl', 'Sudda'],
+  ['#wEraseWord .lbl', 'Sudda ord'],
   // the top bar's line under the name, and the named groups of buttons (2026-11-26)
   ['#subWrite', 'Skriv i Bliss'],
   ['#subEdit', 'Rita och redigera symboler'],
@@ -240,6 +247,8 @@ function applyLang() {
   $('wSettings').title = setL; $('wSettings').setAttribute('aria-label', setL);
   // the parts a switch steps through (js/shared/switch.js, 2026-12-18)
   for (const [id, en, svL] of [['wTools', 'Save, share and send', 'Spara, dela och skicka'], ['edTools', 'Tools', 'Verktyg'],
+    ['wFoot', 'Write and erase', 'Skriva och sudda'], ['wgRead', 'Read aloud', 'Läs upp'], ['wgCaret', 'Text cursor', 'Textmarkör'],
+    ['wgCopy', 'Copy and paste', 'Kopiera och klistra in'], ['wgErase', 'Erase', 'Sudda'],
     ['palette', 'The shapes to draw with', 'Formerna att rita med']]) if ($(id)) $(id).setAttribute('aria-label', sv ? svL : en);
   $('settingsDlg').setAttribute('aria-label', setL); $('setTabs').setAttribute('aria-label', setL);
   const addL = sv ? 'Lägg till de markerade symbolerna i meningen' : 'Append the selected symbols to the sentence';

@@ -12,7 +12,7 @@ wbIcons.put({
   '#btnOpen': 'std:open', '#btnSaveList': 'std:save', '#btnNewList': '15710,15220',
   '#wAddA': '16760', '#wAddB': '16760', '#btnOpenB': 'std:open', '#btnSaveB': 'std:save', '#btnNewB': '15710,15220',
   // Write
-  '#wMic': '23902', '#wSpeak': '16728', '#wFam': '16940,20572', '#wClear': '23864', '#wNoSymPrev': '12656,18272', '#wNoSymNext': '15714,18272', '#wHelp': '14704',
+  '#wMic': '23902', '#wFam': '16940,20572', '#wNoSymPrev': '12656,18272', '#wNoSymNext': '15714,18272', '#wHelp': '14704',
   '#wOpenDoc': 'std:open', '#wSaveDoc': 'std:save', '#wSVG': '23490,16172', '#wPNG': '23490,16172',
   '#wDoc': '23490,23479', '#wPrint': '23624', '#wClip': '16487,29255', '#wToShow': '16172', '#wToTag': '29092',
   // the symbol editor
