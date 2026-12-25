@@ -82,9 +82,10 @@ Sidorna ligger kvar direkt i `workbench/` så att gamla länkar och bokmärken
 powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 ```
 
-Öppna sedan <http://localhost:8765/start.html>. Appen och dess service worker
+Öppna sedan <http://localhost:8765/start.html>. Enklast i Windows: dubbelklicka på
+`Starta Blissverktyget2.cmd` (port 8771). Appen och dess service worker
 fungerar bara via `http://localhost` eller `https://`, inte genom att dubbelklicka
-på filerna (`file://`). Sidorna i sig går att öppna så också, men då utan app och cache.
+på filerna (`file://`). Webbläsaren stoppar då ritmotorn (`integrity`).
 
 Testa appen online och utan nät (med servern igång):
 

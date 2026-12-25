@@ -33,7 +33,7 @@ async function loadAll() {
     const reg = await navigator.serviceWorker.register('../sw.js', { scope: '../' });
     await navigator.serviceWorker.ready;
     out.sw = (reg.active || {}).state || 'none';
-    const keys = (await caches.keys()).filter(k => k.startsWith('blissverktyget-'));
+    const keys = (await caches.keys()).filter(k => k.startsWith('blissverktyget2-'));
     out.cache = keys;
     if (keys.length) out.cachedAtInstall = (await (await caches.open(keys[0])).keys()).length;
     // this page only goes through the worker once the worker controls it
