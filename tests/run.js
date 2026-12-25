@@ -333,6 +333,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Hänga gubbe: New word is the one primary button', [(markup(gi).match(/class="[^"]*\bprimary\b/g) || []).length, /<button id="btnNext" class="key side primary"/.test(gi)], [1, true]);
   check("Hänga gubbe: Hint and New word one key's space to the right of the keyboard",
     [/<div id="kbRight">\s*<button id="btnHint"[^\n]*\n\s*<button id="btnNext"/.test(gi), /#kbRight\{margin-left:calc\(var\(--key\) - 4px\)\}/.test(gi)], [true, true]);
+  check('Hänga gubbe: a gear in the top bar for the size of the keys, in place of the shared read-aloud button',
+    [/<button id="btnSettings"[^>]*>⚙<\/button>\s*<\/header>/.test(gi), /header \.wbHoverBtn\{display:none\}/.test(gi), /id="bHover"/.test(gi),
+     ['sizeLess', 'sizeMore', 'sizeReset', 'sizeNow'].every(id => ids(gi).includes(id)), /'gissa-tangent'/.test(gi)], [true, true, true, true, true]);
   check('Hänga gubbe: Words and Settings are two tabs, the chosen one remembered',
     [/<div id="sideTabs" class="wbTabs" role="tablist"/.test(gi), /<div id="secWords" class="sec" role="tabpanel" aria-labelledby="tabWords">/.test(gi),
      /<div id="secSettings" class="sec" role="tabpanel" aria-labelledby="tabSettings" hidden>/.test(gi),
