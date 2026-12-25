@@ -1446,6 +1446,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Skriv: open, save, share and send are in the top bar, left of Lista',
     [head.includes('id="wTools"'), head.indexOf('id="wTools"') < head.indexOf('id="wtSeg"'), /append\(\$\('wTools'\)\)/.test(app)], [true, true, true]);
   const ft = html.slice(html.indexOf('<div id="wFoot"'), html.indexOf('id="wHint"'));
+  check('Skriv: Blissbitar opens in full screen, gives it back when closed, and that is no choice of window size',
+    [/\$\('famOverlay'\)\.hidden = false;\n  famScreen\(true\)/.test(app), /\$\('famOverlay'\)\.hidden = true;\n  famScreen\(false\)/.test(app),
+     /requestFullscreen\(\)\.then/.test(app), /if \(document\.fullscreenElement\) return;\n    const now/.test(read('js/shared/window.js'))], [true, true, true, true]);
   check('Skriv: the row under the page — read, the caret, copy and paste, Blissbitar, erase',
     [...ft.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), ['wHover', 'wSpeak', 'wToStart', 'wToEnd', 'wCopy', 'wPaste', 'wFam', 'wErase', 'wEraseWord', 'wClear']);
   const pic = (src, id) => (src.match(new RegExp('<button id="' + id + '".*?(<svg.*?</svg>)')) || [])[1];

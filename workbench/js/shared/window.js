@@ -268,7 +268,10 @@
      it is put, also at the next start — the system remembers an app window's place —
      until ⅓, ⅔ or ▣ is chosen again. */
   let outer = [window.outerWidth, window.outerHeight];
+  // the full screen (a show in Bildspel, Blissbitar in Skriv) is no choice of size
+  document.addEventListener('fullscreenchange', () => { ours = Date.now(); });
   window.addEventListener('resize', () => {
+    if (document.fullscreenElement) return;
     const now = [window.outerWidth, window.outerHeight];
     if (now[0] === outer[0] && now[1] === outer[1]) return;
     outer = now;

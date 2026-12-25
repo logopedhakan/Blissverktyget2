@@ -2599,20 +2599,32 @@ $('btnVoiceTest').onclick = () => {
 fillVoiceSelect();
 if (WB_SPEECH) speechSynthesis.addEventListener('voiceschanged', fillVoiceSelect);
 $('wSpeak').title = tr('Read the text aloud (click again, or Alt+P, to stop)', 'Läs upp texten (klicka igen, eller Alt+P, för att stoppa)');
+// Blissbitar takes the full screen (Håkan, 2026-12-25), as a show in Bildspel does. Esc first leaves
+// the full screen and Blissbitar stays, filling the window; the next Esc closes it
+let famFull = false;
+function famScreen(on) {
+  if (on) {
+    if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    famFull = true;
+    document.documentElement.requestFullscreen().then(() => { if ($('famOverlay').hidden) famScreen(false); }).catch(() => { famFull = false; });
+  } else if (famFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) famFull = false; });
 function famOpen() {
   const fr = $('famFrame');
   if (!fr.getAttribute('src')) fr.src = 'blissbitar.html?iskriv=1';
   $('famOverlay').hidden = false;
+  famScreen(true);
   try { fr.contentWindow.focus(); } catch (_) {}
 }
 function famClose() {
   $('famOverlay').hidden = true;
+  famScreen(false);
   $('wInput').focus();
 }
 $('wFam').onclick = famOpen;
 $('wFam').title = tr('Write with symbol parts without leaving Write', 'Skriv med symboldelar utan att lämna Skriv');
 $('famClose').onclick = famClose;
-$('famOverlay').addEventListener('click', (ev) => { if (ev.target === $('famOverlay')) famClose(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('famOverlay').hidden) famClose(); });
 window.addEventListener('message', (ev) => {
   if (ev.origin !== location.origin || ev.source !== $('famFrame').contentWindow) return;
