@@ -39,6 +39,18 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 #sheet{min-height:0;overflow-y:auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;
   display:flex;flex-wrap:wrap;align-items:flex-end;align-content:center;justify-content:center;gap:4px var(--gap,20px)}
 #sheet .br{flex-basis:100%;height:0}
+/* writing right in the area: the caret lies over the words and moves none of them */
+#sheet{position:relative;cursor:text}
+#sheet .w{cursor:pointer}
+#sheet.writing{outline:3px solid var(--accent);outline-offset:-3px}
+#write.onSheet #txt:focus,#write.onSheet #txt:focus-visible{outline:none}
+#sheet .caret{position:absolute;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--accent);opacity:.4;pointer-events:none}
+#sheet.writing .caret{opacity:1;animation:caret 1.1s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){#sheet.writing .caret{animation:none}}
+#sheet .line{width:1px;height:calc(var(--u,9)*16px)}
+#sheet .ed{font-size:max(18px,calc(var(--u,9)*5px));line-height:1.3;white-space:pre}
+#sheet .w.sel{background:var(--accent-soft);border-color:var(--accent)}
 #sheet .hint{color:var(--dim)}
 .w{border-color:transparent;background:transparent;padding:3px var(--padx,6px);display:flex;flex-direction:column;align-items:center;gap:2px;max-width:100%}
 .w svg{display:block;overflow:visible}
@@ -462,7 +474,129 @@ function textChanged() {
   renderSheet(); renderPick(); save();
   bUndo.disabled = !chosenKeys.length && !state.text.trim();
 }
-$('txt').addEventListener('input', () => { state.text = $('txt').value; say(''); textChanged(); });
+$('txt').addEventListener('input', () => { pad = null; state.text = $('txt').value; say(''); textChanged(); });
+
+/* ---- writing right in the area, as on the big slide in Bildspel (2026-12-25) ----
+   A click beside the words puts a caret there. The keys go to the text box (#txt), so a screen
+   keyboard, dictation, paste and undo work as before; the area shows the caret, and the word
+   being written in letters until the space after it. onSheet = the caret was put in the area. */
+let onSheet = false, entering = false, pad = null, lastSel = '';
+const writing = () => onSheet && document.activeElement === $('txt');
+const isCode = (w) => !w.br && !w.punct && w.ids.length > 0 && state.text[w.off] === '#';   // "#12345": one symbol, never opened up
+/** Where place p of the text is: the word being written there (at), or the words on either side in its row. */
+function placeOf(p) {
+  const at = state.words.findIndex(w => !w.br && !w.punct && !isCode(w) && w.off < p && p <= w.end);
+  const row = state.text.slice(0, p).split('\n').length - 1;
+  let r = 0, prev = -1, next = -1;
+  state.words.forEach((w, i) => {
+    if (w.br) r++;
+    else if (r === row) { if (w.off < p) prev = i; else if (next < 0) next = i; }
+  });
+  return { at, row, prev, next };
+}
+/** The place in the text nearest a point in the area. */
+function caretFrom(x, y) {
+  const hits = [...$('sheet').querySelectorAll('.w')].map(e => ({ w: state.words[+e.dataset.i], r: e.getBoundingClientRect() }));
+  if (!hits.length || y > Math.max(...hits.map(h => h.r.bottom)) + 4) return state.text.length;
+  const far = (h) => Math.max(h.r.top - y, y - h.r.bottom, 0);
+  const near = hits.reduce((a, h) => (far(h) < far(a) ? h : a));
+  const line = hits.filter(h => Math.abs(h.r.bottom - near.r.bottom) < 8);
+  const after = line.find(h => x < (h.r.left + h.r.right) / 2);
+  if (after) return after.w.off;
+  const e = line[line.length - 1].w.end;
+  return state.text[e] === ' ' ? e + 1 : e;
+}
+/** Start writing in the area at place p. A new word gets room of its own: a space is put
+    beside the caret, and taken away again if nothing is written. */
+function writeAt(p) {
+  const t = $('txt');
+  unpad();
+  p = Math.min(p, state.text.length);
+  if (openAt >= 0) openWord(-1);
+  const ink = (c) => c !== undefined && /\S/.test(c), before = state.text[p - 1], after = state.text[p];
+  const end = ink(before) && (after === undefined || after === '\n'), start = !ink(before) && ink(after);
+  if (end || start) {
+    const was = state.text;
+    state.text = was.slice(0, p) + ' ' + was.slice(p);
+    pad = { was, now: state.text, at: p };
+    t.value = state.text; BT.parse(state);
+    if (end) p++;
+  }
+  onSheet = entering = true; t.focus({ preventScroll: true }); entering = false;
+  t.setSelectionRange(p, p);
+  renderSheet();
+}
+function unpad() {
+  const q = pad; pad = null;
+  if (!q || state.text !== q.now) return;
+  const t = $('txt'), p = t.selectionStart - (t.selectionStart > q.at ? 1 : 0);
+  state.text = t.value = q.was; BT.parse(state); t.setSelectionRange(p, p);
+}
+/** The caret, and the selected words. */
+function sheetMarks() {
+  const box = $('sheet'), t = $('txt'), a = t.selectionStart, b = t.selectionEnd, on = writing();
+  lastSel = a + ',' + b;
+  box.classList.toggle('writing', on); $('write').classList.toggle('onSheet', onSheet);
+  for (const e of box.querySelectorAll('.w')) { const w = state.words[+e.dataset.i]; e.classList.toggle('sel', on && a !== b && w.off < b && w.end > a); }
+  const old = box.querySelector('.caret'); if (old) old.remove();
+  if (!onSheet || a !== b || (!on && !state.words.length)) return;
+  const el = (i) => (i < 0 ? null : box.querySelector('.w[data-i="' + i + '"]')), pl = placeOf(a), ed = box.querySelector('.ed');
+  let x, r;
+  if (ed) {
+    const g = document.createRange(), n = ed.firstChild;
+    g.setStart(n, 0); g.setEnd(n, Math.min(a - state.words[pl.at].off, n.length));
+    r = ed.getBoundingClientRect(); x = r.left + g.getBoundingClientRect().width;
+  } else {
+    const pe = el(pl.at >= 0 ? pl.at : pl.prev), ne = el(pl.next), pr = pe && pe.getBoundingClientRect(), nr = ne && ne.getBoundingClientRect();
+    const half = parseFloat(getComputedStyle(box).columnGap) / 2 || 4, same = pr && nr && Math.abs(pr.bottom - nr.bottom) < 8;
+    if (same) x = (pr.right + nr.left) / 2; else if (pr) x = pr.right + half; else if (nr) x = nr.left - half;
+    const by = pe || ne || box.querySelector('.line'); if (!by) return;
+    r = (by.querySelector('svg') || by).getBoundingClientRect(); x ??= r.left;
+  }
+  const o = box.getBoundingClientRect(), c = document.createElement('div');
+  c.className = 'caret';
+  c.style.left = Math.max(4, Math.min(box.clientWidth - 4, x - o.left - box.clientLeft)) + 'px';
+  c.style.top = r.top - o.top - box.clientTop + box.scrollTop + 'px'; c.style.height = r.height + 'px';
+  box.appendChild(c);
+  if (on) {                                      // a long text: the caret stays in view
+    if (r.top < o.top + 4) box.scrollTop -= o.top + 4 - r.top;
+    else if (r.bottom > o.bottom - 22) box.scrollTop += r.bottom - o.bottom + 22;
+  }
+}
+// the focus stays in the writing while the area is pressed: the click finds the same word
+$('sheet').addEventListener('mousedown', (ev) => { if (ev.target !== $('sheet') || ev.offsetX < $('sheet').clientWidth) ev.preventDefault(); });
+$('sheet').addEventListener('click', (ev) => { if (ev.detail < 2 && !ev.target.closest('.w')) writeAt(caretFrom(ev.clientX, ev.clientY)); });
+$('txt').addEventListener('pointerdown', () => { if (onSheet) { onSheet = false; unpad(); renderSheet(); } });
+$('txt').addEventListener('focus', (ev) => { if (!entering && ev.relatedTarget) onSheet = false; if (!entering) renderSheet(); });
+$('txt').addEventListener('blur', () => { if (onSheet) { unpad(); renderSheet(); } });
+document.addEventListener('selectionchange', () => { const t = $('txt'); if (writing() && lastSel !== t.selectionStart + ',' + t.selectionEnd) renderSheet(); });
+$('txt').addEventListener('keydown', (ev) => {
+  if (!writing()) return;
+  const t = $('txt'), k = ev.key, go = (p) => { ev.preventDefault(); t.setSelectionRange(p, p); renderSheet(); };
+  if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); t.blur(); return; }
+  if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing) return;
+  const a = t.selectionStart, b = t.selectionEnd, codes = state.words.filter(isCode);
+  if (k.length === 1 || k === 'Backspace' || k === 'Delete') {
+    // a symbol from the list is taken away whole, and nothing is written into its number
+    if (a !== b) { t.setSelectionRange(Math.min(a, ...codes.filter(w => w.off < a && a < w.end).map(w => w.off)), Math.max(b, ...codes.filter(w => w.off < b && b < w.end).map(w => w.end))); return; }
+    const hit = k === 'Backspace' ? codes.find(w => w.off < a && a <= w.end) : k === 'Delete' ? codes.find(w => w.off <= a && a < w.end) : null;
+    if (hit) { t.setSelectionRange(hit.off, hit.end); return; }
+    if (k.length === 1 && /[^\s.,!?]/.test(k)) {
+      if (codes.some(w => w.off < a && a <= w.end)) { const e = codes.find(w => w.off < a && a <= w.end).end; t.setRangeText(' ', e, e, 'end'); t.setSelectionRange(e + 1, e + 1); }
+      else if (codes.some(w => w.off === a)) t.setRangeText(' ', a, a, 'start');
+    }
+    return;
+  }
+  if (ev.shiftKey) return;
+  if (a === b && k === 'ArrowLeft') { const w = codes.find(w => w.off < a && a <= w.end + (state.text[w.end] === ' ' ? 1 : 0)); if (w) go(w.off); return; }
+  if (a === b && k === 'ArrowRight') { const w = codes.find(w => w.off <= a && a < w.end); if (w) go(w.end + (state.text[w.end] === ' ' ? 1 : 0)); return; }
+  if (k !== 'ArrowUp' && k !== 'ArrowDown') return;
+  // up and down go by the rows in the area
+  const c = $('sheet').querySelector('.caret')?.getBoundingClientRect(); if (!c) return;
+  const up = k === 'ArrowUp', y = (c.top + c.bottom) / 2;
+  const ys = [...$('sheet').querySelectorAll('.w')].map(e => e.getBoundingClientRect()).filter(r => (up ? r.bottom < y : r.top > y)).map(r => (r.top + r.bottom) / 2);
+  go(ys.length ? caretFrom(c.left, up ? Math.max(...ys) : Math.min(...ys)) : up ? 0 : t.value.length);
+});
 
 /* a word from the list goes in at the caret. "#id" is that very symbol, never a guess */
 function insertWord(w) {
@@ -470,7 +604,7 @@ function insertWord(w) {
   const before = state.text.slice(0, a), after = state.text.slice(b).replace(/^ /, '');
   const put = (before && !/\s$/.test(before) ? ' ' : '') + '#' + w.s.id + ' ';
   state.text = before + put + after;
-  t.value = state.text; t.selectionStart = t.selectionEnd = before.length + put.length;
+  pad = null; t.value = state.text; t.selectionStart = t.selectionEnd = before.length + put.length;
   say('');
   chosenKeys.length = 0;                        // ready for the next word
   textChanged(); update();
@@ -489,42 +623,57 @@ function removeWord(i) {
 
 /* every word gets the same height in the area, so they stand on the same ground line */
 function renderSheet() {
-  const box = $('sheet'); box.innerHTML = '';
-  if (!state.words.length) { box.innerHTML = '<span class="hint">' + tr('The text shows here in Bliss symbols.', 'Här visas texten med blissymboler.') + '</span>'; return; }
+  const box = $('sheet'), scrolled = box.scrollTop; box.innerHTML = '';
+  const t = $('txt'), pl = writing() && t.selectionStart === t.selectionEnd ? placeOf(t.selectionStart) : null;
+  const emptyRow = pl && pl.at < 0 && pl.prev < 0 && pl.next < 0;    // the caret on a row without words
+  if (!state.words.length && !emptyRow) { box.innerHTML = '<span class="hint">' + tr('Click here and write, or choose symbol parts below.', 'Klicka här och skriv, eller välj symboldelar nedanför.') + '</span>'; sheetMarks(); return; }
   const boxes = state.words.map(w => { const e = BT.wordEls(w); return e.length ? BT.svgBox(e) : null; });
   const used = boxes.filter(Boolean);
   const top = Math.min(400, ...used.map(b => b.vy)), bottom = Math.max(1235, ...used.map(b => b.vy + b.vh));
   const svgs = [];
+  let row = 0;
+  const rowStart = () => { if (emptyRow && row === pl.row) { const d = document.createElement('div'); d.className = 'line'; box.appendChild(d); } row++; };
+  rowStart();
   state.words.forEach((w, i) => {
-    if (w.br) { const d = document.createElement('div'); d.className = 'br'; box.appendChild(d); return; }
+    if (w.br) { const d = document.createElement('div'); d.className = 'br'; box.appendChild(d); rowStart(); return; }
     const b = document.createElement('button'), sb = boxes[i];
     b.className = 'w' + (w.fuzzy || (w.guess && w.asText) ? ' guess' : '') + (w.skip ? ' skip' : '') + (w.punct ? ' punct' : '');
     b.dataset.i = i; b.dataset.hoverOwn = ''; b.setAttribute('aria-pressed', String(i === openAt));
     b.title = w.skip ? tr('Left out – click to change', 'Utelämnat – klicka för att ändra')
       : w.asText && w.ids.length ? tr('Click to choose a symbol', 'Klicka för att välja symbol')
       : tr('Click to choose symbol or form', 'Klicka för att välja symbol eller böjning');
-    if (sb) {
+    const ed = !!pl && pl.at === i;                // being written: letters
+    if (ed) { const s = document.createElement('span'); s.className = 'ed'; s.textContent = state.text.slice(w.off, w.end); b.appendChild(s); }
+    else if (sb) {
       const body = (sb.svg.match(/<\/style>([\s\S]*)<\/svg>/) || [, ''])[1];
       b.innerHTML = `<svg viewBox="${sb.vx} ${top} ${sb.vw} ${bottom - top}" stroke="currentColor" stroke-width="${pen}" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${body}</svg>`;
       svgs.push([b.firstChild, sb.vw, bottom - top]);
     }
     const cap = document.createElement('span'); cap.className = 'cap';
-    cap.textContent = w.skip ? '(' + w.token + ')' : w.punct || w.asText ? '' : (w.label || w.token);
+    cap.textContent = ed ? '' : w.skip ? '(' + w.token + ')' : w.punct || w.asText ? '' : (w.label || w.token);
     if (w.punct || w.asText) b.setAttribute('aria-label', w.token);
     b.appendChild(cap);
-    b.onclick = () => openWord(openAt === i ? -1 : i);
+    b.onclick = () => {
+      const to = openAt === i ? -1 : i;
+      if (writing()) t.blur();                     // draws the area anew
+      openWord(to);
+      const me = box.querySelector('.w[data-i="' + i + '"]'); if (me) me.focus({ preventScroll: true });
+    };
     b.onkeydown = (ev) => { if (ev.key === 'Delete') { ev.preventDefault(); removeWord(i); } };
     box.appendChild(b);
   });
   // symbols as big as there is room for; a text that is too long scrolls
   for (const unit of [9, 8, 7, 6, 5, 4.2, 3.5]) {
     for (const [el, w, h] of svgs) { el.setAttribute('width', w * unit / 100); el.setAttribute('height', h * unit / 100); }
+    box.style.setProperty('--u', unit);
     const air = unit * symGap, padx = Math.max(0, Math.min(6, air / 2 - 1));
     box.style.setProperty('--padx', padx + 'px');
     box.style.setProperty('--gap', Math.max(0, air - 2 * padx - 2) + 'px');
     if (box.scrollHeight <= box.clientHeight) break;
   }
   box.style.alignContent = box.scrollHeight > box.clientHeight ? 'flex-start' : '';
+  box.scrollTop = scrolled;
+  sheetMarks();
 }
 function openWord(i) {
   openAt = i;
@@ -771,6 +920,10 @@ const SC = wbShortcuts({
   },
   extra: () => [
     [tr('Buttons', 'Knappar')], ...BK.rows(),
+    [tr('The writing area', 'Skrivytan')],
+    [tr('Click a word', 'Klicka på ett ord'), tr('choose its symbol or form', 'välj symbol eller böjning')],
+    [tr('Click beside', 'Klicka bredvid'), tr('write there', 'skriv där')],
+    ['Esc', tr('stop writing', 'sluta skriva')],
     [tr('The symbol parts, outside the text box', 'Symboldelarna, utanför textrutan')],
     ['A–X', tr('choose the family', 'välj familjen')],
     ['Z', tr('letters (ABC)', 'bokstäver (ABC)')],

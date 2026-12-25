@@ -1360,6 +1360,16 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Blissbitar: the shared voice, speed, mouse-over reading and language, no copies of its own',
     [/wbSetVoice\(/.test(bb), /wbSetRate\(/.test(bb), /wbHover\.on\(\)/.test(bb), /wbLang\(\)/.test(bb), /new SpeechSynthesisUtterance/.test(bb)], [true, true, true, true, false]);
   check('Blissbitar: its own settings are kept apart from the program Blissbitar', [/'wb-bitar-'/.test(bb), /'blissbitar-/.test(bb)], [true, false]);
+  {
+    const c = vm.createContext({});
+    vm.runInContext('var state;' + bb.slice(bb.indexOf('const isCode ='), bb.indexOf('/** The place in the text nearest a point in the area')), c);
+    const wd = (t, off) => ({ token: t, ids: [1], off, end: off + t.length });
+    c.state = { text: 'jag #12345 ser.\n\nhej', words: [wd('jag', 0), wd('#12345', 4), wd('ser', 11), { ...wd('.', 14), punct: true }, { br: true }, { br: true }, wd('hej', 17)] };
+    const at = (p) => { const x = c.placeOf(p); return [x.at, x.row, x.prev, x.next].join(' '); };
+    check('Blissbitar, the writing area: the caret finds the word being written, or its place between words and rows',
+      [at(0), at(2), at(4), at(7), at(11), at(13), at(16), at(20)],
+      ['-1 0 -1 0', '0 0 0 1', '-1 0 0 1', '-1 0 1 2', '-1 0 1 2', '2 0 2 3', '-1 1 -1 -1', '6 2 6 -1']);
+  }
   const left = ['start.html', 'index.html', 'gravyr.html', 'manifest.webmanifest', 'sw.js', 'js/editor/app.js', 'js/shared/styrning.js', 'js/shared/window.js']
     .filter(f => /former\.html/.test(read(f)));
   check('Formfamiljer is gone, and nothing points to it', [fs.existsSync(path.join(WB, 'former.html')), left], [false, []]);
