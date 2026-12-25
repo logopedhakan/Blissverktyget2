@@ -387,7 +387,7 @@ const { ktKeyName } = require(path.join(KT, 'js/styrning.js'));
   // a new file in js/ or css/ must be in CORE too
   const own = ['js', 'css', 'icons'].flatMap(d => fs.readdirSync(path.join(KT, d)).map(f => `${d}/${f}`));
   check('sw: every script, style and icon is in CORE', own.filter(f => !core.includes(f)), []);
-  check('sw: the version is set and the cache is Kontoret\'s own', [/const VERSION = '\d{4}-\d{2}-\d{2}\.\d+';/.test(sw), /k\.startsWith\('kontoret-'\)/.test(sw)], [true, true]);
+  check('sw: the version is set and the cache is Kontoret\'s own', [/const VERSION = '\d{4}-\d{2}-\d{2}\.\d+';/.test(sw), /k\.startsWith\('kontoret2-'\)/.test(sw)], [true, true]);
   const man = JSON.parse(read('manifest.webmanifest'));
   check('manifest: installable', [man.name, man.display, man.start_url, ['192x192', '512x512'].every(s => man.icons.some(i => i.sizes === s && fs.existsSync(path.join(KT, i.src))))],
     ['Kontoret', 'standalone', './', true]);
