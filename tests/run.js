@@ -311,7 +311,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     chip.wChipName({ token: 'vill', ids: [1], pick: 0, asText: true }),
   ], ['ville – vilja, dåtid', 'glass – ice cream, plural', 'Lisa – som text', 'vill – som text']);
   check('Skriv: focus is put back after a redraw', /const spot = wFocusSpot\(\);[\s\S]*?wFocusBack\(spot\);/.test(app), true);
-  check('Skriv: preview lines are images with the sentence as text', /role="img" aria-label="\$\{said\(x\.l\)\}"/.test(app), true);
+  check('Skriv: preview lines are groups with the sentence as text', /role="group" aria-label="\$\{said\(x\.l\)\}"/.test(app), true);
 }
 
 /* ---------- 5b. The new design, step 2c: Hänga gubbe (2026-11-26) ---------- */
@@ -1348,6 +1348,21 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [/id="hoverToggle"/.test(read('almanacka.html')), /wbHover\.say/.test(read('almanacka.html')), /wbHover\.set\(!wbHover\.on\(\)\)/.test(read('blissbitar.html')),
      /id="optHover"/.test(read('installningar.html'))],
     [false, true, true, true]);
+}
+
+/* ---------- 10e1. Skriv: write and click right on the page (2026-12-25) ---------- */
+{
+  const app = read('js/editor/app.js'), c = vm.createContext({});
+  const T = 'jag #12345 en ser.\n\nhej', wd = (t, off, o) => ({ token: t, ids: [1], off, end: off + t.length, ...o });
+  vm.runInContext('var W, inp = {}, $ = () => inp;' + app.slice(app.indexOf('function wIsCode'), app.indexOf('/** The place in the text nearest a point on the page')), c);
+  c.inp.value = T;
+  c.W = [wd('jag', 0), wd('#12345', 4, { code: 12345 }), wd('en', 11, { skip: true }), wd('ser', 14), wd('.', 17, { punct: true }), { br: true }, { br: true }, wd('hej', 20)];
+  const at = (p) => { const x = c.wPlaceOf(p); return [x.at, x.row, x.prev, x.next].join(' '); };
+  check('Skriv, the page: the caret finds the word being written, or its place between the shown words and rows',
+    [at(0), at(2), at(4), at(7), at(11), at(13), at(16), at(19), at(23)],
+    ['-1 0 -1 0', '0 0 0 1', '-1 0 0 1', '-1 0 1 3', '-1 0 1 3', '2 0 1 3', '3 0 3 4', '-1 1 -1 -1', '7 2 7 -1']);
+  check('Skriv, the page: words can be pressed there and never in what is copied, saved or printed',
+    [(app.match(/\{ at \}\)/g) || []).length, /if \(opts\.at\) hits\.push/.test(app)], [1, true]);
 }
 
 /* ---------- 10e2. Blissbitar in place of Formfamiljer (2026-12-25) ---------- */

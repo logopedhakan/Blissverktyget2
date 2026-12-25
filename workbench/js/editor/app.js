@@ -1720,6 +1720,7 @@ function wParse() {
     base += ln.length + 1;
   });
   const subs = [];
+  const pushPunct = (punct, at) => { [...punct].forEach((p, k) => { if (W_PUNCT[p]) W.push({ token: p, ids: [W_PUNCT[p]], pick: 0, ind: '', asText: false, punct: true, off: at + k, end: at + k + 1 }); }); };
   toks.forEach(({ raw, off }, i) => {
     if (raw === '\u21B5') { W.push({ br: true, token: '\u21B5', off }); return; }
     const m = raw.match(/^(.*?)([?!.,]*)$/);
@@ -1741,7 +1742,7 @@ function wParse() {
         break;
       }
       subs.push({ off, raw: word, rep: '' });
-      for (const p of punct) if (W_PUNCT[p]) W.push({ token: p, ids: [W_PUNCT[p]], pick: 0, ind: '', asText: false, punct: true });
+      pushPunct(punct, off + word.length);
       return;
     }
     const mcode = word.match(/^#(\d+)$/);
@@ -1752,16 +1753,16 @@ function wParse() {
         const wl = wWriteLang(), std = BLISS_DATA.find(x => x.id === sym.id), own = std && std.n === sym.n && wl !== 'en' && BLISS_GLOSSES[wl] && BLISS_GLOSSES[wl][sym.id];
         const gw = (own || displayGloss(sym)).split(',')[0].replace(/_/g, ' ').trim();
         if (!/\s/.test(gw)) subs.push({ off, raw: word, rep: gw });
-        W.push(wKeepCode({ token: gw, code: sym.id, ids: [sym.id], pick: 0, ind: '', label: gw, autoLabel: true, asText: false, off }, prev));
+        W.push(wKeepCode({ token: gw, code: sym.id, ids: [sym.id], pick: 0, ind: '', label: gw, autoLabel: true, asText: false, off, end: off + word.length }, prev));
       } else {
-        W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off });
+        W.push({ token: word, ids: [], pick: 0, ind: '', asText: true, off, end: off + word.length });
       }
-      for (const p of punct) if (W_PUNCT[p]) W.push({ token: p, ids: [W_PUNCT[p]], pick: 0, ind: '', asText: false, punct: true });
+      pushPunct(punct, off + word.length);
       return;
     }
     if (word && wGlosorOn()) {
       // resolved for the whole sentence below (wResolveGlosor): phrases, "ska" + verb, articles
-      W.push({ token: word, raw, off, pending: true });
+      W.push({ token: word, raw, off, end: off + word.length, pending: true });
     } else if (word) {
       const old = prev[W.length];
       const lower = word.toLowerCase();
@@ -1796,7 +1797,7 @@ function wParse() {
         }
         fuzzy = ids.length > 0;
       }
-      if (old && old.token === word) { old.off = off; W.push(old); }
+      if (old && old.token === word) { old.off = off; old.end = off + word.length; W.push(old); }
       // A fuzzy hit is a guess and must not render as a symbol on its own:
       // it starts as text; the chooser offers the guesses, and a pick (yours
       // or the AI's) is what promotes it to a symbol. A REMEMBERED pick is a
@@ -1806,12 +1807,12 @@ function wParse() {
         const mem = wPickOf(word);
         if (mem === 'text' && ids.length) asText = true;
         else if (typeof mem === 'number' && ids.includes(mem)) { pick = ids.indexOf(mem); asText = false; }
-        const nw = { token: word, ids, pick, ind: '', asText, fuzzy: fuzzy && asText, keyOf, off, an };
+        const nw = { token: word, ids, pick, ind: '', asText, fuzzy: fuzzy && asText, keyOf, off, end: off + word.length, an };
         wApplyAnalysis(nw);
         W.push(nw);
       }
     }
-    for (const p of punct) if (W_PUNCT[p]) W.push({ token: p, ids: [W_PUNCT[p]], pick: 0, ind: '', asText: false, punct: true });
+    pushPunct(punct, off + word.length);
   });
   // resolve before a substitution re-parses: the form codes are on the words by then
   if (wGlosorOn()) wResolveGlosor(prev);
@@ -2201,13 +2202,14 @@ function wTextW(t, fs) {
 function wSlotW(w, box, fs, roomy) {
   return roomy && !w.punct ? Math.max(box.vw, wTextW(w.label || w.token, fs) + fs * 0.5) : box.vw;
 }
-// opts.text: the words' size in % (else Write's own), opts.roomy: as above
+// opts.text: the words' size in % (else Write's own), opts.roomy: as above,
+// opts.at: word → its number in W, for the page on the screen only: every word can be pressed there
 function wLineSVG(words, unit = 14, withLabels = true, opts = {}) {
   if (!words.length) return null;
   const textPct = opts.text ?? WS.text;
   if (textPct <= 0) withLabels = false;
   const fs = 260 * (textPct / 100), pad = 80, roomy = !!opts.roomy && withLabels;
-  let cursor = 0, parts = [], labels = [];
+  let cursor = 0, parts = [], labels = [], hits = [];
   let minY = 1e9, maxY = -1e9, maxX = 0;
   words.forEach((w, i) => {
     const els = wWordEls(w); if (!els.length) return;
@@ -2216,8 +2218,9 @@ function wLineSVG(words, unit = 14, withLabels = true, opts = {}) {
     const slot = wSlotW(w, box, fs, roomy);
     const dx = cursor * 100 + gap * 100 + (slot - box.vw) / 2 - box.vx;
     const body = (box.svg.match(/<\/style>([\s\S]*)<\/svg>/) || [, ''])[1];
-    parts.push(`<g transform="translate(${dx.toFixed(1)} 0)">${body}</g>`);
-    if (withLabels && !w.punct) labels.push({ x: dx + box.vx + box.vw / 2, t: w.label || w.token });
+    parts.push(`<g${w.edit ? ' class="wpEdit"' : ''} transform="translate(${dx.toFixed(1)} 0)">${body}</g>`);
+    if (opts.at) hits.push({ i: opts.at.get(w.src || w), l: dx + box.vx, r: dx + box.vx + box.vw, t: w.label || w.token });
+    if (withLabels && !w.punct && !w.edit) labels.push({ x: dx + box.vx + box.vw / 2, t: w.label || w.token });
     minY = Math.min(minY, box.vy); maxY = Math.max(maxY, box.vy + box.vh);
     cursor = cursor + gap + slot / 100;
     maxX = cursor * 100;
@@ -2237,9 +2240,11 @@ function wLineSVG(words, unit = 14, withLabels = true, opts = {}) {
     left = Math.min(left, l.x - half); right = Math.max(right, l.x + half);
   }
   const vx = left - pad, vw = right - left + 2 * pad;
+  const air = Math.min(60, WS.gap * 25);       // round the symbol, with room to click between two words
+  const press = hits.map(h => `<rect class="wpHit" data-w="${h.i}" role="button" aria-label="${escXml(h.t).replace(/"/g, '&quot;')}" x="${(h.l - air).toFixed(1)}" y="${vy + 20}" width="${(h.r - h.l + 2 * air).toFixed(1)}" height="${(vh - 40).toFixed(1)}" rx="80"/>`).join('');
   const scale = unit / 100;
   const ink = exportInk();
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${(vw * scale).toFixed(1)}" height="${(vh * scale).toFixed(1)}" viewBox="${vx} ${vy} ${vw} ${vh}" stroke="${ink}" stroke-width="${WS.pen}" stroke-linecap="round" stroke-linejoin="round" style="color:${ink}"><style>.bfill{fill:${ink}}</style>${parts.join('')}${texts}</svg>`,
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${(vw * scale).toFixed(1)}" height="${(vh * scale).toFixed(1)}" viewBox="${vx} ${vy} ${vw} ${vh}" stroke="${ink}" stroke-width="${WS.pen}" stroke-linecap="round" stroke-linejoin="round" style="color:${ink}"><style>.bfill{fill:${ink}}</style>${parts.join('')}${texts}${press}</svg>`,
            w: vw * scale, h: vh * scale };
 }
 
@@ -2249,7 +2254,7 @@ function wLines(maxUnits = W_WRAP_UNITS, opts = {}) {
   const lines = [[]];
   const textPct = opts.text ?? WS.text, roomy = !!opts.roomy && textPct > 0, fs = 260 * (textPct / 100);
   let cursor = 0;
-  for (const w of W) {
+  for (const w of opts.words || W) {
     if (w.br) { lines.push([]); cursor = 0; continue; }
     const els = wWordEls(w); if (!els.length) continue;
     const wUnits = wSlotW(w, wSvgBox(els, 4), fs, roomy) / 100;
@@ -2280,42 +2285,201 @@ function wDocSVG(unit = 18, withLabels = true) {
 }
 
 function wRenderPreview() {
-  const pv = $('wPreview');
+  const pv = $('wPreview'), inp = $('wInput');
   // wrap where the SCREEN ends, not at a fixed width — big symbols get fewer
   // squares per line instead of a sideways scroll
   const availPx = ($('wPreviewWrap') && $('wPreviewWrap').clientWidth || 900) - 76;
   const maxU = Math.max(16, availPx / WS.unit);
-  const items = (W.length ? wLines(maxU) : [])
-    .map(l => ({ l, r: wLineSVG(l, WS.unit, true) }))
+  const pl = wpWriting() && inp.selectionStart === inp.selectionEnd ? wPlaceOf(inp.selectionStart) : null;
+  // the word being written on the page is letters until the space after it
+  const words = pl && pl.at >= 0 ? W.map((w, i) => (i === pl.at ? { token: inp.value.slice(w.off, w.end), ids: [], pick: 0, ind: '', asText: true, edit: true, src: w } : w)) : W;
+  const at = new Map(W.map((w, i) => [w, i])), rowOf = new Map();
+  let row = 0; for (const w of W) { if (w.br) row++; else rowOf.set(w, row); }
+  const items = (W.length ? wLines(maxU, { words }) : [])
+    .map(l => ({ l: l.map(w => w.src || w), r: wLineSVG(l, WS.unit, true, { at }) }))
     .filter(x => x.r);
   W_PREV_LINES = items.map(x => x.l);
-  if (!items.length) {
-    pv.innerHTML = `<span style="color:var(--dim);font-size:13px">${tr('The text appears here', 'Texten visas här')}</span>`;
+  const emptyRow = pl && pl.at < 0 && pl.prev < 0 && pl.next < 0;      // the caret on a row without words
+  if (!items.length && !emptyRow) {
+    pv.innerHTML = `<span style="color:var(--dim);font-size:13px">${tr('Click here and write', 'Klicka här och skriv')}</span>`;
+    wpMarks();
     return;
   }
-  // each line is an image whose text alternative is the sentence (2026-11-12)
+  // each line is a group whose text alternative is the sentence (2026-11-12), its words are buttons
   const said = (l) => escXml(l.map(w => w.label || w.token).join(' ').replace(/ ([.,!?:;])/g, '$1'));
-  pv.innerHTML = items.map(x =>
-    `<div role="img" aria-label="${said(x.l)}">${x.r.svg.replace(/stroke="[^"]*"/, 'stroke="currentColor"').replace(/style="color:[^"]*"/, '').replace(/\.bfill\{fill:[^}]*\}/, '.bfill{fill:currentColor}')}</div>`).join('');
+  const html = items.map(x =>
+    `<div class="wpRow" role="group" aria-label="${said(x.l)}">${x.r.svg.replace(/stroke="[^"]*"/, 'stroke="currentColor"').replace(/style="color:[^"]*"/, '').replace(/\.bfill\{fill:[^}]*\}/, '.bfill{fill:currentColor}')}</div>`);
+  if (emptyRow) {
+    const k = items.findIndex(x => rowOf.get(x.l[0]) > pl.row);
+    html.splice(k < 0 ? html.length : k, 0, `<div class="wpLine" style="height:${WS.unit * 20}px"></div>`);
+  }
+  pv.innerHTML = html.join('');
   wScrollToCaret();
+  wpMarks();
 }
 /* the preview follows the pen: scroll to the rendered line that holds the
    word under the caret (PeO + Håkan, 2026-09-09) */
 let W_PREV_LINES = [];
 function wScrollToCaret() {
   const pv = $('wPreview');
-  if (!W_PREV_LINES.length || !pv.children.length) return;
+  if (!W_PREV_LINES.length || !pv.children.length || pv.querySelector('.wpLine')) return;
   const sel = $('wInput').selectionStart ?? $('wInput').value.length;
   let target = null;
   for (const w of W) { if (w.br) continue; if ((w.off ?? 0) <= sel) target = w; else break; }
   if (!target) return;
   const idx = W_PREV_LINES.findIndex(l => l.includes(target));
-  const div = idx >= 0 && pv.children[idx];
+  const div = idx >= 0 && pv.querySelectorAll('.wpRow')[idx];
   if (!div || !div.scrollIntoView) return;
   const wrap = $('wPreviewWrap');
   // a line taller than the window shows its TOP (symbols first, labels after)
   div.scrollIntoView({ block: div.offsetHeight > wrap.clientHeight ? 'start' : 'nearest' });
 }
+
+/* ---- writing and clicking right on the page (Håkan, 2026-12-25), as on the big slide in
+   Bildspel. A click on a word opens its choices, a click beside the words puts a caret there.
+   The keys go to the text field, so a screen keyboard, dictation, paste and undo work as
+   before. wpOn = the caret was put on the page and not in the text field. */
+let wpOn = false, wpEntering = false, wpPad = null, wpSel = '';
+function wpWriting() { return wpOn && document.activeElement === $('wInput'); }
+function wIsCode(w) { return !w.br && !w.punct && w.code != null && $('wInput').value[w.off] === '#'; }   // "#12345": one symbol, never opened up
+/** Where place p of the text is: the word being written there (at), or the shown words on either side in its row. */
+function wPlaceOf(p) {
+  const at = W.findIndex(w => !w.br && !w.punct && !wIsCode(w) && w.off < p && p <= w.end);
+  const row = $('wInput').value.slice(0, p).split('\n').length - 1;
+  let r = 0, prev = -1, next = -1;
+  W.forEach((w, i) => {
+    if (w.br) r++;
+    else if (r === row && !w.skip) { if (w.off < p) prev = i; else if (next < 0) next = i; }
+  });
+  return { at, row, prev, next };
+}
+/** The place in the text nearest a point on the page. */
+function wpFrom(x, y) {
+  const v = $('wInput').value;
+  const hits = [...$('wPreview').querySelectorAll('.wpHit')].map(e => ({ w: W[+e.dataset.w], r: e.getBoundingClientRect() }));
+  if (!hits.length || y > Math.max(...hits.map(h => h.r.bottom)) + 4) return v.length;
+  const far = (h) => Math.max(h.r.top - y, y - h.r.bottom, 0);
+  const near = hits.reduce((a, h) => (far(h) < far(a) ? h : a));
+  const line = hits.filter(h => Math.abs(h.r.top - near.r.top) < 4);
+  const after = line.find(h => x < (h.r.left + h.r.right) / 2);
+  if (after) return after.w.off;
+  const e = line[line.length - 1].w.end;
+  return v[e] === ' ' ? e + 1 : e;
+}
+/** Start writing on the page at place p. A new word gets room of its own: a space is put
+    beside the caret, and taken away again if nothing is written. */
+function wpWriteAt(p) {
+  const t = $('wInput');
+  wpUnpad();
+  p = Math.min(p, t.value.length);
+  wOpen = -1;
+  wpOn = wpEntering = true; t.focus({ preventScroll: true }); wpEntering = false;
+  t.setSelectionRange(p, p);
+  const ink = (c) => c !== undefined && /\S/.test(c), before = t.value[p - 1], after = t.value[p];
+  const end = ink(before) && (after === undefined || after === '\n'), start = !ink(before) && ink(after);
+  if (end || start) {
+    const was = t.value;
+    if (!document.execCommand('insertText', false, ' ')) t.setRangeText(' ', p, p);     // Ctrl+Z goes on working
+    wpPad = { was, now: t.value, at: p };
+    if (end) p++;
+    t.setSelectionRange(p, p);
+  }
+  wParse();
+}
+function wpUnpad() {
+  const q = wpPad, t = $('wInput'); wpPad = null;
+  if (!q || t.value !== q.now) return;
+  const p = t.selectionStart - (t.selectionStart > q.at ? 1 : 0);
+  t.value = q.was; t.setSelectionRange(p, p);
+  for (const w of W) if (w.off > q.at) { w.off--; if (w.end != null) w.end--; }    // the words are the same, one step back
+  wMarksOf();
+}
+/** The caret on the page, the open word and the selected ones. */
+function wpMarks() {
+  const pv = $('wPreview'), t = $('wInput'), a = t.selectionStart, b = t.selectionEnd, on = wpWriting();
+  wpSel = a + ',' + b;
+  $('wPreviewWrap').classList.toggle('writing', on); $('wInBox').classList.toggle('onPage', wpOn);
+  for (const e of pv.querySelectorAll('.wpHit')) {
+    const i = +e.dataset.w, w = W[i];
+    e.classList.toggle('on', i === wOpen);
+    e.classList.toggle('sel', on && a !== b && w.off < b && w.end > a);
+  }
+  const old = pv.querySelector('.wpCaret'); if (old) old.remove();
+  if (!on || a !== b) return;
+  const pl = wPlaceOf(a), hit = (i) => (i < 0 ? null : pv.querySelector('.wpHit[data-w="' + i + '"]'));
+  const tx = pv.querySelector('.wpEdit text'), pe = hit(pl.at >= 0 ? pl.at : pl.prev), ne = hit(pl.next), by = pe || ne, line = pv.querySelector('.wpLine');
+  let x, top, h;
+  if (by) {
+    const svg = by.ownerSVGElement, r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = r.height / vb.height;
+    top = r.top + (250 - vb.y) * k; h = 1450 * k;
+    const pr = pe && pe.getBoundingClientRect(), nr = ne && ne.getBoundingClientRect(), half = WS.gap * 50 * k;
+    if (tx && pl.at >= 0) {
+      const n = Math.min(a - W[pl.at].off, tx.getNumberOfChars()), m = tx.getScreenCTM(), box = tx.getBBox();
+      x = m.a * (box.x + (n ? tx.getSubStringLength(0, n) : 0)) + m.e;
+    } else if (pr && nr && pe.ownerSVGElement === ne.ownerSVGElement) x = (pr.right + nr.left) / 2;
+    else x = pr ? pr.right + half / 2 : nr.left - half / 2;
+  } else if (line) { const r = line.getBoundingClientRect(); x = r.left + 6; top = r.top + r.height * 0.1; h = r.height * 0.75; }
+  else return;
+  const o = pv.getBoundingClientRect(), c = document.createElement('div');
+  c.className = 'wpCaret';
+  c.style.left = Math.max(4, x - o.left) + 'px'; c.style.top = top - o.top + 'px'; c.style.height = h + 'px';
+  pv.appendChild(c);
+  c.scrollIntoView({ block: h > $('wPreviewWrap').clientHeight ? 'start' : 'nearest', inline: 'nearest' });
+}
+// the focus stays in the writing while the page is pressed (its scroll bars work as usual)
+$('wPreviewWrap').addEventListener('mousedown', (ev) => {
+  const el = $('wPreviewWrap'), r = el.getBoundingClientRect();
+  if (ev.clientX < r.left + el.clientWidth && ev.clientY < r.top + el.clientHeight) ev.preventDefault();
+});
+$('wPreviewWrap').addEventListener('click', (ev) => {
+  if (ev.detail > 1) return;                     // a double click is one
+  const hit = ev.target.closest('.wpHit');
+  if (!hit) { wpWriteAt(wpFrom(ev.clientX, ev.clientY)); return; }
+  const i = +hit.dataset.w, t = $('wInput');
+  if (!WS.chooser) { wpWriteAt(W[i].end); return; }     // the choices are switched off: write in the word
+  if (document.activeElement === t) t.blur();
+  t.setSelectionRange(W[i].end, W[i].end);       // the page stays at the word
+  wOpen = wOpen === i ? -1 : i; wFocusNext = wOpen === i ? 'chooser' : null;
+  wRender();
+});
+$('wInput').addEventListener('pointerdown', () => { if (wpOn) { wpOn = false; wpUnpad(); wRenderPreview(); } });
+$('wInput').addEventListener('focus', (ev) => { if (wpEntering || !wpOn) return; if (ev.relatedTarget) wpOn = false; wRenderPreview(); });
+// only the page is drawn again: a button that is being pressed stays where it is
+$('wInput').addEventListener('blur', () => { if (wpOn) { wpUnpad(); wRenderPreview(); setTimeout(wNoSymBar, 300); } });
+$('wInput').addEventListener('input', () => { wpPad = null; });
+document.addEventListener('selectionchange', () => {
+  const t = $('wInput');
+  if (wpWriting() && !wParseT && wpSel !== t.selectionStart + ',' + t.selectionEnd) { wNoSymBar(); wRenderPreview(); }
+});
+$('wInput').addEventListener('keydown', (ev) => {
+  if (!wpWriting()) return;
+  const t = $('wInput'), k = ev.key, go = (p) => { ev.preventDefault(); t.setSelectionRange(p, p); wRenderPreview(); };
+  if (k === 'Escape') { ev.preventDefault(); ev.stopPropagation(); t.blur(); return; }
+  if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.isComposing) return;
+  if (/^(Arrow|Backspace|Delete)/.test(k) || W.some(wIsCode)) wFlushParse();       // the words as they are typed
+  const a = t.selectionStart, b = t.selectionEnd, codes = W.filter(wIsCode);
+  if (k.length === 1 || k === 'Backspace' || k === 'Delete') {
+    // a symbol from the list is taken away whole, and nothing is written into its number
+    if (a !== b) { t.setSelectionRange(Math.min(a, ...codes.filter(w => w.off < a && a < w.end).map(w => w.off)), Math.max(b, ...codes.filter(w => w.off < b && b < w.end).map(w => w.end))); return; }
+    const inside = codes.find(w => w.off < a && a <= w.end), hit = k === 'Backspace' ? inside : k === 'Delete' ? codes.find(w => w.off <= a && a < w.end) : null;
+    if (hit) { t.setSelectionRange(hit.off, hit.end); return; }
+    if (k.length === 1 && /[^\s.,!?]/.test(k)) {
+      if (inside) { t.setRangeText(' ', inside.end, inside.end); t.setSelectionRange(inside.end + 1, inside.end + 1); }
+      else if (codes.some(w => w.off === a)) t.setRangeText(' ', a, a, 'start');
+    }
+    return;
+  }
+  if (ev.shiftKey) return;
+  const v = t.value;
+  if (a === b && k === 'ArrowLeft') { const w = codes.find(w => w.off < a && a <= w.end + (v[w.end] === ' ' ? 1 : 0)); if (w) go(w.off); return; }
+  if (a === b && k === 'ArrowRight') { const w = codes.find(w => w.off <= a && a < w.end); if (w) go(w.end + (v[w.end] === ' ' ? 1 : 0)); return; }
+  if (k !== 'ArrowUp' && k !== 'ArrowDown') return;
+  // up and down go by the lines on the page
+  const c = $('wPreview').querySelector('.wpCaret')?.getBoundingClientRect(); if (!c) return;
+  const up = k === 'ArrowUp', y = (c.top + c.bottom) / 2;
+  const ys = [...$('wPreview').querySelectorAll('.wpHit')].map(e => e.getBoundingClientRect()).filter(r => (up ? r.bottom < y : r.top > y)).map(r => (r.top + r.bottom) / 2);
+  go(ys.length ? wpFrom(c.left, up ? Math.max(...ys) : Math.min(...ys)) : up ? 0 : v.length);
+});
 
 function setWriting(on) {
   document.body.classList.toggle('writing', on);
@@ -2509,7 +2673,9 @@ const wNoSymList = () => W.reduce((a, w, i) => (wNoSym(w) ? a.concat(i) : a), []
 function wNoSymBar() {
   const bar = $('wNoSymBar');
   if (!bar) return;
-  const list = wNoSymList(), k = list.indexOf(wOpen), n = list.length;
+  // a word being written on the page is not finished: the bar waits, so the page stays still
+  const now = wpWriting() ? wPlaceOf($('wInput').selectionStart).at : -1;
+  const list = wNoSymList().filter(i => i !== now), k = list.indexOf(wOpen), n = list.length;
   bar.hidden = !n;
   $('wNoSymCount').textContent = k >= 0
     ? tr(`Word ${k + 1} of ${n} without a symbol`, `Ord ${k + 1} av ${n} utan symbol`)

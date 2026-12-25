@@ -366,6 +366,18 @@ body.writing #editor{display:none}
 /* the writing surface is a full-width PAGE, not a floating card — lines start
    at the left margin like a document (PeO 2026-09-09) */
 #wPreview{background:var(--stage);border-radius:10px;box-shadow:var(--shadow);padding:16px 26px;width:100%;margin:auto}
+/* writing and clicking right on the page (2026-12-25) */
+#wPreviewWrap{cursor:text}
+#wPreview{position:relative}
+#wPreviewWrap.writing #wPreview{outline:3px solid var(--accent);outline-offset:-3px}
+#wInBox.onPage #wInput:focus,#wInBox.onPage #wInput:focus-visible{outline:none}
+.wpHit{fill:transparent;stroke:none;cursor:pointer}
+.wpHit:hover,.wpHit.wb-looking{stroke:var(--accent);stroke-width:30}
+.wpHit.on{stroke:var(--accent);stroke-width:50}
+.wpHit.sel{fill:var(--accent);fill-opacity:.25}
+.wpCaret{position:absolute;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--accent);pointer-events:none;animation:wpCaret 1.1s steps(1) infinite}
+@keyframes wpCaret{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.wpCaret{animation:none}}
 /* the tools under the page: Dokument · Dela · Skicka till (2026-11-26) */
 #wTools{display:flex;gap:var(--s2) var(--s5);align-items:flex-end;flex-wrap:wrap;padding:8px 14px 10px;border-top:1px solid var(--rule-soft)}
 #wHint{font-size:11.5px;color:var(--dim);margin-left:auto;flex:1 1 14em;text-align:right;align-self:center}
