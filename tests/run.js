@@ -1343,7 +1343,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   // Bildspel (2026-12-10): "Klistra in bild" reads a picture from the clipboard; Ctrl+V still works
   const bsPaste = read('bildspel.html');
   check('Bildspel: a Paste button (picture or text) under the slide and on an empty slide, with the keys as the way back',
-    [/<div id="stageBar">[\s\S]*?<button id="btnPaste" class="tb"[^>]*><span class="bi" data-bliss="std:paste">[\s\S]*?<\/div>/.test(bsPaste) && !/<div id="controls">[\s\S]*?id="btnPaste"[\s\S]*?id="dirRow"/.test(bsPaste)
+    [/<div id="stageBar"[^>]*>[\s\S]*?<button id="btnPaste"[^>]*><span class="bIcon">[\s\S]*?<\/div>/.test(bsPaste) && !/<div id="controls">[\s\S]*?id="btnPaste"[\s\S]*?id="dirRow"/.test(bsPaste)
        && /<button id="ctaPaste" class="tb cta"/.test(bsPaste) && /\$\('ctaPaste'\)\.onclick = pasteClip;/.test(bsPaste), /\$\('btnPaste'\)\.onclick = pasteClip;/.test(bsPaste) && /function pasteText\(t\)/.test(bsPaste),
      /navigator\.clipboard\.read\(\)/.test(bsPaste), /window\.addEventListener\('paste'/.test(bsPaste), /paste: '<path/.test(read('js/shared/ikoner.js'))],
     [true, true, true, true, true]);
@@ -1477,6 +1477,15 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const bits = read('blissbitar.html');
   check('Skriv: Peka, Läs upp and Töm have the same pictures as in Blissbitar',
     [['wHover', 'bHover'], ['wSpeak', 'bSpeak'], ['wClear', 'bNew']].filter(([s, b]) => !pic(html, s) || pic(html, s) !== pic(bits, b)), []);
+  // 2026-12-26: the same row in Bildspel; To Skriv is the last key beside Blissbitar's keyboard
+  const show = read('bildspel.html'), bar = show.slice(show.indexOf('<div id="stageBar"'), show.indexOf('<aside class="col" aria-label="Innehåll och utseende"'));
+  const same = [['wHover', 'btnHover'], ['wSpeak', 'btnSpeak'], ['wToStart', 'btnToStart'], ['wToEnd', 'btnToEnd'], ['wCopy', 'btnCopy'], ['wPaste', 'btnPaste'], ['wFam', 'btnFam'],
+    ['wErase', 'btnErase'], ['wEraseWord', 'btnEraseWord'], ['wClear', 'btnClear']];
+  check("Bildspel: the row under the slide is Skriv's — the same buttons in the same order, with the same pictures",
+    [[...bar.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), same.filter(([s, b]) => s !== 'wFam' && (!pic(html, s) || pic(html, s) !== pic(show, b)))], [same.map(x => x[1]), []]);
+  check("Bildspel and Skriv: Blissbitar opens over the page and its text is added last",
+    [/blissbitar\.html\?iskriv=1&till=bildspel/.test(show), /pasteText\(String\(m\.text\)\.trim\(\)\)/.test(show), /ev\.origin !== location\.origin \|\| ev\.source !== \$\('famFrame'\)\.contentWindow/.test(show)], [true, true, true]);
+  check('Blissbitar: To Skriv is to the right of the keyboard, after Empty', [bits.indexOf('id="kb"') < bits.indexOf('id="bNew"') && bits.indexOf('id="bNew"') < bits.indexOf('id="bSkriv"'), (bits.match(/id="bSkriv"/g) || []).length], [true, 1]);
   {
     const src = app.slice(app.indexOf('function wEraseRange'), app.indexOf('function wEraseNow'));
     const erase = (v, a, word, b = a) => {
@@ -1488,6 +1497,12 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
       [erase('jag ser', 7, false), erase('jag #123 ', 9, false), erase('jag ser katt', 4, false, 8), erase('', 0, false),
        erase('jag tycker om katter', 14, true), erase('jag ser', 6, true), erase('jag\n', 4, true), erase('jag ser', 0, true)],
       ['jag se|', 'jag |', 'jag |katt', '|', 'jag |katter', 'jag |', 'jag|', '|jag ser']);
+    const bsrc = show.slice(show.indexOf('function eraseRange'), show.indexOf('function eraseNow'));
+    const er = new Function(bsrc + ';return eraseRange')(), W = (v) => [...v.matchAll(/tycker om|\S+/g)].map(m => ({ off: m.index, end: m.index + m[0].length, code: m[0][0] === '#' ? 1 : null }));
+    check('Bildspel: Sudda and Sudda ord take the same as in Skriv',
+      [['jag ser', 7, 7, false], ['jag #123 ', 9, 9, false], ['jag ser katt', 4, 8, false], ['', 0, 0, false], ['jag tycker om katter', 14, 14, true], ['jag ser', 6, 6, true], ['jag\n', 4, 4, true]]
+        .map(([v, a, b, w]) => { const [x, y] = er(v, W(v), a, b, w); return v.slice(0, x) + '|' + v.slice(y); }),
+      ['jag se|', 'jag |', 'jag |katt', '|', 'jag |katter', 'jag |', 'jag|']);
   }
   // Editera: the save is the one primary action above the canvas
   const ed = html.slice(html.indexOf('<section id="editor"'), html.indexOf('</section>', html.indexOf('<section id="editor"')));

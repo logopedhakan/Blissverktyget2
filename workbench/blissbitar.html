@@ -22,10 +22,10 @@ try { const t = localStorage.getItem('wb-theme'); if (t === 'light' || t === 'da
    whole form family. Over it the word suggestions, and at the top the writing area. */
 :root{--cm:1cm;      /* corrected under ⚙ when the screen does not show true centimetres */
   --head:64px;       /* the top bar's height, measured by the script */
-  --cols:12;--rows:2;--sidegap:4px;--write:max(33.333dvh,210px);
+  --cols:12;--rows:2;--ends:3;--sidegap:4px;--write:max(33.333dvh,210px);
   /* a narrow or low window: the keys shrink so that all of them show and at least
      one row of words fits (118 px = one row and some air) */
-  --key:max(28px,min(calc(var(--cm)*2),calc((100vw - 12px - 2*var(--sidegap))/(var(--cols) + 2)),calc((100dvh - var(--head) - var(--write) - 118px)/var(--rows))))}
+  --key:max(28px,min(calc(var(--cm)*2),calc((100vw - 24px - 2*var(--sidegap))/(var(--cols) + var(--ends))),calc((100dvh - var(--head) - var(--write) - 118px)/var(--rows))))}
 html,body{height:100%}
 body{line-height:1.35;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 [hidden]{display:none !important}
@@ -100,6 +100,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 
 /* the keyboard. Beside it: Point over Read aloud on the left, Clear over Empty on the right */
 #kbWrap{flex:none;display:flex;justify-content:center;align-items:center;gap:var(--sidegap);padding:8px 0 0;background:var(--panel-2);border-top:1px solid var(--rule)}
+/* To Skriv: the big key at the far right, a small space from the others (Håkan, 2026-12-26) */
+#kbEnd{flex:none;display:flex;align-items:center;gap:12px}
+#bSkriv{height:calc(var(--key)*2);gap:6%}
+#bSkriv .wbi{margin:0;flex-direction:column;gap:6px}
+#bSkriv .wbi svg{width:auto;height:calc(var(--key)*.42);max-width:none;max-height:none}
+#bSkriv .lbl{font-size:calc(var(--key)*.21);line-height:1.15;white-space:normal;text-align:center}
 /* eye control: the pause button beside the words, not over the keyboard */
 html.wb-oga #wbDwellPause{bottom:auto;top:calc(var(--head) + var(--write) + 6px)}
 html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
@@ -129,7 +135,13 @@ html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
 #dlg footer{font-size:11.5px;color:var(--dim);margin-top:16px}
 
 @media (max-width:640px){
-  :root{--cols:6;--rows:4;--write:max(30dvh,215px)}
+  :root{--cols:6;--rows:4;--ends:2;--write:max(30dvh,215px)}
+  /* no room for a column more: under Clear and Empty */
+  #kbEnd{flex-direction:column;gap:8px}
+  #bSkriv{height:var(--key);gap:2%}
+  #bSkriv .wbi{flex-direction:row;gap:1px}
+  #bSkriv .wbi svg{height:calc(var(--key)*.28)}
+  #bSkriv .lbl{font-size:calc(var(--key)*.19)}
   body > header{padding:6px 10px;gap:6px}
   #write{grid-template-columns:1fr;grid-template-rows:52px minmax(0,1fr) auto;gap:6px;padding:4px 10px 8px}
   #tools{flex-direction:row}
@@ -166,7 +178,6 @@ html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
     <textarea id="txt" aria-label="Text" placeholder="Skriv texten här…" data-en-ph="Write the text here…" spellcheck="false"></textarea>
     <div id="sheet" aria-label="Blisstext" data-en-aria="Bliss text"></div>
     <div id="tools">
-      <button id="bSkriv" class="primary" data-en="To Write →">Till Skriv →</button>
       <button id="bImg" data-en="Copy image">Kopiera bild</button>
       <button id="bTxt" data-en="Copy text">Kopiera text</button>
     </div>
@@ -191,9 +202,12 @@ html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
       <button id="bSpeak" class="key side" title="Läs upp texten" data-en-title="Read the text aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span class="lbl" data-en="Read">Läs upp</span></button>
     </div>
     <div id="kb" role="group" aria-label="Tangentbord med symboldelar" data-en-aria="Keyboard with symbol parts"></div>
+    <div id="kbEnd">
     <div id="kbRight">
       <button id="bClear" class="key side" title="Rensa valda delar" data-en-title="Clear the chosen parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-en="Clear">Rensa val</span></button>
       <button id="bNew" class="key side" title="Töm skrivytan" data-en-title="Empty the writing area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5 7.5 20h9l1-13.5M10.2 10.2l.3 6.3M13.8 10.2l-.3 6.3"/></svg><span data-en="Empty">Töm</span></button>
+    </div>
+    <button id="bSkriv" class="key side primary" title="Lägg texten sist i Skriv" data-en-title="Add the text at the end in Write"><span class="lbl" data-en="To Write">Till Skriv</span></button>
     </div>
   </section>
 </main>
@@ -275,6 +289,11 @@ const store = {
 /* inside Skriv's overlay (blissbitar.html?iskriv=1): the text goes straight to the Skriv
    page around us. It starts empty there and leaves Blissbitar's own saved text alone. */
 const IN_SKRIV = new URLSearchParams(location.search).get('iskriv') === '1' && window.parent !== window;
+// the same overlay in Bildspel: the text goes last on the slide (2026-12-26)
+if (IN_SKRIV && new URLSearchParams(location.search).get('till') === 'bildspel') {
+  $('bSkriv').querySelector('.lbl').textContent = tr('To Slideshow', 'Till Bildspel');
+  $('bSkriv').title = tr("Add the text at the end of the slide's text", 'Lägg texten sist på sidan i Bildspel');
+}
 const say = (m) => { $('msg').textContent = m; };
 
 /* the symbols: line thickness in hundredths of a unit, spacing in units, as in Bildspel */

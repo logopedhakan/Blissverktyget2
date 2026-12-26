@@ -51,6 +51,7 @@ const WB_KEYMAP = [
     { id: 'btnUp', b: '17983', key: 'Alt+ArrowUp', sv: 'flytta upp sidan', en: 'move the slide up' },
     { id: 'btnDown', b: '13869', key: 'Alt+ArrowDown', sv: 'flytta ner sidan', en: 'move the slide down' },
     { id: 'btnImg', b: '16172', key: 'Alt+B', sv: 'välj bild', en: 'choose a picture' },
+    { id: 'btnFam', b: '16940,20572', key: 'Alt+O', sv: 'skriv med Blissbitar', en: 'write with Blissbitar' },
     { id: 'btnOpen', b: '15922', key: 'Ctrl+O', sv: 'öppna ett bildspel', en: 'open a slideshow' },
     { id: 'btnSave', b: '15143', key: 'Ctrl+S', sv: 'spara bildspelet', en: 'save the slideshow' },
     { id: 'btnSaveAs', b: '15143,23511', key: 'Ctrl+Shift+S', sv: 'spara som…', en: 'save as…' },

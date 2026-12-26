@@ -58,7 +58,7 @@ header .tools > .tb:focus-visible{outline-offset:-4px}
   header .tools > .tb{padding:4px 7px}
   #btnPlay.big{padding:8px 14px}
 }
-main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:0 18px 12px;min-height:0}
+main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:0 18px 12px;min-height:0}
 .colHead{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--ink)}
 .colHead #slideCount{font-weight:400;color:var(--dim)}
 .colHead .bi svg{height:20px}
@@ -190,8 +190,6 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 /* while a word is open, the slide is all the stage shows: no "add a picture" over it, no hint under it */
 .col:has(> #chooser:not([hidden])) #stageCta,.col:has(> #chooser:not([hidden])) > #hint{display:none}
 #dirRow{display:flex;gap:6px}
-#stageBar #btnPaste{font-size:16px;min-height:50px;padding:8px 20px}
-#stageBar #btnPaste .bi svg{height:26px}
 #snackUndo[hidden]{display:none}
 #dirRow #btnDir{flex:1;min-width:0;justify-content:flex-start;font-size:14px}
 #dirRow [hidden]{display:none}
@@ -207,7 +205,7 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;gap:14px;padding:
 #gallery .msg{grid-column:1/-1;font-size:12.5px;color:var(--dim);padding:4px}
 #fitNote{font-size:12.5px;color:var(--sel);font-weight:600}
 #saveNote{font-size:12px;color:var(--sel);display:none}
-#snack{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;
+#snack{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;
   background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);font-size:15px}
 #snack[hidden]{display:none}
 #snack .tb{background:var(--panel);color:var(--ink);font-weight:700;min-height:40px}
@@ -225,9 +223,31 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 #show.on ~ #showSpeak{display:block}
 #showSpeak[hidden]{display:none !important}
 #btnSpeak.speaking{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
-#stageBar{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-#stageBar #btnSpeak{font-size:16px;font-weight:700;min-height:50px;padding:8px 24px}
-#stageBar #btnSpeak .bi svg{height:28px}
+/* the row under the slides and the slide, as Skriv's under the page (index.html #wFoot): a picture over
+   the word, and one button's room between the groups — less where the row would not fit */
+#stageBar{grid-column:1/3;grid-row:2;display:flex;flex-wrap:wrap;gap:var(--s2) clamp(12px,calc((100% - 738px)/4),64px);align-items:center;
+  background:var(--panel);border:1px solid var(--rule);border-radius:var(--r3);padding:8px}
+main > aside:last-child{grid-column:3;grid-row:1/3}
+.tBtns{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tBtns > button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap;flex:none;
+  min-height:54px;min-width:64px;padding:5px 5px 4px;font-size:14px;line-height:1.1;font-weight:600;border-radius:var(--r2)}
+.tBtns > button[hidden]{display:none}
+/* too narrow for one row beside the panel: under all three columns */
+@media (max-width:1190px) and (min-width:901px){#stageBar{grid-column:1/-1}main > aside:last-child{grid-row:1}}
+@media (max-width:900px) and (min-width:601px){#stageBar{column-gap:8px}#stageBar .tBtns{gap:3px}#stageBar .tBtns > button{min-width:56px;padding-inline:3px;font-size:12.5px}}
+.bIcon{display:inline-block;line-height:0}
+.bIcon svg{height:26px;width:26px}
+#btnFam .bIcon{display:inline-flex;gap:2px}
+#btnFam .bIcon svg{width:auto;height:22px}
+#btnHover[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+@media (any-hover:none){#btnHover{display:none}}
+body > header .wbHoverBtn{display:none}    /* Peka is in the row */
+/* Blissbitar over the page, as in Skriv */
+#famOverlay{position:fixed;inset:0;z-index:55;background:var(--panel);display:flex;flex-direction:column}
+#famOverlay[hidden]{display:none}
+#famHead{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;border-bottom:1px solid var(--rule)}
+#famHead .grow{flex:1;color:var(--dim);font-size:13px}
+#famFrame{flex:1;border:0;width:100%;background:var(--bg)}
 #showCtl{position:fixed;right:14px;bottom:34px;z-index:61;display:none;gap:10px}
 #show.on ~ #showCtl{display:flex}
 #showCtl .tb{min-height:52px;padding:8px 16px;font-size:16px;background:rgba(255,255,255,.14);color:#eee;
@@ -304,7 +324,9 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 /* zoomed in or a small window: the slides become a strip on top, and the
    slide and the panel (picture folder included) stay side by side on screen */
 @media (max-width:900px) and (min-width:601px){
-  main{grid-template-columns:1fr 280px;grid-template-rows:auto minmax(0,1fr)}
+  main{grid-template-columns:1fr 280px;grid-template-rows:auto minmax(0,1fr) auto}
+  main > aside:last-child{grid-column:2;grid-row:2}
+  #stageBar{grid-column:1/-1;grid-row:3}
   main > aside:first-child{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:stretch}
   #docRow{flex:1 0 100%;flex-direction:row;align-items:center;gap:10px}
   #showTitle{max-width:320px}
@@ -317,7 +339,8 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
 /* phones: one column, the page scrolls */
 @media (max-width:600px){
   body{height:auto;min-height:100vh}
-  main{grid-template-columns:1fr}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  main > aside:last-child,#stageBar{grid-column:auto;grid-row:auto}
   #slides{flex-direction:row;overflow-x:auto;max-height:none}
   .thumb{min-width:140px}
   #stageWrap{aspect-ratio:var(--slide-ar, 16/9);flex:none}
@@ -376,15 +399,32 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     <!-- 2026-12-11: a word's choices (symbol, form, text) open here, under the slide — wide and in
          sight at once, the slide shrinking to make room — instead of below the words in the panel -->
     <div id="chooser" role="region" aria-label="Ordet" data-en-aria="The word" hidden></div>
-    <!-- 2026-11-19: read aloud under the slide it reads -->
-    <div id="stageBar">
-      <button id="btnSpeak" class="tb"><span class="bi" data-bliss="16728"></span><span class="lbl" data-en="Read aloud">Läs upp</span></button>
-      <!-- 2026-12-10: a picture or a text straight from the clipboard, always in sight under the slide (Ctrl+V still works) -->
-      <button id="btnPaste" class="tb" title="Klistra in en bild eller en text från urklipp (Ctrl+V)" data-en-title="Paste a picture or some text from the clipboard (Ctrl+V)"><span class="bi" data-bliss="std:paste"></span><span class="lbl" data-en="Paste">Klistra in</span></button>
-    </div>
     <div id="fitNote" hidden></div>
     <div id="hint" data-en="Click a word on the slide to change its symbol. Click beside the words to write. Drag in or paste a picture (Ctrl+V).">Klicka på ett ord på sidan för att byta symbol. Klicka bredvid orden för att skriva. Dra in eller klistra in en bild (Ctrl+V).</div>
   </section>
+    <!-- 2026-12-26: the same row as under the page in Skriv, with the same pictures and in the same order -->
+    <div id="stageBar" data-wb-group aria-label="Skriv och sudda" data-en-aria="Write and erase">
+      <div class="tBtns" role="group" aria-label="Läs upp" data-en-aria="Read aloud">
+        <button id="btnHover" aria-pressed="false" title="Läs upp det musen pekar på, i alla delar" data-en-title="Read aloud what the mouse points at, in every part"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="10.5" height="15.5" rx="5.25"/><path d="M7.75 8.5v3M16 9.7a4.2 4.2 0 0 1 0 6M18.7 7.2a7.8 7.8 0 0 1 0 11"/></svg></span><span class="lbl" data-en="Point">Peka</span></button>
+        <button id="btnSpeak" title="Läs upp sidan" data-en-title="Read the slide aloud"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg></span><span class="lbl" data-en="Read aloud">Läs upp</span></button>
+      </div>
+      <div class="tBtns" role="group" aria-label="Textmarkören" data-en-aria="Text cursor">
+        <button id="btnToStart" title="Sätt textmarkören i början av texten" data-en-title="Put the text cursor at the start of the text"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M20 12H9.5M13.5 7.5 9 12l4.5 4.5"/></svg></span><span class="lbl" data-en="To start">Till början</span></button>
+        <button id="btnToEnd" title="Sätt textmarkören i slutet av texten" data-en-title="Put the text cursor at the end of the text"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M4 12h10.5M10.5 7.5 15 12l-4.5 4.5"/></svg></span><span class="lbl" data-en="To end">Till slutet</span></button>
+      </div>
+      <div class="tBtns" role="group" aria-label="Kopiera och klistra in" data-en-aria="Copy and paste">
+        <button id="btnCopy" title="Kopiera den markerade texten, eller sidans hela text" data-en-title="Copy the selected text, or all of the slide's text"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5"/></svg></span><span class="lbl" data-en="Copy">Kopiera</span></button>
+        <button id="btnPaste" title="Klistra in en bild eller en text från urklipp (Ctrl+V)" data-en-title="Paste a picture or some text from the clipboard (Ctrl+V)"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 5zM12 10v7M9 14.2l3 3 3-3"/></svg></span><span class="lbl" data-en="Paste">Klistra in</span></button>
+      </div>
+      <div class="tBtns">
+        <button id="btnFam" title="Skriv med symboldelar utan att lämna Bildspel" data-en-title="Write with symbol parts without leaving Slideshow"><span class="bIcon" data-bliss="16940,20572"></span><span class="lbl">Blissbitar</span></button>
+      </div>
+      <div class="tBtns" role="group" aria-label="Sudda" data-en-aria="Erase">
+        <button id="btnErase" title="Sudda tecknet före textmarkören" data-en-title="Erase the character before the text cursor"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5h11.5v13H9L3 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg></span><span class="lbl" data-en="Erase">Sudda</span></button>
+        <button id="btnEraseWord" title="Sudda ordet före textmarkören" data-en-title="Erase the word before the text cursor"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 5.5H22v13H11.5L6.5 12z"/><path d="M6.5 5.5 2 12l4.5 6.5M14.2 9.7l4.6 4.6M18.8 9.7l-4.6 4.6"/></svg></span><span class="lbl" data-en="Erase word">Sudda ord</span></button>
+        <button id="btnClear" title="Töm sidans text" data-en-title="Empty the slide's text"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5 7.5 20h9l1-13.5M10.2 10.2l.3 6.3M13.8 10.2l-.3 6.3"/></svg></span><span class="lbl" data-en="Empty">Töm</span></button>
+      </div>
+    </div>
   <aside class="col" aria-label="Innehåll och utseende" data-en-aria="Content and look">
     <!-- 2026-12-10: the panel in four tabs instead of one long scroll — the slide's content,
          its colours, its layout, and the whole show; one tab at a time, nothing to scroll -->
@@ -487,6 +527,15 @@ footer{padding:3px 12px 5px;font-size:11px;line-height:1.3;color:var(--dim)}
     </div>
   </aside>
 </main>
+<!-- 2026-12-26: Blissbitar over the page, as in Skriv; what is written there comes last in the slide's text -->
+<div id="famOverlay" role="dialog" aria-modal="true" aria-labelledby="famTitle" hidden>
+  <div id="famHead">
+    <b id="famTitle">Blissbitar</b>
+    <span class="grow" data-en="choose words, then To Slideshow — they are added at the end">välj ord och tryck Till Bildspel — de läggs sist i texten</span>
+    <button id="famClose" title="Tillbaka till Bildspel (Esc)" data-en-title="Back to Slideshow (Esc)" data-en="✕ Close">✕ Stäng</button>
+  </div>
+  <iframe id="famFrame" title="Blissbitar"></iframe>
+</div>
 <!-- "the slide was removed — Undo" (2026-11-19): removing needs no question, it can be undone -->
 <div id="snack" role="status" hidden><span id="snackMsg"></span><button id="snackUndo" class="tb"><span class="lbl" data-en="Undo">Ångra</span></button></div>
 <div id="show" role="dialog" aria-label="Bildspel"></div><div id="showNo"></div>
@@ -1426,7 +1475,112 @@ function pasteText(t) {
   // the writing goes on where the paste ended, when the text field is in view
   if (!f.checkVisibility || f.checkVisibility()) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
 }
+/* ---- the row under the slide (2026-12-26), as in Skriv: the caret, copy and paste, Blissbitar, erase.
+   It works where the writing is — on the big slide, or in the text field in the panel ---- */
+let barTxt = false;                                    // the text field in the panel was the last one written in
+$('txt').addEventListener('focus', () => { barTxt = true; });
+$('stageTxt').addEventListener('focus', () => { barTxt = false; });
+/** The field the row works in. Its text is the slide's, and its caret stays where it was. */
+function barField() {
+  const f = barTxt && $('txt').getClientRects().length ? $('txt') : $('stageTxt'), v = show.slides[cur].text;
+  if (f.value !== v) { const p = Math.min(f.selectionStart, v.length); f.value = v; f.setSelectionRange(p, p); }
+  return f;
+}
+/** Replaces from–to in the slide's text, as if it were typed: Ctrl+Z takes it back. */
+function barReplace(f, from, to, text) {
+  if (open >= 0) openWord(-1);
+  f.focus({ preventScroll: true });
+  f.setSelectionRange(from, to);
+  const ok = text ? document.execCommand('insertText', false, text) : document.execCommand('delete');
+  if (!ok) { f.setRangeText(text, from, to, 'end'); f.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+/** What Sudda (or Sudda ord) takes away: the selection, else what stands before the caret (as Skriv's wEraseRange). */
+function eraseRange(v, words, a, b, word) {
+  const codes = words.filter(w => !w.br && !w.punct && w.code != null && v[w.off] === '#');
+  if (a !== b) return [Math.min(a, ...codes.filter(w => w.off < a && a < w.end).map(w => w.off)), Math.max(b, ...codes.filter(w => w.off < b && b < w.end).map(w => w.end))];
+  if (!a) return [0, 0];
+  const before = (w) => w.off < a && (a <= w.end || !/[^ ]/.test(v.slice(w.end, a)));
+  const code = codes.find(before);                     // a symbol from the list is one whole
+  const w = code || (word && words.find(x => !x.br && x.end != null && before(x)));
+  if (!w && !word) return [a - (/[\uDC00-\uDFFF]/.test(v[a - 1]) && a > 1 ? 2 : 1), a];
+  if (w) { b = Math.max(a, w.end); a = w.off; }
+  else a -= v.slice(0, a).match(/(?:\n|\S+ *| +)$/)?.[0].length || 1;
+  if (v[b] === ' ' && (a === 0 || /\s/.test(v[a - 1]))) b++;      // no double space is left where the word was
+  return [a, b];
+}
+function eraseNow(word) {
+  unpad();
+  const f = barField(), [a, b] = eraseRange(f.value, show.slides[cur].words, f.selectionStart, f.selectionEnd, word);
+  if (a !== b) barReplace(f, a, b, ''); else f.focus({ preventScroll: true });
+}
+// the writing keeps the focus while a button is pressed with a pointer; with a key or a switch the button keeps it
+$('stageBar').addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
+const barDo = (id, run) => { $(id).onclick = (ev) => { run(); if (ev.detail === 0) $(id).focus({ preventScroll: true }); }; };
+barDo('btnErase', () => eraseNow(false));
+barDo('btnEraseWord', () => eraseNow(true));
+barDo('btnClear', () => {
+  const s = show.slides[cur];
+  if (!s.text) return;
+  const was = { text: s.text, words: s.words }, f = barField();
+  barReplace(f, 0, f.value.length, '');
+  snack(tr('The text is gone', 'Texten är borta'), () => {
+    const i = show.slides.indexOf(s); if (i < 0) return;
+    Object.assign(s, was); go(i); autosave();
+  });
+});
+// the caret itself is what these are for: the focus goes to the slide
+$('btnToStart').onclick = () => writeAt(0);
+$('btnToEnd').onclick = () => writeAt();
+$('btnCopy').onclick = async () => {
+  const f = barField(), t = f.selectionStart !== f.selectionEnd ? f.value.slice(f.selectionStart, f.selectionEnd) : f.value.trim();
+  if (!t) return snack(tr('Nothing to copy', 'Inget att kopiera'));
+  try { await navigator.clipboard.writeText(t); snack(tr('The text is copied. Paste with Paste or Ctrl+V.', 'Texten är kopierad. Klistra in med Klistra in eller Ctrl+V.')); }
+  catch (_) { snack(tr('Copy failed', 'Kopieringen misslyckades')); }
+};
+// Peka: the same switch as "Läs vid muspekare" in the other parts
+$('btnHover').hidden = !WB_SPEECH;
+$('btnHover').onclick = () => wbHover.set(!wbHover.on());
+const paintHover = () => $('btnHover').setAttribute('aria-pressed', String(wbHover.on()));
+wbStyr.onChange(paintHover); paintHover();
+/* Blissbitar takes the full screen, as in Skriv. Esc first leaves the full screen, the next closes it */
+let famFull = false;
+function famScreen(on) {
+  if (on) {
+    if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    famFull = true;
+    document.documentElement.requestFullscreen().then(() => { if ($('famOverlay').hidden) famScreen(false); }).catch(() => { famFull = false; });
+  } else if (famFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) famFull = false; });
+$('btnFam').onclick = () => {
+  const fr = $('famFrame');
+  if (!fr.getAttribute('src')) fr.src = 'blissbitar.html?iskriv=1&till=bildspel';
+  $('famOverlay').hidden = false;
+  famScreen(true);
+  try { fr.contentWindow.focus(); } catch (_) {}
+};
+function famClose() { $('famOverlay').hidden = true; famScreen(false); $('btnFam').focus({ preventScroll: true }); }
+$('famClose').onclick = famClose;
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('famOverlay').hidden) famClose(); });
+window.addEventListener('message', (ev) => {
+  if (ev.origin !== location.origin || ev.source !== $('famFrame').contentWindow) return;
+  const m = ev.data || {};
+  if (m.type === 'wb-fam-close') famClose();
+  else if (m.type === 'wb-add-text') {
+    famClose();
+    if (String(m.text || '').trim()) { pasteText(String(m.text).trim()); snack(tr('Added at the end of the text', 'Lagt sist i texten')); }
+  }
+});
+/** Text at the caret while something is being written; else last in the text. */
+function pasteAt(at, t) {
+  if (!at || at.s !== show.slides[cur]) return pasteText(t);
+  let f = at.f, n = f.value.length, a = Math.min(at.a, n), b = Math.min(at.b, n);
+  if (f === $('stageTxt') && a === b) { writeAt(a); a = b = f.selectionStart; }      // room beside the words
+  else if (f.value !== at.s.text) return pasteText(t);
+  barReplace(f, a, b, t + (/^\s/.test(f.value.slice(b)) ? '' : ' '));
+}
 async function pasteClip() {
+  const f = document.activeElement, at = f === $('stageTxt') || f === $('txt') ? { s: show.slides[cur], f, a: f.selectionStart, b: f.selectionEnd } : null;
   if (!navigator.clipboard || !navigator.clipboard.read)
     return snack(tr(`Press ${PASTE_KEYS} to paste.`, `Tryck ${PASTE_KEYS} för att klistra in.`));
   try {
@@ -1436,7 +1590,7 @@ async function pasteClip() {
       if (it && !image) image = await item.getType(it);
       if (item.types.includes('text/plain') && !text) text = clipText(await (await item.getType('text/plain')).text());
     }
-    if (text) return pasteText(text);
+    if (text) return pasteAt(at, text);
     if (image) return setImage(new File([image], 'image.png', { type: image.type || 'image/png' }));
     snack(tr('The clipboard is empty — copy a picture or some text first.', 'Urklipp är tomt — kopiera en bild eller en text först.'));
   } catch (_) {
@@ -2183,7 +2337,7 @@ if ('BroadcastChannel' in window) {
 let SC = null;
 // the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
 const KEYS = wbButtonKeys([
-  { id: 'btnPlay' }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnImg' },
+  { id: 'btnPlay' }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnImg' }, { id: 'btnFam' },
   { id: 'btnSpeak', of: 'alla:speak', name: () => tr('read the slide aloud / stop reading', 'läs upp sidan / stoppa uppläsningen') },
   { id: 'btnOpen' }, { id: 'btnSave' }, { id: 'btnSaveAs' },
   { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
