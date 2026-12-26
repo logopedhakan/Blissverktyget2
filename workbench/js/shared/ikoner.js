@@ -30,15 +30,24 @@ const wbIcons = (() => {
   });
   const std = (name) => STD[name] ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
     'stroke-linecap="round" stroke-linejoin="round" focusable="false">' + STD[name] + '</svg>' : '';
+  // Blissbitar's picture on the start page: three symbol parts (2026-12-26)
+  const PARTS = { 'std:blissbitar': [['B', 1], ['F', 1], ['H', 3]] };
+  const clean = (t) => t.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/>\s+</g, '><').trim();
   function svg(ids) {
-    if (String(ids).startsWith('std:')) return std(String(ids).slice(4));
     if (cache.has(ids)) return cache.get(ids);
+    if (PARTS[ids]) {
+      let t = '';
+      try { t = PARTS[ids].map(([f, n]) => clean(blissSVG({ e: [[f, n, 1, 0, 0, 0, 0, 0, '', 0, 4]] }, { unit: 5, strokeUnits: 0.75, color: 'currentColor' }))).join(''); } catch (_) {}
+      cache.set(ids, t);
+      return t;
+    }
+    if (String(ids).startsWith('std:')) return std(String(ids).slice(4));
     if (!byId && typeof BLISS_DATA !== 'undefined') byId = new Map(BLISS_DATA.map(s => [s.id, s]));
     let out = '';
     for (const id of String(ids).split(',')) {
       const sy = byId && byId.get(+id);
       // the engine's <style> would be text in the button: the colour comes from the CSS below instead
-      if (sy) try { out += blissSVG(sy, { unit: 3, strokeUnits: 0.75, color: 'currentColor' }).replace(/<style>[\s\S]*?<\/style>/g, '').replace(/>\s+</g, '><').trim(); } catch (_) {}
+      if (sy) try { out += clean(blissSVG(sy, { unit: 3, strokeUnits: 0.75, color: 'currentColor' })); } catch (_) {}
     }
     cache.set(ids, out);
     return out;

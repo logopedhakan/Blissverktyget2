@@ -39,7 +39,7 @@ const SV = [
   ['#edgExportL', 'Export'],
   ['#btnSaveAsNew', 'Spara som ny symbol…'],
   ['#famTitle', 'Blissbitar'],
-  ['#famSub', 'välj ord och tryck Till Skriv — de läggs sist i texten'],
+  ['#famSub', 'välj ord och tryck Skriv — de läggs sist i texten'],
   ['#famClose', '✕ Stäng'],
   ['#wAI', '✨ Tolka'],
   ['#wClip', 'Urklipp ↓'],

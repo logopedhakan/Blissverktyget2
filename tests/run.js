@@ -1485,7 +1485,24 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [[...bar.matchAll(/<button id="(\w+)"/g)].map(m => m[1]), same.filter(([s, b]) => s !== 'wFam' && (!pic(html, s) || pic(html, s) !== pic(show, b)))], [same.map(x => x[1]), []]);
   check("Bildspel and Skriv: Blissbitar opens over the page and its text is added last",
     [/blissbitar\.html\?iskriv=1&till=bildspel/.test(show), /pasteText\(String\(m\.text\)\.trim\(\)\)/.test(show), /ev\.origin !== location\.origin \|\| ev\.source !== \$\('famFrame'\)\.contentWindow/.test(show)], [true, true, true]);
-  check('Blissbitar: To Skriv is to the right of the keyboard, after Empty', [bits.indexOf('id="kb"') < bits.indexOf('id="bNew"') && bits.indexOf('id="bNew"') < bits.indexOf('id="bSkriv"'), (bits.match(/id="bSkriv"/g) || []).length], [true, 1]);
+  check('Blissbitar: Skriv and under it Bildspel are to the right of the keyboard, after Empty',
+    ['kb', 'bNew', 'bSkriv', 'bBild'].map(i => bits.indexOf(`id="${i}"`)).every((x, i, a) => x > 0 && (!i || x > a[i - 1])), true);
+  check("Bildspel: the Blissbitar button saves the show, goes to Blissbitar and comes back to the same slide",
+    [/if \(!IN_FRAME && saveNow\(\)\) \{\s*try \{ sessionStorage\.setItem\('wb-bildspel-sida'[^\n]*\n\s*location\.href = 'blissbitar\.html\?fran=bildspel'/.test(show),
+      /setItem\('wb-bildspel-fran-blissbitar'/.test(bits), /lsGet\('wb-bildspel-fran-blissbitar'\)/.test(show)], [true, true, true]);
+  {
+    // the buttons between the parts have the symbols of the cards on the start page
+    const dc = vm.createContext({});
+    vm.runInContext(read('js/data/bliss-data.js') + ';this.D = BLISS_DATA;', dc);
+    const start = read('start.html'), first = (n) => dc.D.find(s => s.e && s.e.length && (s.n || '').split(',')[0] === n).id;
+    const card = (href) => first(start.slice(start.indexOf(`href="${href}"`)).match(/data-gloss="([^",]+)/)[1]);
+    check('Blissbitar: Skriv and Bildspel have the symbols from the start page',
+      [+bits.match(/'#bSkriv': '(\d+)'/)[1], +bits.match(/'#bBild': '(\d+)'/)[1]], [card('index.html?vy=skriv'), card('bildspel.html')]);
+    const parts = (t, re) => [...t.match(re)[1].matchAll(/'([A-Z])', (\d)/g)].map(m => m[1] + m[2]).join();
+    check("Bildspel and Skriv: the Blissbitar button has Blissbitar's symbols from the start page",
+      [parts(read('js/shared/ikoner.js'), /'std:blissbitar': (.*)/), /id="btnFam"[^\n]*data-bliss="std:blissbitar"/.test(show), /'#wFam': 'std:blissbitar'/.test(read('js/editor/ikoner.js'))],
+      [parts(start, /innerHTML = (one\('B'.*)/), true, true]);
+  }
   {
     const src = app.slice(app.indexOf('function wEraseRange'), app.indexOf('function wEraseNow'));
     const erase = (v, a, word, b = a) => {

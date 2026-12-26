@@ -74,7 +74,8 @@ const WB_KEYMAP = [
     { id: 'btnHint', b: '25278', key: 'Alt+L', sv: 'ledtråd', en: 'hint' },
   ] },
   { tool: 'blissbitar', sv: 'Blissbitar', en: 'Blissbitar', keys: [
-    { id: 'bSkriv', b: '16759,18285', key: 'Alt+S', sv: 'skicka texten till Skriv', en: 'send the text to Write' },
+    { id: 'bSkriv', b: '18285', key: 'Alt+S', sv: 'till Skriv med texten', en: 'to Write with the text' },
+    { id: 'bBild', b: '16172', key: 'Alt+G', sv: 'till Bildspel med texten', en: 'to Slideshow with the text' },
     { id: 'bImg', b: '16487,16172', key: 'Alt+B', sv: 'kopiera texten som bild', en: 'copy the text as an image' },
     { id: 'bTxt', b: '16487,29846', key: 'Alt+C', sv: 'kopiera texten', en: 'copy the text' },
     { id: 'bClear', b: '23864', key: 'Alt+R', sv: 'rensa valda delar', en: 'clear the chosen parts' },

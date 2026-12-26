@@ -417,7 +417,7 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
         <button id="btnPaste" title="Klistra in en bild eller en text från urklipp (Ctrl+V)" data-en-title="Paste a picture or some text from the clipboard (Ctrl+V)"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 5zM12 10v7M9 14.2l3 3 3-3"/></svg></span><span class="lbl" data-en="Paste">Klistra in</span></button>
       </div>
       <div class="tBtns">
-        <button id="btnFam" title="Skriv med symboldelar utan att lämna Bildspel" data-en-title="Write with symbol parts without leaving Slideshow"><span class="bIcon" data-bliss="16940,20572"></span><span class="lbl">Blissbitar</span></button>
+        <button id="btnFam" title="Till Blissbitar: skriv med symboldelar" data-en-title="To Blissbitar: write with symbol parts"><span class="bIcon" data-bliss="std:blissbitar"></span><span class="lbl">Blissbitar</span></button>
       </div>
       <div class="tBtns" role="group" aria-label="Sudda" data-en-aria="Erase">
         <button id="btnErase" title="Sudda tecknet före textmarkören" data-en-title="Erase the character before the text cursor"><span class="bIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5h11.5v13H9L3 12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg></span><span class="lbl" data-en="Erase">Sudda</span></button>
@@ -531,7 +531,7 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
 <div id="famOverlay" role="dialog" aria-modal="true" aria-labelledby="famTitle" hidden>
   <div id="famHead">
     <b id="famTitle">Blissbitar</b>
-    <span class="grow" data-en="choose words, then To Slideshow — they are added at the end">välj ord och tryck Till Bildspel — de läggs sist i texten</span>
+    <span class="grow" data-en="choose words, then Slideshow — they are added at the end">välj ord och tryck Bildspel — de läggs sist i texten</span>
     <button id="famClose" title="Tillbaka till Bildspel (Esc)" data-en-title="Back to Slideshow (Esc)" data-en="✕ Close">✕ Stäng</button>
   </div>
   <iframe id="famFrame" title="Blissbitar"></iframe>
@@ -1552,7 +1552,15 @@ function famScreen(on) {
   } else if (famFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) famFull = false; });
+/* The button goes to Blissbitar, the same page as from Start (Håkan, 2026-12-26). Its Bildspel key comes
+   back here, to the same slide. The show must be saved first: one too big for the browser's store would be
+   lost with the page, so then Blissbitar opens over it instead. */
 $('btnFam').onclick = () => {
+  if (!IN_FRAME && saveNow()) {
+    try { sessionStorage.setItem('wb-bildspel-sida', String(cur)); } catch (_) {}
+    location.href = 'blissbitar.html?fran=bildspel';
+    return;
+  }
   const fr = $('famFrame');
   if (!fr.getAttribute('src')) fr.src = 'blissbitar.html?iskriv=1&till=bildspel';
   $('famOverlay').hidden = false;
@@ -1925,7 +1933,10 @@ let saveWarned = false;
 let saveT = null;
 function autosave() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
+  saveT = setTimeout(saveNow, 400);
+}
+function saveNow() {
+    clearTimeout(saveT);
     try {
       localStorage.setItem('wb-bildspel', serialize());
       $('saveNote').style.display = 'none';
@@ -1933,6 +1944,7 @@ function autosave() {
       const ok = tr('Saved ✓', 'Sparat ✓');
       if ($('saveState').textContent !== ok) $('saveState').textContent = ok;
       $('saveState').title = tr('Kept in this browser ', 'Sparat i den här webbläsaren ') + new Date().toLocaleTimeString(LNG);
+      return true;
     } catch (_) {
       if (!saveWarned) {
         $('saveNote').textContent = tr('The show is too big to keep in the browser — use Save ↓ so nothing is lost.',
@@ -1941,8 +1953,8 @@ function autosave() {
         $('saveState').textContent = tr('Not saved', 'Inte sparat');
         saveWarned = true;
       }
+      return false;
     }
-  }, 400);
 }
 const fileName = () => (show.title || tr('slideshow', 'bildspel')).replace(/[\\/:*?"<>|]+/g, '').trim() || 'bildspel';
 /* in an artifact the viewer's `downloads` capability saves (it asks first,
@@ -2287,6 +2299,17 @@ if (IN_FRAME) {
   $('dirRow').hidden = true;
 }
 renderOptions(); go(cur);
+/* ---- back from Blissbitar (2026-12-26): the slide that showed, and the text last on it ---- */
+(() => {
+  let at = null, text = '';
+  try { at = sessionStorage.getItem('wb-bildspel-sida'); sessionStorage.removeItem('wb-bildspel-sida'); } catch (_) {}
+  if (at !== null && show.slides[+at]) go(+at);
+  const q = new URLSearchParams(location.search);
+  if (q.get('from') !== 'blissbitar') return;
+  try { text = lsGet('wb-bildspel-fran-blissbitar') || ''; localStorage.removeItem('wb-bildspel-fran-blissbitar'); } catch (_) {}
+  if (text.trim()) { pasteText(text.trim()); snack(tr('Added at the end of the text', 'Lagt sist i texten')); }
+  history.replaceState(null, '', location.pathname);        // a reload must not add it again
+})();
 
 /* ---- text sent from Skriv (Håkan, 2026-11-04) ----
    Becomes a new slide with the words as chosen in Skriv (symbol, form, as

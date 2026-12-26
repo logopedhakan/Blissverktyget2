@@ -2557,7 +2557,7 @@ function wAddText(text) {
   return 1;
 }
 /* Blissbitar inside Skriv (Håkan, 2026-10-30; Formfamiljer before 2026-12-25):
-   blissbitar.html?iskriv=1 in an overlay. Its "Till Skriv" posts the text here; it is added
+   blissbitar.html?iskriv=1 in an overlay. Its "Skriv" key posts the text here; it is added
    at the end and the overlay closes — the Skriv window never changes. */
 /* read the text aloud (Håkan, 2026-11-04): ONLY the text that stands under
    the symbols — the same words the preview prints ("gick" for gå + dåtid).

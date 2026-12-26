@@ -100,12 +100,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 
 /* the keyboard. Beside it: Point over Read aloud on the left, Clear over Empty on the right */
 #kbWrap{flex:none;display:flex;justify-content:center;align-items:center;gap:var(--sidegap);padding:8px 0 0;background:var(--panel-2);border-top:1px solid var(--rule)}
-/* To Skriv: the big key at the far right, a small space from the others (Håkan, 2026-12-26) */
+/* Skriv over Bildspel: two keys at the far right, a small space from the others (Håkan, 2026-12-26) */
 #kbEnd{flex:none;display:flex;align-items:center;gap:12px}
-#bSkriv{height:calc(var(--key)*2);gap:6%}
-#bSkriv .wbi{margin:0;flex-direction:column;gap:6px}
-#bSkriv .wbi svg{width:auto;height:calc(var(--key)*.42);max-width:none;max-height:none}
-#bSkriv .lbl{font-size:calc(var(--key)*.21);line-height:1.15;white-space:normal;text-align:center}
+#kbTo{flex:none;display:flex;flex-direction:column}
+#kbTo .key{gap:6%}
+#kbTo .wbi{margin:0;height:50%}
+#kbTo .wbi svg{width:auto;height:100%;max-width:none;max-height:none}
 /* eye control: the pause button beside the words, not over the keyboard */
 html.wb-oga #wbDwellPause{bottom:auto;top:calc(var(--head) + var(--write) + 6px)}
 html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
@@ -137,11 +137,7 @@ html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
 @media (max-width:640px){
   :root{--cols:6;--rows:4;--ends:2;--write:max(30dvh,215px)}
   /* no room for a column more: under Clear and Empty */
-  #kbEnd{flex-direction:column;gap:8px}
-  #bSkriv{height:var(--key);gap:2%}
-  #bSkriv .wbi{flex-direction:row;gap:1px}
-  #bSkriv .wbi svg{height:calc(var(--key)*.28)}
-  #bSkriv .lbl{font-size:calc(var(--key)*.19)}
+  #kbEnd{flex-direction:column;gap:0}
   body > header{padding:6px 10px;gap:6px}
   #write{grid-template-columns:1fr;grid-template-rows:52px minmax(0,1fr) auto;gap:6px;padding:4px 10px 8px}
   #tools{flex-direction:row}
@@ -207,7 +203,10 @@ html.wb-oga #mid,html.wb-oga #pick{padding-left:112px}
       <button id="bClear" class="key side" title="Rensa valda delar" data-en-title="Clear the chosen parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span data-en="Clear">Rensa val</span></button>
       <button id="bNew" class="key side" title="Töm skrivytan" data-en-title="Empty the writing area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5 7.5 20h9l1-13.5M10.2 10.2l.3 6.3M13.8 10.2l-.3 6.3"/></svg><span data-en="Empty">Töm</span></button>
     </div>
-    <button id="bSkriv" class="key side primary" title="Lägg texten sist i Skriv" data-en-title="Add the text at the end in Write"><span class="lbl" data-en="To Write">Till Skriv</span></button>
+    <div id="kbTo">
+      <button id="bSkriv" class="key side primary" title="Till Skriv: texten läggs sist" data-en-title="To Write: the text is added at the end"><span class="lbl" data-en="Write">Skriv</span></button>
+      <button id="bBild" class="key side primary" title="Till Bildspel med texten" data-en-title="To Slideshow with the text"><span class="lbl" data-en="Slideshow">Bildspel</span></button>
+    </div>
     </div>
   </section>
 </main>
@@ -287,13 +286,15 @@ const store = {
   set: (k, v) => { try { localStorage.setItem('wb-bitar-' + k, v); } catch (_) {} },
 };
 /* inside Skriv's overlay (blissbitar.html?iskriv=1): the text goes straight to the Skriv
-   page around us. It starts empty there and leaves Blissbitar's own saved text alone. */
+   page around us. It starts empty there and leaves Blissbitar's own saved text alone.
+   &till=bildspel: the same overlay in Bildspel, for a show too big to leave (2026-12-26) */
 const IN_SKRIV = new URLSearchParams(location.search).get('iskriv') === '1' && window.parent !== window;
-// the same overlay in Bildspel: the text goes last on the slide (2026-12-26)
-if (IN_SKRIV && new URLSearchParams(location.search).get('till') === 'bildspel') {
-  $('bSkriv').querySelector('.lbl').textContent = tr('To Slideshow', 'Till Bildspel');
-  $('bSkriv').title = tr("Add the text at the end of the slide's text", 'Lägg texten sist på sidan i Bildspel');
-}
+const AROUND = !IN_SKRIV ? '' : new URLSearchParams(location.search).get('till') === 'bildspel' ? 'bildspel' : 'skriv';
+// came here from Bildspel's button: the Bildspel key goes back to the same slide, in this tab. What is
+// written on the way has its own place, so an older text here never lands on the slide
+const FROM_SHOW = !IN_SKRIV && new URLSearchParams(location.search).get('fran') === 'bildspel';
+const TEXT_KEY = FROM_SHOW ? 'text-bildspel' : 'text';
+if (AROUND === 'bildspel' || FROM_SHOW) $('bBild').title = tr("To Slideshow: the text is added at the end of the slide's text", 'Till Bildspel: texten läggs sist på sidan');
 const say = (m) => { $('msg').textContent = m; };
 
 /* the symbols: line thickness in hundredths of a unit, spacing in units, as in Bildspel */
@@ -454,7 +455,7 @@ $('words').addEventListener('touchstart', () => { goal = null; }, { passive: tru
 const state = { text: '', words: [] };
 let openAt = -1;                                 // the word whose choices show
 const noLoop = (k, v) => (k === 'futureOf' ? undefined : v);
-function save() { if (!IN_SKRIV) store.set('text', JSON.stringify({ text: state.text, words: state.words }, noLoop)); }
+function save() { if (!IN_SKRIV) store.set(TEXT_KEY, JSON.stringify({ text: state.text, words: state.words }, noLoop)); }
 function textChanged() {
   BT.parse(state, $('txt'));
   if (openAt >= state.words.length) openAt = -1;
@@ -719,7 +720,7 @@ document.addEventListener('pointerover', (ev) => {
   if (/[\p{L}\p{N}]/u.test(text)) wbHover.say(text, el);
 });
 
-/* ---- to Skriv ----
+/* ---- to Skriv and Bildspel ----
    The text as it is, so Skriv reads it by the same rules. A word whose symbol or form was
    chosen here, and that Skriv would read in another way, goes as Skriv's own code:
    "#12345" is that very symbol and "#3" puts form 3 on it. */
@@ -738,14 +739,52 @@ function skrivText() {
   return t.trim();
 }
 const EMPTY = tr('Write something first.', 'Skriv något först.');
-$('bSkriv').onclick = () => {
-  if (!state.text.trim()) { say(EMPTY); return; }
-  const text = skrivText();
-  if (IN_SKRIV) {
-    window.parent.postMessage({ type: 'wb-add-text', text }, location.origin);
-    $('txt').value = state.text = ''; clearAll(); textChanged();      // empty for the next time
+const emptyText = () => { $('txt').value = state.text = ''; clearAll(); textChanged(); };      // for the next time
+/** The page around the overlay takes the text; with none, it only closes. */
+function toAround(text) {
+  window.parent.postMessage(text ? { type: 'wb-add-text', text } : { type: 'wb-fam-close' }, location.origin);
+  emptyText();
+}
+/* With nothing written the two keys only go there, as the cards on the start page do. */
+$('bBild').onclick = () => {
+  const text = state.text.trim() ? skrivText() : '';
+  if (AROUND === 'bildspel') return toAround(text);
+  if (FROM_SHOW) {
+    if (text) {
+      try { localStorage.setItem('wb-bildspel-fran-blissbitar', text); }
+      catch (_) { say(tr('The browser could not pass the text on — use Copy text.', 'Webbläsaren kunde inte skicka texten — använd Kopiera text.')); return; }
+      emptyText();
+    }
+    location.href = 'bildspel.html?from=blissbitar';
     return;
   }
+  if (!text && !IN_SKRIV) { location.href = 'bildspel.html'; return; }
+  if (!text) { say(EMPTY); return; }
+  // as from Skriv: a new slide in an open Bildspel, or Bildspel opens with it
+  const openShow = () => {
+    try { localStorage.setItem('wb-bildspel-fran-skriv', JSON.stringify({ text })); } catch (_) {}
+    const w = window.open('bildspel.html?from=skriv', 'wb-bildspel');
+    say(w ? tr('Slideshow opened with the text.', 'Bildspel öppnades med texten.')
+          : tr('The browser blocked the new tab — allow pop-ups for this page.', 'Webbläsaren stoppade den nya fliken — tillåt popup-fönster för sidan.'));
+  };
+  if (!('BroadcastChannel' in window)) return openShow();
+  const ch = new BroadcastChannel('wb-bildspel');
+  let target = null;
+  ch.onmessage = (ev) => { const m = ev.data || {}; if (m.type === 'pong' && m.page === 'bildspel' && !target) target = m.tab; };
+  ch.postMessage({ type: 'ping' });
+  setTimeout(() => {
+    if (target) {
+      ch.postMessage({ type: 'add', to: target, data: { text } });
+      say(tr('Sent to Slideshow ✓ (as a new slide)', 'Skickat till Bildspel ✓ (som en ny sida)'));
+    } else openShow();
+    setTimeout(() => ch.close(), 500);
+  }, 250);
+};
+$('bSkriv').onclick = () => {
+  const text = state.text.trim() ? skrivText() : '';
+  if (AROUND === 'skriv') return toAround(text);
+  if (!text && !IN_SKRIV) { location.href = 'index.html?vy=skriv'; return; }
+  if (!text) { say(EMPTY); return; }
   const openSkriv = () => {
     try { localStorage.setItem('wb-skriv-fran-blissbitar', text); } catch (_) {}
     const w = window.open('index.html?vy=skriv&from=blissbitar', 'wb-skriv');
@@ -895,7 +934,7 @@ $('cmReset').onclick = () => saveCm(CSS_CM);
 
 /* ---- keys and shortcuts, the shared way (shortcuts.js, styrning.js) ---- */
 const BK = wbButtonKeys([
-  { id: 'bSkriv' }, { id: 'bImg' }, { id: 'bTxt' }, { id: 'bClear' }, { id: 'bNew' }, { id: 'bUp' }, { id: 'bDown' },
+  { id: 'bSkriv' }, { id: 'bBild' }, { id: 'bImg' }, { id: 'bTxt' }, { id: 'bClear' }, { id: 'bNew' }, { id: 'bUp' }, { id: 'bDown' },
   { id: 'bSpeak', of: 'alla:speak', name: () => tr('read the text aloud / stop reading', 'läs upp texten / stoppa uppläsningen') },
   { id: 'btnKeys', key: '?', run: () => SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },
 ], { tool: 'blissbitar' });
@@ -954,12 +993,13 @@ function layout() {
 }
 /* a Bliss symbol beside the settings and buttons (js/shared/ikoner.js) */
 wbIcons.put({
-  '#bSkriv': '16759,18285', '#bImg': '16487,16172', '#bTxt': '16487,29846',
+  '#bSkriv': '18285', '#bBild': '16172',       // the same as on the start page
+  '#bImg': '16487,16172', '#bTxt': '16487,29846',
   '#optGap': '25996', '#optPen': '15214,18250', '#speakPick': '16728', '#imgWord': '16487,29846',
   '#matchOnly': '12363', '#matchAll': '12360', '#matchAny': '17207', '#bStyr': '25987',
 });
 setCm(cm);
-if (!IN_SKRIV) try { Object.assign(state, JSON.parse(store.get('text', '{}'))); } catch (_) {}   // the text from last time
+if (!IN_SKRIV) try { Object.assign(state, JSON.parse(store.get(TEXT_KEY, '{}'))); } catch (_) {}   // the text from last time
 $('txt').value = state.text;
 layout();
 textChanged();
