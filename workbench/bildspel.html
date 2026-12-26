@@ -173,9 +173,42 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 #controls select{min-height:36px}
 #controls > .tb,#controls .secBody > .tb{width:100%}
 #imgRow .tb,#dirRow .tb,#controls .secBody > .tb{min-height:var(--target)}
-#imgRow{display:flex;gap:6px}
-#imgRow #btnImg{flex:1;min-width:0;justify-content:flex-start}
-#imgRow #btnImg .lbl,#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
+#imgRow{display:flex;gap:8px;align-items:center}
+#imgNow{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13.5px}
+#imgNow img{flex:none;width:56px;height:44px;object-fit:contain;border-radius:6px;background:var(--panel-2)}
+#imgNow img[hidden]{display:none}
+#imgNow > span{min-width:0;overflow:hidden}
+#imgNow b,#imgBy{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imgBy{font-size:11.5px;color:var(--dim)}
+/* 2026-12-26: a picture is chosen as in Kontoret — Bilder, Sök på Internet, Ta foto */
+#picBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#picBtns .tb{flex-direction:column;gap:4px;min-height:64px;padding:6px 4px;font-size:13px}
+#picBtns .lbl{white-space:normal;text-align:center}
+.pDlg{margin:auto;border:1px solid var(--rule);border-radius:14px;padding:16px;width:min(760px,94vw);max-height:92dvh;background:var(--panel);color:var(--ink)}
+.pDlg::backdrop{background:rgba(0,0,0,.35)}
+.pDlg h2{display:flex;align-items:center;gap:10px;font-size:18px;margin:0 0 12px}
+.pDlg h2 .tb{margin-left:auto}
+.pDlg h3{font-size:14.5px;margin:12px 0 8px}
+.pDlg .tb{min-height:var(--target)}
+.pDlg .row{display:flex;flex-wrap:wrap;gap:8px}
+.picGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.picGrid button{padding:0;min-height:64px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.picGrid button svg{width:36px;height:36px}
+.picGrid button img{width:58px;height:58px;object-fit:contain;background:#fff}
+.picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-3px}
+#webForm{display:flex;gap:8px}
+#webQ{flex:1;min-width:0;font:inherit;font-size:17px;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+#webGo{min-height:48px;padding:6px 20px;font-size:16px}
+#webMsg{min-height:1.4em;margin:10px 0 8px;font-size:14px;color:var(--dim)}
+#webPics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#webPics button{height:112px}
+#webPics button img{width:100%;height:100%;object-fit:cover}
+#webPics button[aria-busy="true"]{opacity:.45}
+#webMore{margin-top:10px;width:100%}
+#webMore[hidden]{display:none}
+#webNote{font-size:12px;color:var(--dim);margin:10px 0 0}
+#camVideo{display:block;width:100%;max-height:60dvh;background:#000;border-radius:10px;margin-bottom:12px}
+#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
 /* the text box, word chips and chooser: css/wb-blisstext.css */
 /* the chooser under the slide (2026-12-11): the names to the left of their choices, so it is
    low; the slide above shrinks to make room, and a long chooser scrolls on its own */
@@ -441,8 +474,13 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
      <div id="secContent" class="tabPanel" role="tabpanel" aria-labelledby="tabContent">
       <h3><span class="bi" data-bliss="16172"></span><span data-en="Picture">Bild</span></h3>
       <div id="imgRow">
-        <button id="btnImg" class="tb"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Choose picture…">Välj bild…</span></button>
+        <div id="imgNow"><img alt="" hidden><span><b></b><a id="imgBy" target="_blank" rel="noopener" hidden></a></span></div>
         <button id="btnImgOff" class="tb" title="Ta bort bilden" data-en-title="Remove the picture" style="display:none"><span class="bi" data-bliss="std:delete"></span><span class="lbl" data-en="Remove">Ta bort</span></button>
+      </div>
+      <div id="picBtns">
+        <button id="btnPics" type="button" class="tb" title="Välj bland färdiga bilder, bilderna i bildspelet eller en bild från datorn" data-en-title="Choose among ready-made pictures, the pictures in the slideshow or one from the computer"><span class="bi" data-bliss="16172"></span><span class="lbl" data-en="Pictures">Bilder</span></button>
+        <button id="btnWeb" type="button" class="tb" title="Sök efter en bild på Internet" data-en-title="Search for a picture on the Internet"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search the Internet">Sök på Internet</span></button>
+        <button id="btnPhoto" type="button" class="tb" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="bi" data-bliss="13111"></span><span class="lbl" data-en="Take photo">Ta foto</span></button>
       </div>
       <!-- Håkan, 2026-10-20: en egen bildmapp — bilderna visas här, klicka för att lägga på sidan -->
       <div id="dirRow">
@@ -553,6 +591,36 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
   <button id="showNext" class="tb"><span class="bi" data-bliss="12348"></span><span class="lbl" data-en="Next">Nästa</span></button>
   <button id="showExit" class="tb"><span class="bi" data-bliss="17268"></span><span class="lbl" data-en="End">Avsluta</span></button>
 </div>
+<!-- 2026-12-26: the picture for the slide, as in Kontoret: the pictures there are, a search on the Internet, a photo -->
+<dialog id="picDlg" class="pDlg" aria-labelledby="picHead">
+  <h2><span id="picHead" data-en="Choose a picture">Välj en bild</span><button id="btnPicX" type="button" class="tb" data-en="✕ Close">✕ Stäng</button></h2>
+  <div class="row">
+    <button id="btnWeb2" type="button" class="tb"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search the Internet">Sök på Internet</span></button>
+    <button id="btnImg" type="button" class="tb" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="From the computer…">Från datorn…</span></button>
+  </div>
+  <div id="ownWrap"><h3 data-en="Pictures in this slideshow">Bilder i det här bildspelet</h3><div class="picGrid" id="ownPics"></div></div>
+  <h3 data-en="Ready-made pictures">Färdiga bilder</h3>
+  <div class="picGrid" id="pics"></div>
+</dialog>
+<dialog id="webDlg" class="pDlg" aria-labelledby="webHead">
+  <h2><span id="webHead" data-en="Search for a picture on the Internet">Sök bild på Internet</span><button id="btnWebX" type="button" class="tb" data-en="✕ Close">✕ Stäng</button></h2>
+  <form id="webForm">
+    <input id="webQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Skriv vad bilden ska visa…" data-en-ph="Write what the picture should show…" aria-label="Sökord" data-en-aria="Search words">
+    <button id="webGo" class="tb primary"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search">Sök</span></button>
+  </form>
+  <p id="webMsg" role="status"></p>
+  <div class="picGrid" id="webPics"></div>
+  <button id="webMore" type="button" class="tb" data-en="Show more pictures" hidden>Visa fler bilder</button>
+  <p id="webNote" data-en="Free pictures from Wikimedia Commons. The words you search for are sent there. The photographer's name is kept with the picture.">Fria bilder från Wikimedia Commons. Orden du söker på skickas dit. Fotografens namn följer med bilden.</p>
+</dialog>
+<dialog id="camDlg" class="pDlg" aria-labelledby="camHead">
+  <h2><span id="camHead" data-en="Take a photo">Ta foto</span><button id="btnCamX" type="button" class="tb" data-en="✕ Close">✕ Stäng</button></h2>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="row">
+    <button id="btnSnap" type="button" class="tb primary"><span class="bi" data-bliss="13111"></span><span class="lbl" data-en="Take the photo">Ta bilden</span></button>
+    <button id="btnCamFlip" type="button" class="tb" data-en="Other camera" hidden>Byt kamera</button>
+  </div>
+</dialog>
 <dialog id="dlg"><form method="dialog">
   <p id="dlgMsg"></p>
   <input id="dlgInput" type="text" autocomplete="off" hidden>
@@ -583,6 +651,7 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
 <script src="js/shared/bliss-skriv.js"></script>
 <script src="js/shared/skriv-glosor.js"></script>
 <script src="js/shared/blisstext.js"></script>
+<script src="kontoret/js/ikoner.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1100,7 +1169,12 @@ $('stageTxt').addEventListener('keydown', (ev) => {
 });
 function renderImgRow() {
   const s = show.slides[cur];
-  setLabel($('btnImg'), s.img ? (s.imgName || tr('Picture', 'Bild')) + ' — ' + tr('change…', 'byt…') : tr('Choose picture…', 'Välj bild…'));
+  const im = $('imgNow').querySelector('img'), by = $('imgBy');
+  im.hidden = !s.img; if (s.img) im.src = s.img; else im.removeAttribute('src');
+  $('imgNow').querySelector('b').textContent = s.img ? s.imgName || tr('Picture', 'Bild') : tr('No picture', 'Ingen bild');
+  // whose picture it is, with a link to its page (a picture found on the Internet)
+  by.hidden = !(s.img && s.imgBy); by.textContent = by.title = s.imgBy || '';
+  if (s.imgSrc) by.href = s.imgSrc; else by.removeAttribute('href');
   $('btnImgOff').style.display = s.img ? '' : 'none';
 }
 /* the word chips and the chooser are the shared ones (js/shared/blisstext.js) */
@@ -1322,9 +1396,8 @@ $('txt').addEventListener('input', () => {
 
 /* ---- picture: file or Ctrl+V. Big pictures are scaled to 2000 px so the
    show file stays a sensible size; PNG stays PNG (keeps transparency). ---- */
-function setImage(file) {
+function setImage(file, from = {}, s = show.slides[cur]) {     // from: imgBy, imgSrc
   if (!file || !/^image\//.test(file.type)) return;
-  const s = show.slides[cur];
   const rd = new FileReader();
   rd.onload = () => {
     const img = new Image();
@@ -1340,7 +1413,7 @@ function setImage(file) {
         url = file.type === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.9) : cv.toDataURL('image/png');
         w = cv.width; h = cv.height;
       }
-      Object.assign(s, { img: url, imgW: w, imgH: h, imgName: file.name && file.name !== 'image.png' ? file.name : tr('Pasted picture', 'Inklistrad bild') });
+      Object.assign(s, { img: url, imgW: w, imgH: h, imgName: file.name && file.name !== 'image.png' ? file.name : tr('Pasted picture', 'Inklistrad bild'), imgBy: '', imgSrc: '' }, from);
       renderImgRow(); renderStage(); autosave();
     };
     img.src = rd.result;
@@ -1422,6 +1495,7 @@ $('btnDirRefresh').onclick = () => renderGallery();
 if (FS_API) idb('readonly', st => st.get('imgDir')).then(h => { if (h) { imgDir = h; renderGallery(); } }).catch(() => {});
 
 $('btnImg').onclick = async () => {
+  if ($('picDlg').open) $('picDlg').close();
   if (!('showOpenFilePicker' in window)) return imgFile.click();
   // the folder handle only steers the dialog once reading it is allowed; and
   // no picker id — a remembered id directory must never win over the folder
@@ -1438,7 +1512,191 @@ $('btnImg').onclick = async () => {
     imgFile.click();               // the ordinary dialog still works
   }
 };
-$('ctaImg').onclick = () => { showTab('tabContent'); $('btnImg').click(); };
+$('ctaImg').onclick = () => { showTab('tabContent'); $('btnPics').click(); };
+/* ---- the picture dialogs (Håkan, 2026-12-26), as in Kontoret's Bildspel: Bilder (those in the show and
+   the ready-made ones), Sök på Internet in the place of "Egen bild", and Ta foto ---- */
+/** A picture made ready onto the slide; o: img, imgW, imgH, imgName, and imgBy + imgSrc when it is someone's. */
+function useImg(o) {
+  Object.assign(show.slides[cur], { imgBy: '', imgSrc: '' }, o);
+  renderImgRow(); renderStage(); autosave();
+}
+/** A ready-made picture (kontoret/js/ikoner.js) as a png in the slide's ink, on a clear ground. */
+function pictoPng(id, ink) {
+  return new Promise((resolve, reject) => {
+    const svg = ktIcon(id, 600).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g, ink);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 600;
+      c.getContext('2d').drawImage(img, 0, 0, 600, 600);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('picto'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+function picBtn(box, label, pressed, pick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.title = label; b.setAttribute('aria-label', label);
+  if (pressed !== null) b.setAttribute('aria-pressed', String(pressed));
+  b.onclick = () => pick(b);
+  box.appendChild(b);
+  return b;
+}
+function fillPics() {
+  const s = show.slides[cur], used = new Map();
+  for (const o of show.slides) if (o.img && !used.has(o.img)) used.set(o.img, o);
+  $('ownPics').innerHTML = ''; $('pics').innerHTML = '';
+  $('ownWrap').hidden = !used.size;
+  let n = 0;
+  for (const o of used.values()) {
+    const b = picBtn($('ownPics'), o.imgName || tr('Picture ', 'Bild ') + ++n, o.img === s.img, () => {
+      $('picDlg').close();
+      useImg({ img: o.img, imgW: o.imgW, imgH: o.imgH, imgName: o.imgName, imgBy: o.imgBy || '', imgSrc: o.imgSrc || '' });
+    });
+    const im = new Image(); im.alt = ''; im.src = o.img; b.append(im);
+  }
+  for (const p of KT_PICTOS) picBtn($('pics'), tr(p.en, p.sv), null, async () => {
+    $('picDlg').close();
+    try { useImg({ img: await pictoPng(p.id, inkFor(show.slides[cur].bg || show.bg)), imgW: 600, imgH: 600, imgName: tr(p.en, p.sv) }); }
+    catch (_) { snack(tr('The picture could not be added.', 'Bilden kunde inte läggas in.')); }
+  }).innerHTML = ktIcon(p.id, 36);
+}
+$('btnPics').onclick = () => { fillPics(); $('picDlg').showModal(); };
+$('btnPicX').onclick = () => $('picDlg').close();
+
+/* Sök på Internet: Wikimedia Commons, the pictures of Wikipedia — free to use, no key and no account.
+   Its pictures are mostly described in English, so Swedish words are looked up as the slide's words
+   are, and the symbol's English name is searched: "ledsen flicka" → "sad girl". */
+const WEB_API = 'https://commons.wikimedia.org/w/api.php';
+// not for a search among everyday pictures (by the picture's name and its categories there)
+const WEB_NOT = /\b(nud(e|es|ity|ism|ists?)|naked|topless|breasts?|nipples?|genital\w*|penis\w*|vulva\w*|vagina\w*|buttocks|erotic\w*|porn\w*|sex|sexual\w*|masturbat\w*|bdsm|fetish\w*|lingerie|underwear|underpants|briefs|corpses?|cadavers?|mutilat\w*|executions?|torture\w*)\b/i;
+const webPlain = (html) => (new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+function webEnglish(q) {
+  if (LNG !== 'sv') return q;
+  const s = { text: q, words: [] };
+  parseSlide(s);
+  return s.words.filter(w => !w.br && !w.punct && !w.skip).map(w => {
+    const sy = !w.asText && !w.parts && w.ids && w.ids.length ? symById(w.ids[w.pick]) : null;
+    return (sy && String(sy.n || '').split(',')[0].replace(/_?\([^)]*\)/g, '').replace(/-+$/, '').replace(/_/g, ' ').trim()) || w.token;
+  }).join(' ').trim() || q;
+}
+async function webFetch(words, offset) {
+  const r = await fetch(WEB_API + '?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*',
+    generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsroffset: String(offset), gsrsearch: 'filetype:bitmap ' + words,
+    prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '330', iiextmetadatafilter: 'Artist|LicenseShortName|Categories' }));
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.code);
+  const pics = ((j.query && j.query.pages) || []).sort((a, b) => a.index - b.index).filter(p => p.imageinfo && p.imageinfo[0].thumburl).map(p => {
+    const i = p.imageinfo[0], m = i.extmetadata || {}, v = (k) => (m[k] ? m[k].value : '');
+    const name = p.title.replace(/^[^:]+:/, '').replace(/\.\w+$/, '').replace(/_/g, ' ');
+    // at most 960 px wide: sharp on the slide, and small enough for many pictures in one show
+    const big = i.width <= 960 && /^image\/(jpeg|png|gif|webp)$/.test(i.mime) ? i.url : i.thumburl.replace('/330px-', '/960px-');
+    return { id: p.pageid, name, thumb: i.thumburl, urls: [...new Set([big, (i.responsiveUrls || {})[2], i.thumburl].filter(Boolean))], src: i.descriptionurl,
+      by: [webPlain(v('Artist')).slice(0, 90), webPlain(v('LicenseShortName')), 'Wikimedia Commons'].filter(Boolean).join(' · '),
+      bad: WEB_NOT.test(name + ' | ' + v('Categories')) };
+  });
+  return { pics: pics.filter(p => !p.bad), next: j.continue ? j.continue.gsroffset : null };
+}
+let web = null;                                        // the search that shows: { q, left: [[words, offset], …], seen }
+async function webSearch(more) {
+  if (!more) {
+    const q = $('webQ').value.trim();
+    if (!q) { $('webMsg').textContent = tr('Write what you are looking for first.', 'Skriv först vad du söker.'); $('webQ').focus(); return; }
+    const en = webEnglish(q);
+    web = { q, en, left: [[en, 0], ...(en.toLowerCase() === q.toLowerCase() ? [] : [[q, 0]])], seen: new Set() };
+    $('webPics').innerHTML = '';
+  }
+  const w = web, before = w.seen.size;
+  $('webMore').hidden = true; $('webMsg').textContent = tr('Searching…', 'Söker…');
+  try {
+    // the English words first; when they give few, the words as they were written too
+    for (let tries = 0; w.left.length && w.seen.size - before < 12 && tries < 3; tries++) {
+      const [words, at] = w.left.shift(), r = await webFetch(words, at);
+      if (web !== w) return;                             // a newer search has taken over
+      if (r.next) w.left.unshift([words, r.next]);
+      for (const p of r.pics) if (!w.seen.has(p.id)) { w.seen.add(p.id); webPic(p, w); }
+    }
+  } catch (_) {
+    if (web !== w) return;
+    $('webMsg').textContent = navigator.onLine === false ? tr('There is no Internet connection now.', 'Det finns ingen anslutning till Internet just nu.')
+      : tr('The search did not work now. Wait a moment and try again.', 'Det gick inte att söka just nu. Vänta en stund och försök igen.');
+    return;
+  }
+  const n = w.seen.size, also = w.en.toLowerCase() !== w.q.toLowerCase() ? tr('', ` (engelska: ${w.en})`) : '';
+  $('webMsg').textContent = n ? tr(`${n} pictures for “${w.q}”. Choose one.`, `${n} bilder för ”${w.q}”${also}. Välj en.`)
+    : tr(`No pictures for “${w.q}”. Try another word.`, `Inga bilder för ”${w.q}”${also}. Prova ett annat ord.`);
+  $('webMore').hidden = !n || !w.left.length;
+}
+function webPic(p, w) {
+  const b = picBtn($('webPics'), p.name, null, async () => {
+    if ($('webPics').querySelector('[aria-busy]')) return;
+    const s = show.slides[cur];
+    const was = $('webMsg').textContent;
+    b.setAttribute('aria-busy', 'true'); $('webMsg').textContent = tr('Fetching the picture…', 'Hämtar bilden…');
+    let blob = null;
+    for (const u of p.urls) {
+      try { const r = await fetch(u); if (r.ok) blob = await r.blob(); } catch (_) {}
+      if (blob && /^image\//.test(blob.type)) break;
+      blob = null;
+    }
+    b.removeAttribute('aria-busy'); $('webMsg').textContent = was;
+    if (!$('webDlg').open) return;                       // closed meanwhile: the slide is left as it was
+    if (!blob) { $('webMsg').textContent = tr('The picture could not be fetched. Choose another one.', 'Bilden kunde inte hämtas. Välj en annan.'); return; }
+    setImage(new File([blob], w.q, { type: blob.type }), { imgBy: p.by, imgSrc: p.src }, s);
+    $('webDlg').close();
+    snack(tr('The picture is on the slide', 'Bilden är på sidan'));
+  });
+  const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = p.thumb; b.append(im);
+}
+$('btnWeb').onclick = $('btnWeb2').onclick = () => {
+  if ($('picDlg').open) $('picDlg').close();
+  if (!$('webPics').firstChild) $('webMsg').textContent = '';
+  $('webDlg').showModal(); $('webQ').focus(); $('webQ').select();
+};
+$('btnWebX').onclick = () => $('webDlg').close();
+$('webForm').onsubmit = (ev) => { ev.preventDefault(); webSearch(false); };
+$('webMore').onclick = () => webSearch(true);
+
+// taking a photo: the camera in a window; a phone without it opens its own camera
+let camStream = null, camFacing = 'environment';
+function camStop() { if (camStream) for (const t of camStream.getTracks()) t.stop(); camStream = null; }
+async function camStart() {
+  camStop();
+  camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing, width: { ideal: 1600 } }, audio: false });
+  $('camVideo').srcObject = camStream;
+}
+$('btnPhoto').onclick = async () => {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.capture = 'environment';
+    inp.onchange = () => { if (inp.files[0]) setImage(inp.files[0]); };
+    inp.click(); return;
+  }
+  try {
+    await camStart();
+    $('camDlg').showModal(); $('btnSnap').focus();
+    navigator.mediaDevices.enumerateDevices().then(d => { $('btnCamFlip').hidden = d.filter(x => x.kind === 'videoinput').length < 2; }).catch(() => {});
+  } catch (e) {
+    camStop();
+    say(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+      ? tr('The camera is not allowed. Allow it for this page in the browser.', 'Kameran är inte tillåten. Tillåt den för den här sidan i webbläsaren.')
+      : tr('No camera was found.', 'Ingen kamera hittades.'));
+  }
+};
+$('btnCamFlip').onclick = () => { camFacing = camFacing === 'environment' ? 'user' : 'environment'; camStart().catch(() => {}); };
+$('btnSnap').onclick = () => {
+  const v = $('camVideo');
+  if (!v.videoWidth) return;
+  const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  $('camDlg').close();
+  useImg({ img: c.toDataURL('image/jpeg', 0.88), imgW: c.width, imgH: c.height, imgName: tr('Photo', 'Foto') });
+  snack(tr('The photo is on the slide', 'Fotot är på sidan'));
+};
+$('btnCamX').onclick = () => $('camDlg').close();
+$('camDlg').addEventListener('close', camStop);
 $('ctaTxt').onclick = () => { showTab('tabContent'); writeAt(); };
 /* a picture file dragged onto the slide becomes its picture */
 {
@@ -1459,7 +1717,7 @@ $('ctaTxt').onclick = () => { showTab('tabContent'); writeAt(); };
   window.addEventListener('drop', (ev) => { if (isFile(ev)) ev.preventDefault(); });
 }
 $('btnImgOff').onclick = () => {
-  Object.assign(show.slides[cur], { img: null, imgW: 0, imgH: 0, imgName: '' });
+  Object.assign(show.slides[cur], { img: null, imgW: 0, imgH: 0, imgName: '', imgBy: '', imgSrc: '' });
   renderImgRow(); renderStage(); autosave();
 };
 /* "Klistra in" (2026-12-10): what is in the clipboard onto the slide — a picture
@@ -1911,6 +2169,8 @@ function cleanShow(o) {
     s.img = typeof s.img === 'string' && IMG_DATA.test(s.img) ? s.img : null;
     s.imgW = clampNum(s.imgW, 0, 100000, 0);
     s.imgH = clampNum(s.imgH, 0, 100000, 0);
+    s.imgBy = typeof s.imgBy === 'string' ? s.imgBy.slice(0, 200) : '';
+    s.imgSrc = typeof s.imgSrc === 'string' && /^https:\/\/commons\.wikimedia\.org\//.test(s.imgSrc) ? s.imgSrc : '';
     s.text = typeof s.text === 'string' ? s.text : '';
     if (!Array.isArray(s.words)) s.words = [];
     s.bg = HEX_COLOR.test(s.bg) ? s.bg : o.bg;
@@ -2167,7 +2427,7 @@ async function exportPptx() {
         media.add(ext);
         files.push({ name: `ppt/media/bild${n}.${ext}`, data: bytes });
         rl.push(['rId2', 'image', `../media/bild${n}.${ext}`]);
-        tree += pic(shapeId++, tr('Picture', 'Bild'), s.imgName || '', 'rId2', fit((s.imgW || 4) / (s.imgH || 3), L.img));
+        tree += pic(shapeId++, tr('Picture', 'Bild'), [s.imgName, s.imgBy].filter(Boolean).join(' — '), 'rId2', fit((s.imgW || 4) / (s.imgH || 3), L.img));
       }
       if (L.blk && L.tile) {
         // the tile behind the Bliss text: a rounded rectangle, then the picture on top of it
@@ -2368,7 +2628,7 @@ if ('BroadcastChannel' in window) {
 let SC = null;
 // the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
 const KEYS = wbButtonKeys([
-  { id: 'btnPlayHere', anywhere: true }, { id: 'btnPlay', anywhere: true }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnImg' }, { id: 'btnFam' },
+  { id: 'btnPlayHere', anywhere: true }, { id: 'btnPlay', anywhere: true }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnPics' }, { id: 'btnWeb' }, { id: 'btnFam' },
   { id: 'btnSpeak', of: 'alla:speak', name: () => tr('read the slide aloud / stop reading', 'läs upp sidan / stoppa uppläsningen') },
   { id: 'btnOpen' }, { id: 'btnSave' }, { id: 'btnSaveAs' },
   { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },

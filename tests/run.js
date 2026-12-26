@@ -503,7 +503,17 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Bildspel design: Visa is the one primary, the window buttons are the shared ones',
     [(page.match(/class="[^"]*\bprimary\b[^"]*"/g) || []).length, /id="btnPlay" class="tb primary big"/.test(page), /header #wbWin button\{/.test(css),
      /^\.primary\{/m.test(css)],
-    [2, true, false, false]);                            // Visa and the dialog's OK
+    [4, true, false, false]);                            // Visa, and in the dialogs OK, Sök and Ta bilden
+  {
+    const sec = page.slice(page.indexOf('<div id="secContent"'), page.indexOf('<div id="dirRow"')), dlg = page.slice(page.indexOf('<dialog id="webDlg"'), page.indexOf('<dialog id="camDlg"'));
+    check('Bildspel: the picture is chosen as in Kontoret — Bilder, Sök på Internet, Ta foto; a file from the computer is in Bilder',
+      [[...sec.matchAll(/<button id="(btn\w+)"/g)].map(m => m[1]), page.indexOf('id="btnImg"') > page.indexOf('<dialog id="picDlg"')], [['btnImgOff', 'btnPics', 'btnWeb', 'btnPhoto'], true]);
+    check('Bildspel: the Internet search has a search field and a button that starts it, and says where the words go',
+      [/<form id="webForm">\s*<input id="webQ" type="search"[\s\S]*<button id="webGo"/.test(dlg), /Orden du söker på skickas dit/.test(dlg), /\$\('webForm'\)\.onsubmit = \(ev\) => \{ ev\.preventDefault\(\); webSearch\(false\); \}/.test(page)], [true, true, true]);
+    const not = eval(page.match(/const WEB_NOT = (.*);/)[1]);
+    check('Bildspel: the Internet search leaves out nude and grim pictures, not everyday ones',
+      ['Nude girls in art', 'Naked women', 'Corpses', 'Sitting dogs', 'Apples', 'Essex', 'Portrait photographs of girls smiling'].map(t => not.test(t)), [true, true, true, false, false, false, false]);
+  }
   check('Bildspel: Visa från bilden and under it Visa bildspel are last in the Bildspel tab, not in the top bar',
     [/id="btnPlay/.test(head), /id="optClickNext"[^\n]*\n\s*<\/div>\s*(<!--.*-->\s*)?<div class="secBody" id="playBox">\s*<button id="btnPlayHere"[^\n]*>Visa från bilden<[^\n]*\n\s*<button id="btnPlay"[^\n]*>Visa bildspel<[^\n]*\n\s*<\/div>\s*<\/div>\s*<div id="saveNote">/.test(page),
      /\$\('btnPlay'\)\.onclick = \(\) => startShow\(0\);/.test(page), /\$\('btnPlayHere'\)\.onclick = \(\) => startShow\(cur\);/.test(page)],
