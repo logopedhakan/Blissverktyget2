@@ -35,8 +35,11 @@ body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 12px;
   font-size:14.5px;border-radius:10px;line-height:1.15}
 .tb .lbl{white-space:nowrap}
-#btnPlay.big{font-size:17px;padding:8px 20px;min-height:48px}
-#btnPlay.big .bi svg{height:28px}
+/* the two that show, first in the Bildspel tab (2026-12-26) */
+#btnPlayHere,#btnPlay.big{font-size:16px;padding:8px 14px}
+#controls .secBody > #btnPlayHere,#controls .secBody > #btnPlay{min-height:52px}
+#btnPlayHere .bi,#btnPlay .bi{display:inline-flex;gap:4px}
+#btnPlayHere .bi svg,#btnPlay .bi svg{height:26px}
 /* Arkiv (2026-11-26): the four file buttons as one group, symbol AND word always shown. In a
    narrower window (a 1280 px laptop) the word goes under the symbol instead of beside it. */
 header .tools{display:inline-flex;align-items:stretch;flex:none;border:1px solid var(--line);border-radius:var(--r2);
@@ -56,7 +59,6 @@ header .tools > .tb:focus-visible{outline-offset:-4px}
 @media (max-width:1180px){
   body > header:not(.hero){column-gap:8px}
   header .tools > .tb{padding:4px 7px}
-  #btnPlay.big{padding:8px 14px}
 }
 main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:0 18px 12px;min-height:0}
 .colHead{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--ink)}
@@ -361,7 +363,6 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
     <button id="btnSaveAs" class="tb"><span class="bi" data-bliss="std:saveas"></span><span class="lbl" data-en="Save as…">Spara som…</span></button>
     <button id="btnPptx" class="tb"><span class="bi" data-bliss="23447"></span><span class="lbl">PowerPoint</span></button>
   </div>
-  <button id="btnPlay" class="tb primary big"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Show">Visa</span></button>
   <button id="btnKeys" class="tb" title="Hjälp: alla kortkommandon" data-en-title="Help: all keyboard shortcuts"><span class="bi" data-bliss="14704"></span><span class="lbl" data-en="Help">Hjälp</span></button>
 </header>
 <main>
@@ -513,6 +514,11 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
         </div>
       </div>
       <div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>
+        <!-- 2026-12-26: Visa moved here from the top bar, as Visa bildspel; over it, from the slide that is open -->
+        <div class="secBody" id="playBox">
+          <button id="btnPlayHere" class="tb"><span class="bi" data-bliss="16967,16172"></span><span class="lbl" data-en="Show from this slide">Visa från bilden</span></button>
+          <button id="btnPlay" class="tb primary big"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Show slideshow">Visa bildspel</span></button>
+        </div>
         <div class="scopeRow"><span class="scope" data-en="The whole slideshow">Hela bildspelet</span></div>
         <div class="secBody">
           <span id="formatHead" class="optHead" data-en="Format">Format</span>
@@ -2261,7 +2267,8 @@ function endShow() {
 const pGo = (i) => { if (i < 0 || i >= show.slides.length) return; pIdx = i; pRender(); };
 /* switches while showing (js/shared/switch.js): Step goes between the buttons on the screen only */
 if (window.wbSwitch) wbSwitch.scope = () => (showing() ? ['showSpeak', 'showPrev', 'showNext', 'showExit'].map($) : null);
-$('btnPlay').onclick = () => startShow(cur);
+$('btnPlay').onclick = () => startShow(0);           // from the first slide, as F5
+$('btnPlayHere').onclick = () => startShow(cur);     // from the slide that is open, as Shift+F5
 // a click on the picture changes slide — unless turned off: with eye control, resting the eyes on
 // the picture to read it is a click (the choice lives in this browser, 'wb-bildspel-ui')
 $('show').onclick = () => { if (!$('optClickNext').checked) return; pIdx < show.slides.length - 1 ? pGo(pIdx + 1) : endShow(); };
@@ -2360,7 +2367,7 @@ if ('BroadcastChannel' in window) {
 let SC = null;
 // the keys and their names live in js/shared/styrning.js (WB_KEYMAP), where they can be changed
 const KEYS = wbButtonKeys([
-  { id: 'btnPlay' }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnImg' }, { id: 'btnFam' },
+  { id: 'btnPlayHere', anywhere: true }, { id: 'btnPlay', anywhere: true }, { id: 'btnAdd' }, { id: 'btnDup' }, { id: 'btnDel' }, { id: 'btnUp' }, { id: 'btnDown' }, { id: 'btnImg' }, { id: 'btnFam' },
   { id: 'btnSpeak', of: 'alla:speak', name: () => tr('read the slide aloud / stop reading', 'läs upp sidan / stoppa uppläsningen') },
   { id: 'btnOpen' }, { id: 'btnSave' }, { id: 'btnSaveAs' },
   { id: 'btnKeys', key: '?', run: () => SC && SC.openList(), name: () => tr('all keyboard shortcuts (this list)', 'alla kortkommandon (den här listan)') },

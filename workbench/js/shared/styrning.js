@@ -44,7 +44,8 @@ const WB_KEYMAP = [
     { id: 'wNoSymPrev', b: '12656,18272', key: 'Shift+F4', sv: 'förra ordet utan symbol', en: 'the previous word without a symbol' },
   ] },
   { tool: 'bildspel', sv: 'Bildspel', en: 'Slideshow', keys: [
-    { id: 'btnPlay', b: '16967', key: 'F5', fixed: true, sv: 'visa bildspelet (Skift+F5: från den här sidan)', en: 'show the slideshow (Shift+F5: from this slide)' },
+    { id: 'btnPlayHere', b: '16967,16172', key: 'Shift+F5', fixed: true, sv: 'visa från bilden (den här sidan)', en: 'show from this slide' },
+    { id: 'btnPlay', b: '16967', key: 'F5', fixed: true, sv: 'visa bildspelet från början', en: 'show the slideshow from the start' },
     { id: 'btnAdd', b: '15710,15962', key: 'Alt+N', sv: 'ny sida', en: 'new slide' },
     { id: 'btnDup', b: '13412', key: 'Alt+K', sv: 'kopiera sidan', en: 'copy the slide' },
     { id: 'btnDel', b: '17498', key: 'Alt+R', sv: 'ta bort sidan', en: 'remove the slide' },

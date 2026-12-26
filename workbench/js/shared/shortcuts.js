@@ -140,6 +140,7 @@ function wbShortcuts(cfg) {
      run   what the key does (default: the button's click — a click with detail 0,
            as from a key or a switch)
      shown the page handles the key itself; here it is only shown
+     anywhere true: also while the button is out of sight, in a tab that is not open
      inList false: not in rows() (the page lists it elsewhere)
    Alt+letter is matched on the physical key (Option+N on a Mac types a sign), and
    works while writing, like Alt+P. Ctrl is ⌘ on a Mac. Alt+arrows and keys without
@@ -237,7 +238,7 @@ function wbButtonKeys(list, opts = {}) {
     if (!it.always && opts.paused && opts.paused()) return false;
     if (document.querySelector('dialog[open]')) return false;
     const el = document.getElementById(it.id);
-    if (!el || el.disabled || !el.getClientRects().length) return false;
+    if (!el || el.disabled || !(it.anywhere || el.getClientRects().length)) return false;
     if (it.run) it.run(); else el.click();
     return true;
   };
@@ -252,7 +253,7 @@ function wbButtonKeys(list, opts = {}) {
       if (!it.always && opts.paused && opts.paused()) return;
       if (document.querySelector('dialog[open]')) return;
       const el = document.getElementById(it.id);
-      if (!el || el.disabled || !el.getClientRects().length) return;
+      if (!el || el.disabled || !(it.anywhere || el.getClientRects().length)) return;
       ev.preventDefault();
       if (it.run) it.run(); else el.click();
       return;
