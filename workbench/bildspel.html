@@ -19,7 +19,7 @@
 #dlg .btns{display:flex;gap:8px;justify-content:flex-end}
 #dlgInput{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--rule);border-radius:8px;
   background:var(--panel-2);color:var(--ink);width:100%}
-#dirRow[hidden],#dlgCancel[hidden]{display:none}
+#dlgCancel[hidden]{display:none}
 body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
   background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
 /* the show's name heads the slide list (2026-11-26): the top bar keeps one row at 1366 px */
@@ -172,7 +172,7 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 #controls input[type=range]{min-height:32px;width:150px}
 #controls select{min-height:36px}
 #controls > .tb,#controls .secBody > .tb{width:100%}
-#imgRow .tb,#dirRow .tb,#controls .secBody > .tb{min-height:var(--target)}
+#imgRow .tb,#controls .secBody > .tb{min-height:var(--target)}
 #imgRow{display:flex;gap:8px;align-items:center}
 #imgNow{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13.5px}
 #imgNow img{flex:none;width:56px;height:44px;object-fit:contain;border-radius:6px;background:var(--panel-2)}
@@ -217,7 +217,6 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 @media (max-width:640px){#webForm{flex-wrap:wrap}#webQ{flex:1 0 100%}#webForm .tb{flex:1;padding:6px 8px}#webPics button{scroll-margin-top:140px}}
 #webNote{font-size:12px;color:var(--dim);margin:10px 0 0}
 #camVideo{display:block;width:100%;max-height:60dvh;background:#000;border-radius:10px;margin-bottom:12px}
-#dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
 /* the text box, word chips and chooser: css/wb-blisstext.css */
 /* the chooser under the slide (2026-12-11): the names to the left of their choices, so it is
    low; the slide above shrinks to make room, and a long chooser scrolls on its own */
@@ -234,20 +233,7 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 #chooser .top .grow{flex:1}
 /* while a word is open, the slide is all the stage shows: no "add a picture" over it, no hint under it */
 .col:has(> #chooser:not([hidden])) #stageCta,.col:has(> #chooser:not([hidden])) > #hint{display:none}
-#dirRow{display:flex;gap:6px}
 #snackUndo[hidden]{display:none}
-#dirRow #btnDir{flex:1;min-width:0;justify-content:flex-start;font-size:14px}
-#dirRow [hidden]{display:none}
-/* the picture folder as a small strip of thumbnails, at most 3 cm high
-   (Håkan, 2026-10-30); more pictures scroll inside it. The file name shows
-   on hover (title) rather than under each thumbnail. */
-#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;
-  max-height:4cm;overflow-y:auto;background:var(--panel);border:1px solid var(--rule);border-radius:var(--r1);padding:4px}
-#gallery[hidden]{display:none}
-#gallery button{padding:1px;border-radius:5px;display:flex;align-items:center;justify-content:center;min-width:0}
-#gallery img{width:100%;height:44px;object-fit:contain;display:block}
-#gallery .cap{display:none}
-#gallery .msg{grid-column:1/-1;font-size:12.5px;color:var(--dim);padding:4px}
 #fitNote{font-size:12.5px;color:var(--sel);font-weight:600}
 #saveNote{font-size:12px;color:var(--sel);display:none}
 #snack{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:14px;
@@ -491,12 +477,6 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
         <button id="btnWeb" type="button" class="tb" title="Sök efter en bild på Internet" data-en-title="Search for a picture on the Internet"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search the Internet">Sök på Internet</span></button>
         <button id="btnPhoto" type="button" class="tb" title="Ta ett foto med kameran" data-en-title="Take a photo with the camera"><span class="bi" data-bliss="13111"></span><span class="lbl" data-en="Take photo">Ta foto</span></button>
       </div>
-      <!-- Håkan, 2026-10-20: en egen bildmapp — bilderna visas här, klicka för att lägga på sidan -->
-      <div id="dirRow">
-        <button id="btnDir" class="tb"><span class="bi" data-bliss="23511"></span><span class="lbl" data-en="Picture folder…">Bildmapp…</span></button>
-        <button id="btnDirRefresh" class="tb" title="Läs mappen igen (nya bilder)" data-en-title="Read the folder again (new pictures)" aria-label="Läs mappen igen" data-en-aria="Read the folder again" hidden>⟳</button>
-      </div>
-      <div id="gallery" hidden></div>
       <h3><span class="bi" data-bliss="18285"></span><span data-en="Bliss text">Blisstext</span></h3>
       <textarea id="txt" placeholder="Skriv texten här…" data-en-ph="Write the text here…" spellcheck="false"
                 aria-label="Blisstext" data-en-aria="Bliss text"></textarea>
@@ -1439,40 +1419,12 @@ const imgFile = document.createElement('input');
 imgFile.type = 'file'; imgFile.accept = 'image/*';
 imgFile.onchange = () => { setImage(imgFile.files[0]); imgFile.value = ''; };
 /* ---- picture folder (Håkan, 2026-10-20). A plain file dialog cannot be told
-   where to open, but Chrome/Edge's File System Access API can: the chosen
-   folder's handle is kept in IndexedDB, its pictures show as a gallery, and
-   "Choose picture…" opens there. Other browsers keep the ordinary dialog. ---- */
-let imgDir = null, galleryURLs = [];
-const IMG_EXT = wbPicDir.EXT, idb = wbIdb;                // js/shared/bildmapp.js, shared with Inställningar
-async function renderGallery() {
-  const box = $('gallery');
-  galleryURLs.forEach(u => URL.revokeObjectURL(u)); galleryURLs = [];
-  box.innerHTML = '';
-  if (!imgDir) { box.hidden = true; $('btnDirRefresh').hidden = true; setLabel($('btnDir'), tr('Picture folder…', 'Bildmapp…')); return; }
-  box.hidden = false; $('btnDirRefresh').hidden = false;
-  setLabel($('btnDir'), imgDir.name);
-  $('btnDir').title = tr('Picture folder — click to choose another', 'Bildmapp — klicka för att välja en annan');
-  if (await imgDir.queryPermission({ mode: 'read' }) !== 'granted') {
-    // after a restart the browser asks again — it needs a click to do that
-    const b = document.createElement('button'); b.className = 'msg';
-    b.textContent = tr(`Show the pictures in “${imgDir.name}”`, `Visa bilderna i ”${imgDir.name}”`);
-    b.onclick = async () => { if (await imgDir.requestPermission({ mode: 'read' }) === 'granted') renderGallery(); };
-    box.appendChild(b); return;
-  }
-  let files;
-  try { files = await wbPicDir.files(imgDir, LNG); }
-  catch (_) { box.innerHTML = `<span class="msg">${tr('The folder could not be read.', 'Mappen gick inte att läsa.')}</span>`; return; }
-  if (!files.length) { box.innerHTML = `<span class="msg">${tr('No pictures in this folder yet.', 'Inga bilder i den här mappen än.')}</span>`; return; }
-  for (const h of files.slice(0, 300)) {
-    const f = await h.getFile();
-    const url = URL.createObjectURL(f); galleryURLs.push(url);
-    const b = document.createElement('button');
-    b.title = tr('Put on this slide: ', 'Lägg på den här sidan: ') + h.name;
-    b.innerHTML = `<img src="${url}" alt="" loading="lazy"><span class="cap">${escXml(h.name.replace(IMG_EXT, ''))}</span>`;
-    b.onclick = async () => setImage(await h.getFile());
-    box.appendChild(b);
-  }
-}
+   where to open, but Chrome/Edge's File System Access API can: the chosen folder's
+   handle is kept in IndexedDB (js/shared/bildmapp.js, shared with Inställningar), its
+   pictures show under Bilder, and "Från datorn…" opens there. Other browsers keep the
+   ordinary dialog. 2026-12-27: the folder's own row and strip in the panel are gone. ---- */
+let imgDir = null;
+const IMG_EXT = wbPicDir.EXT, idb = wbIdb;
 /* a cancelled dialog is silent; anything else is said out loud (Håkan,
    2026-10-20: the folder choice failed without a word and the picker then
    opened somewhere else) */
@@ -1481,20 +1433,16 @@ function pickerFailed(e, what) {
   say(tr(`${what} did not work in this browser (${e && e.name}: ${e && e.message}). Open WinBliss² in Chrome or Edge.`,
            `${what} fungerade inte i den här webbläsaren (${e && e.name}: ${e && e.message}). Öppna WinBliss² i Chrome eller Edge.`));
 }
-$('btnDir').onclick = async () => {
-  if (!wbPicDir.can) return say(tr('Picture folders work in Chrome and Edge. In this browser, use Pictures → “From the computer…”.',
-    'Bildmapp fungerar i Chrome och Edge. I den här webbläsaren använder du Bilder → ”Från datorn…”.'));
+async function chooseDir() {
   let h;
   try { h = await wbPicDir.pick(imgDir); }
   catch (e) { return pickerFailed(e, tr('Choosing a folder', 'Att välja mapp')); }
   imgDir = h;
-  renderGallery();
-  if ($('picDlg').open) fillDir(false);
   try { await wbPicDir.put(h); }
-  catch (e) { say(tr('The folder works now, but could not be remembered for next time.', 'Mappen fungerar nu, men kunde inte sparas till nästa gång.')); }
-};
-$('btnDirRefresh').onclick = () => renderGallery();
-if (wbPicDir.can) wbPicDir.get().then(h => { if (h) { imgDir = h; renderGallery(); } }).catch(() => {});
+  catch (e) { return say(tr('The folder could not be remembered.', 'Mappen kunde inte sparas.')); }
+  if ($('picDlg').open) fillDir(false);
+}
+if (wbPicDir.can) wbPicDir.get().then(h => { if (h) imgDir = h; }).catch(() => {});
 
 $('btnImg').onclick = async () => {
   if ($('picDlg').open) $('picDlg').close();
@@ -1576,19 +1524,17 @@ async function fillDir(ask) {
   let h = imgDir;
   try { h = (await wbPicDir.get()) || null; } catch (_) {}
   if (run !== dirRun) return;
-  const same = h && imgDir ? await h.isSameEntry(imgDir).catch(() => false) : h === imgDir;
-  if (!same) { imgDir = h; renderGallery(); }
+  imgDir = h;
   if (!h) return say2(tr('No folder is chosen yet. It can also be chosen in Settings → Pictures.', 'Ingen mapp är vald än. Den går också att välja i Inställningar → Bilder.'),
-    tr('Choose folder…', 'Välj mapp…'), () => $('btnDir').click());
+    tr('Choose folder…', 'Välj mapp…'), chooseDir);
   $('dirHead').textContent = tr(`Pictures in “${h.name}”`, `Bilder i mappen ”${h.name}”`);
   let ok = false;
   try { ok = await wbPicDir.allowed(h, ask); } catch (_) {}
   if (run !== dirRun) return;
   if (!ok) return say2(tr('The browser needs your permission to show the folder.', 'Webbläsaren behöver din tillåtelse för att visa mappen.'), tr('Show the pictures', 'Visa bilderna'), () => fillDir(true));
-  if (ask && $('gallery').querySelector('button.msg')) renderGallery();       // allowed now: the strip in the panel too
   let files;
   try { files = await wbPicDir.files(h, LNG); }
-  catch (_) { return say2(tr('The folder could not be read. Has it been moved?', 'Mappen gick inte att läsa. Har den flyttats?'), tr('Choose folder…', 'Välj mapp…'), () => $('btnDir').click()); }
+  catch (_) { return say2(tr('The folder could not be read. Has it been moved?', 'Mappen gick inte att läsa. Har den flyttats?'), tr('Choose folder…', 'Välj mapp…'), chooseDir); }
   if (!files.length) return say2(tr('No pictures in this folder yet.', 'Inga bilder i den här mappen än.'));
   const MAX = 300;
   if (files.length > MAX) say2(tr(`Showing the first ${MAX} of ${files.length} pictures.`, `Visar de första ${MAX} av ${files.length} bilder.`));
@@ -2607,9 +2553,8 @@ if (!booted && IN_FRAME) {
   parseSlide(show.slides[0]);
 }
 if (IN_FRAME) {
-  // no start page and no folders in an artifact
+  // no start page in an artifact
   document.querySelector('.homeLink').hidden = true;
-  $('dirRow').hidden = true;
 }
 renderOptions(); go(cur);
 /* ---- back from Blissbitar (2026-12-26): the slide that showed, and the text last on it ---- */

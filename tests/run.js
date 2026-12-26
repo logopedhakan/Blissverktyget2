@@ -505,7 +505,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
      /^\.primary\{/m.test(css)],
     [4, true, false, false]);                            // Visa, and in the dialogs OK, Sök and Ta bilden
   {
-    const sec = page.slice(page.indexOf('<div id="secContent"'), page.indexOf('<div id="dirRow"')), dlg = page.slice(page.indexOf('<dialog id="webDlg"'), page.indexOf('<dialog id="camDlg"'));
+    const sec = page.slice(page.indexOf('<div id="secContent"'), page.indexOf('<textarea id="txt"')), dlg = page.slice(page.indexOf('<dialog id="webDlg"'), page.indexOf('<dialog id="camDlg"'));
     check('Bildspel: the picture is chosen as in Kontoret — Bilder, Sök på Internet, Ta foto; a file from the computer is in Bilder',
       [[...sec.matchAll(/<button id="(btn\w+)"/g)].map(m => m[1]), page.indexOf('id="btnImg"') > page.indexOf('<dialog id="picDlg"')], [['btnImgOff', 'btnPics', 'btnWeb', 'btnPhoto'], true]);
     check('Bildspel: the Internet search has a search field and a button that starts it, and says where the words go',
@@ -528,7 +528,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [false, true, true, true]);
   check('Bildspel design: main buttons are 44 px targets',
     [/body > header > \.tb\{min-height:var\(--target\)\}/.test(css), /#slideBtns \.tb\{min-height:var\(--target\)/.test(css),
-     /\.stepper \.tb\{min-width:var\(--target\);min-height:var\(--target\)/.test(css), /#imgRow \.tb,#dirRow \.tb,#controls \.secBody > \.tb\{min-height:var\(--target\)\}/.test(css)],
+     /\.stepper \.tb\{min-width:var\(--target\);min-height:var\(--target\)/.test(css), /#imgRow \.tb,#controls \.secBody > \.tb\{min-height:var\(--target\)\}/.test(css)],
     [true, true, true, true]);
   check('Bildspel design: where the text goes, its size, the format and the symbol size are Memory\'s picture choices',
     [/<div id="posBtns" class="choices"/.test(page), /<div id="formatBtns" class="choices"/.test(page), /sizeButtons\(\$\('optSize'\), 'sizeBtns',/.test(page) && /box\.id = id; box\.className = 'choices sizes'/.test(page),
@@ -1365,7 +1365,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   // Bildspel (2026-12-10): "Klistra in bild" reads a picture from the clipboard; Ctrl+V still works
   const bsPaste = read('bildspel.html');
   check('Bildspel: a Paste button (picture or text) under the slide and on an empty slide, with the keys as the way back',
-    [/<div id="stageBar"[^>]*>[\s\S]*?<button id="btnPaste"[^>]*><span class="bIcon">[\s\S]*?<\/div>/.test(bsPaste) && !/<div id="controls">[\s\S]*?id="btnPaste"[\s\S]*?id="dirRow"/.test(bsPaste)
+    [/<div id="stageBar"[^>]*>[\s\S]*?<button id="btnPaste"[^>]*><span class="bIcon">[\s\S]*?<\/div>/.test(bsPaste) && !/<div id="controls">[\s\S]*?id="btnPaste"[\s\S]*?id="txt"/.test(bsPaste)
        && /<button id="ctaPaste" class="tb cta"/.test(bsPaste) && /\$\('ctaPaste'\)\.onclick = pasteClip;/.test(bsPaste), /\$\('btnPaste'\)\.onclick = pasteClip;/.test(bsPaste) && /function pasteText\(t\)/.test(bsPaste),
      /navigator\.clipboard\.read\(\)/.test(bsPaste), /window\.addEventListener\('paste'/.test(bsPaste), /paste: '<path/.test(read('js/shared/ikoner.js'))],
     [true, true, true, true, true]);
