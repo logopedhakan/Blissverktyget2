@@ -35,7 +35,8 @@ body{font-family:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,
 .tb{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 12px;
   font-size:14.5px;border-radius:10px;line-height:1.15}
 .tb .lbl{white-space:nowrap}
-/* the two that show, first in the Bildspel tab (2026-12-26) */
+/* the two that show, last in the Bildspel tab (2026-12-26) */
+#playBox{margin-top:10px}
 #btnPlayHere,#btnPlay.big{font-size:16px;padding:8px 14px}
 #controls .secBody > #btnPlayHere,#controls .secBody > #btnPlay{min-height:52px}
 #btnPlayHere .bi,#btnPlay .bi{display:inline-flex;gap:4px}
@@ -514,11 +515,6 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
         </div>
       </div>
       <div id="secShow" class="tabPanel" role="tabpanel" aria-labelledby="tabShow" hidden>
-        <!-- 2026-12-26: Visa moved here from the top bar, as Visa bildspel; over it, from the slide that is open -->
-        <div class="secBody" id="playBox">
-          <button id="btnPlayHere" class="tb"><span class="bi" data-bliss="16967,16172"></span><span class="lbl" data-en="Show from this slide">Visa från bilden</span></button>
-          <button id="btnPlay" class="tb primary big"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Show slideshow">Visa bildspel</span></button>
-        </div>
         <div class="scopeRow"><span class="scope" data-en="The whole slideshow">Hela bildspelet</span></div>
         <div class="secBody">
           <span id="formatHead" class="optHead" data-en="Format">Format</span>
@@ -527,6 +523,11 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
           <!-- with eye control, resting the eyes on the picture to read it is a click: then turn this off
                and use the on-screen Back / Next / End (kept in this browser, 'wb-bildspel-ui') -->
           <label><span data-en="Click changes slide">Klick byter sida</span> <input id="optClickNext" type="checkbox" checked></label>
+        </div>
+        <!-- 2026-12-26: Visa moved here from the top bar, as Visa bildspel; over it, from the slide that is open -->
+        <div class="secBody" id="playBox">
+          <button id="btnPlayHere" class="tb"><span class="bi" data-bliss="16967,16172"></span><span class="lbl" data-en="Show from this slide">Visa från bilden</span></button>
+          <button id="btnPlay" class="tb primary big"><span class="bi" data-bliss="16967"></span><span class="lbl" data-en="Show slideshow">Visa bildspel</span></button>
         </div>
       </div>
       <div id="saveNote"></div>

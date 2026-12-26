@@ -504,8 +504,8 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [(page.match(/class="[^"]*\bprimary\b[^"]*"/g) || []).length, /id="btnPlay" class="tb primary big"/.test(page), /header #wbWin button\{/.test(css),
      /^\.primary\{/m.test(css)],
     [2, true, false, false]);                            // Visa and the dialog's OK
-  check('Bildspel: Visa från bilden and under it Visa bildspel are first in the Bildspel tab, not in the top bar',
-    [/id="btnPlay/.test(head), /aria-labelledby="tabShow" hidden>\s*(<!--.*-->\s*)?<div class="secBody" id="playBox">\s*<button id="btnPlayHere"[^\n]*>Visa från bilden<[^\n]*\n\s*<button id="btnPlay"[^\n]*>Visa bildspel</.test(page),
+  check('Bildspel: Visa från bilden and under it Visa bildspel are last in the Bildspel tab, not in the top bar',
+    [/id="btnPlay/.test(head), /id="optClickNext"[^\n]*\n\s*<\/div>\s*(<!--.*-->\s*)?<div class="secBody" id="playBox">\s*<button id="btnPlayHere"[^\n]*>Visa från bilden<[^\n]*\n\s*<button id="btnPlay"[^\n]*>Visa bildspel<[^\n]*\n\s*<\/div>\s*<\/div>\s*<div id="saveNote">/.test(page),
      /\$\('btnPlay'\)\.onclick = \(\) => startShow\(0\);/.test(page), /\$\('btnPlayHere'\)\.onclick = \(\) => startShow\(cur\);/.test(page)],
     [false, true, true, true]);
   check('Bildspel design: main buttons are 44 px targets',
