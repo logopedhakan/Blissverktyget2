@@ -510,6 +510,14 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
       [[...sec.matchAll(/<button id="(btn\w+)"/g)].map(m => m[1]), page.indexOf('id="btnImg"') > page.indexOf('<dialog id="picDlg"')], [['btnImgOff', 'btnPics', 'btnWeb', 'btnPhoto'], true]);
     check('Bildspel: the Internet search has a search field and a button that starts it, and says where the words go',
       [/<form id="webForm">\s*<input id="webQ" type="search"[\s\S]*<button id="webGo"/.test(dlg), /Orden du söker på skickas dit/.test(dlg), /\$\('webForm'\)\.onsubmit = \(ev\) => \{ ev\.preventDefault\(\); webSearch\(false\); \}/.test(page)], [true, true, true]);
+    const form = dlg.slice(dlg.indexOf('<form id="webForm">'), dlg.indexOf('</form>'));
+    check('Bildspel: the search window has the field, Välj, Fler bilder and Stäng in a row at the top, which stays in sight',
+      [[...form.matchAll(/ id="(\w+)"/g)].map(m => m[1]), /data-en="Search">Välj</.test(form), dlg.indexOf('<form') < dlg.indexOf('id="webPics"'), /\.pDlg > h2,#webForm\{position:sticky;top:-16px/.test(page)],
+      [['webForm', 'webQ', 'webGo', 'webMore', 'btnWebX'], true, true, true]);
+    const pd = page.slice(page.indexOf('<dialog id="picDlg"'), page.indexOf('<dialog id="webDlg"')), set = read('installningar.html');
+    check('Bildspel: Bilder shows the folder chosen in Inställningar first; both use the same shared choice, kept offline',
+      [pd.indexOf('id="dirPics"') > 0 && pd.indexOf('id="dirPics"') < pd.indexOf('id="ownPics"'), /showModal\(\); fillDir\(true\);/.test(page), /await wbPicDir\.put\(h\)/.test(page), /await wbPicDir\.put\(h\)/.test(set),
+        [page, set].every(t => t.includes('<script src="js/shared/bildmapp.js"></script>')), /'js\/shared\/bildmapp\.js'/.test(read('sw.js'))], [true, true, true, true, true, true]);
     const not = eval(page.match(/const WEB_NOT = (.*);/)[1]);
     check('Bildspel: the Internet search leaves out nude and grim pictures, not everyday ones',
       ['Nude girls in art', 'Naked women', 'Corpses', 'Sitting dogs', 'Apples', 'Essex', 'Portrait photographs of girls smiling'].map(t => not.test(t)), [true, true, true, false, false, false, false]);
@@ -1767,10 +1775,10 @@ const asyncChecks = (async () => {
     .map(([, tab, panel, sel]) => ({ tab, panel, sel, ok: new RegExp(`id="${panel}"[^>]*role="tabpanel" aria-labelledby="${tab}"`).test(html) }));
   const ins = read('installningar.html'), ix = read('index.html'), app = read('js/editor/app.js'), i18n = read('js/editor/i18n.js');
   const insTabs = tabsOf(ins), setTabs = tabsOf(ix);
-  check('Styrning: five tabs down the side, the chosen one remembered',
+  check('Styrning: six tabs down the side, the chosen one remembered',
     [insTabs.map(t => t.tab), insTabs.every(t => t.ok), insTabs.filter(t => t.sel === 'true').length,
      /role="tablist" aria-orientation="vertical"/.test(ins), /wbTabs\(\$\('setTabs'\), \{ key: 'wb-styrning-tab' \}\)/.test(ins), /src="js\/shared\/flikar\.js"/.test(ins)],
-    [['tabMode', 'tabSw', 'tabEye', 'tabAids', 'tabKeys'], true, 1, true, true, true]);
+    [['tabMode', 'tabSw', 'tabEye', 'tabAids', 'tabPics', 'tabKeys'], true, 1, true, true, true]);
   check('Styrning: the notes point to the Switches tab, not "below"',
     [/Välj nedan/.test(ins), /under ”Brytare”/.test(ins)], [false, true]);
   check('Editera/Skriv: the settings dialog in five tabs, remembered, in both languages',

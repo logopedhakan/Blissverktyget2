@@ -109,6 +109,7 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <button id="tabSw" role="tab" aria-controls="pSw" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="23670,23549"></span><span class="lbl" id="tSw"></span></button>
     <button id="tabEye" role="tab" aria-controls="pEye" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="14133"></span><span class="lbl" id="tEye"></span></button>
     <button id="tabAids" role="tab" aria-controls="pAids" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="16728"></span><span class="lbl" id="tAids"></span></button>
+    <button id="tabPics" role="tab" aria-controls="pPics" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="16172"></span><span class="lbl" id="tPics"></span></button>
     <button id="tabKeys" role="tab" aria-controls="pKeys" aria-selected="false" tabindex="-1"><span class="bi" data-bliss="23553"></span><span class="lbl" id="tKeys"></span></button>
   </nav>
   <div id="panes">
@@ -169,6 +170,16 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
     <p class="intro" id="nHover"></p>
   </section>
   </div>
+  <!-- 2026-12-26: the folder whose pictures show under Bilder in Bildspel (js/shared/bildmapp.js) -->
+  <div id="pPics" role="tabpanel" aria-labelledby="tabPics" hidden>
+  <section aria-labelledby="hPics">
+    <h2><span class="bi" data-bliss="16172"></span><span id="hPics"></span></h2>
+    <p class="intro" id="iPics"></p>
+    <div class="row"><span class="bi" data-bliss="23511"></span><b id="dirName"></b></div>
+    <div class="row"><button type="button" id="btnDir"></button><button type="button" id="btnDirOff"></button></div>
+    <p class="note" id="nPics" role="status" aria-live="polite"></p>
+  </section>
+  </div>
   <div id="pKeys" role="tabpanel" aria-labelledby="tabKeys" hidden>
   <section aria-labelledby="hKeys">
     <h2><span class="bi" data-bliss="23553"></span><span id="hKeys"></span></h2>
@@ -196,6 +207,7 @@ footer{padding:3px 12px 8px;font-size:11px;color:var(--dim);text-align:center}
 <script src="js/shared/pwa.js"></script>
 <script src="js/shared/switch.js"></script>
 <script src="js/shared/flikar.js"></script>
+<script src="js/shared/bildmapp.js"></script>
 <script src="js/engine/bliss-shapes.js" integrity="sha384-UsZgXFrLav9QgY4/TXh21b7cJirU9jzIYsCTI/EjVw7pbIF9tawxH1k2g1sOYIjW"></script>
 <script src="js/engine/bliss-engine.js" integrity="sha384-KlYTy1n39JKty1ebIgRrU34le6wZ1Lz5xLfbKTywColXgvcKu30eIyur/nqJc4xB"></script>
 <script src="js/shared/motorvakt.js" integrity="sha384-qjX4Udl4kI3znKBqdLPzVaq4acZKMChtAM6KlpzcPkEGoasSfz/x6vE9SBF1nsDv"></script>
@@ -278,6 +290,8 @@ const TEXT = {
   // the tabs (2026-12-10)
   tMode: tr('How you steer', 'Styrsätt'), tSw: tr('Switches', 'Brytare'), tEye: tr('Eye control', 'Ögonstyrning'),
   tAids: tr('Aids', 'Hjälpmedel'), tKeys: tr('Shortcuts', 'Kortkommandon'),
+  tPics: tr('Pictures', 'Bilder'), hPics: tr('Picture folder', 'Bildmapp'),
+  iPics: tr('The pictures in this folder show when you choose Pictures in Bildspel.', 'Bilderna i den här mappen visas när du väljer Bilder i Bildspel.'),
   lStep: tr('Step-by-step key', 'Steg-för-steg-tangent'),
   iKeys: tr('Press Change, then the key. Esc cancels.', 'Tryck Ändra och sedan tangenten. Esc avbryter.'),
 };
@@ -407,6 +421,34 @@ if (!WB_SPEECH) $('optHover').closest('section').hidden = true;
 /* the tabs: the chosen one is remembered */
 $('setTabs').setAttribute('aria-label', tr('Parts of the settings', 'Inställningarnas delar'));
 const setTabs = wbTabs($('setTabs'), { key: 'wb-styrning-tab' });
+
+/* ---- the picture folder ---- */
+let picDir = null;
+function showDir() {
+  $('dirName').textContent = picDir ? picDir.name : tr('No folder chosen', 'Ingen mapp vald');
+  setBtn($('btnDir'), '23511', picDir ? tr('Change folder…', 'Byt mapp…') : tr('Choose folder…', 'Välj mapp…'));
+  setBtn($('btnDirOff'), SYM.remove, tr('Remove the choice', 'Ta bort valet'));
+  $('btnDir').disabled = !wbPicDir.can; $('btnDirOff').disabled = !picDir;
+}
+$('btnDir').onclick = async () => {
+  let h;
+  try { h = await wbPicDir.pick(picDir); }
+  catch (e) { if (!e || e.name !== 'AbortError') note('nPics', tr('The folder could not be chosen.', 'Det gick inte att välja mapp.'), 'bad'); return; }
+  try { await wbPicDir.put(h); }
+  catch (_) { note('nPics', tr('The folder could not be remembered.', 'Mappen kunde inte sparas.'), 'bad'); return; }
+  picDir = h; showDir();
+  let n = null; try { n = (await wbPicDir.files(h, LNG)).length; } catch (_) {}
+  note('nPics', n === 0 ? tr('Chosen, but there are no pictures in the folder yet.', 'Vald, men det finns inga bilder i mappen än.')
+    : tr('Chosen', 'Vald') + (n ? tr(` — ${n} ${n === 1 ? 'picture' : 'pictures'}`, ` — ${n} ${n === 1 ? 'bild' : 'bilder'}`) : '') + ' ✓', 'good');
+};
+$('btnDirOff').onclick = async () => {
+  try { await wbPicDir.forget(); } catch (_) { note('nPics', tr('It did not work. Try again.', 'Det gick inte. Försök igen.'), 'bad'); return; }
+  picDir = null; showDir();
+  note('nPics', tr('The choice is removed. The folder and its pictures are still on the computer.', 'Valet är borttaget. Mappen och bilderna finns kvar på datorn.'), 'good');
+};
+showDir();
+if (wbPicDir.can) wbPicDir.get().then(h => { picDir = h || null; showDir(); }).catch(() => {});
+else note('nPics', tr('A picture folder works in Chrome and Edge on a computer.', 'Bildmapp fungerar i Chrome och Edge på dator.'));
 
 /* ---- shortcuts ---- */
 const open = new Set(['alla']);                     // the parts shown open

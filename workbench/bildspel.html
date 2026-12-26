@@ -188,6 +188,9 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 .pDlg::backdrop{background:rgba(0,0,0,.35)}
 .pDlg h2{display:flex;align-items:center;gap:10px;font-size:18px;margin:0 0 12px}
 .pDlg h2 .tb{margin-left:auto}
+/* the top of the window stays in sight while the pictures scroll */
+.pDlg > h2,#webForm{position:sticky;top:-16px;z-index:1;background:var(--panel)}
+.pDlg > h2{margin:-16px -16px 0;padding:16px 16px 12px}
 .pDlg h3{font-size:14.5px;margin:12px 0 8px}
 .pDlg .tb{min-height:var(--target)}
 .pDlg .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -196,16 +199,22 @@ main{flex:1;display:grid;grid-template-columns:210px 1fr 350px;grid-template-row
 .picGrid button svg{width:36px;height:36px}
 .picGrid button img{width:58px;height:58px;object-fit:contain;background:#fff}
 .picGrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:-3px}
-#webForm{display:flex;gap:8px}
+#webForm{display:flex;gap:8px;margin:-16px -16px 0;padding:16px 16px 10px}
+#webForm .tb{min-height:48px;font-size:15px;white-space:nowrap}
+#webMore:disabled{opacity:.4;cursor:default}
 #webQ{flex:1;min-width:0;font:inherit;font-size:17px;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
-#webGo{min-height:48px;padding:6px 20px;font-size:16px}
-#webMsg{min-height:1.4em;margin:10px 0 8px;font-size:14px;color:var(--dim)}
+#webMsg{min-height:1.4em;margin:0 0 8px;font-size:14px;color:var(--dim)}
 #webPics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-#webPics button{height:112px}
+#webPics button{height:112px;scroll-margin-top:84px}
 #webPics button img{width:100%;height:100%;object-fit:cover}
 #webPics button[aria-busy="true"]{opacity:.45}
-#webMore{margin-top:10px;width:100%}
-#webMore[hidden]{display:none}
+#dirPics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#dirPics button{height:112px}
+#dirPics button img{width:100%;height:100%;object-fit:contain}
+#dirMsg{margin:0 0 8px;font-size:14px;color:var(--dim)}
+#dirMsg:empty{display:none}
+#dirAct[hidden]{display:none}
+@media (max-width:640px){#webForm{flex-wrap:wrap}#webQ{flex:1 0 100%}#webForm .tb{flex:1;padding:6px 8px}#webPics button{scroll-margin-top:140px}}
 #webNote{font-size:12px;color:var(--dim);margin:10px 0 0}
 #camVideo{display:block;width:100%;max-height:60dvh;background:#000;border-radius:10px;margin-bottom:12px}
 #dirRow #btnDir .lbl{overflow:hidden;text-overflow:ellipsis}
@@ -598,19 +607,24 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
     <button id="btnWeb2" type="button" class="tb"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search the Internet">Sök på Internet</span></button>
     <button id="btnImg" type="button" class="tb" title="Välj en egen bild eller ett foto från datorn" data-en-title="Choose your own picture or a photo from the computer"><span class="bi" data-bliss="std:open"></span><span class="lbl" data-en="From the computer…">Från datorn…</span></button>
   </div>
+  <!-- the folder chosen in Inställningar → Bilder comes first -->
+  <h3 id="dirHead"></h3>
+  <p id="dirMsg" role="status"></p>
+  <button id="dirAct" type="button" class="tb" hidden></button>
+  <div class="picGrid" id="dirPics"></div>
   <div id="ownWrap"><h3 data-en="Pictures in this slideshow">Bilder i det här bildspelet</h3><div class="picGrid" id="ownPics"></div></div>
   <h3 data-en="Ready-made pictures">Färdiga bilder</h3>
   <div class="picGrid" id="pics"></div>
 </dialog>
-<dialog id="webDlg" class="pDlg" aria-labelledby="webHead">
-  <h2><span id="webHead" data-en="Search for a picture on the Internet">Sök bild på Internet</span><button id="btnWebX" type="button" class="tb" data-en="✕ Close">✕ Stäng</button></h2>
+<dialog id="webDlg" class="pDlg" aria-label="Sök bild på Internet" data-en-aria="Search for a picture on the Internet">
   <form id="webForm">
-    <input id="webQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Skriv vad bilden ska visa…" data-en-ph="Write what the picture should show…" aria-label="Sökord" data-en-aria="Search words">
-    <button id="webGo" class="tb primary"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search">Sök</span></button>
+    <input id="webQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="Sök bild på Internet…" data-en-ph="Search for a picture on the Internet…" aria-label="Sökord" data-en-aria="Search words">
+    <button id="webGo" class="tb primary"><span class="bi" data-bliss="std:search"></span><span class="lbl" data-en="Search">Välj</span></button>
+    <button id="webMore" type="button" class="tb" data-en="More pictures" disabled>Fler bilder</button>
+    <button id="btnWebX" type="button" class="tb" data-en="✕ Close">✕ Stäng</button>
   </form>
   <p id="webMsg" role="status"></p>
   <div class="picGrid" id="webPics"></div>
-  <button id="webMore" type="button" class="tb" data-en="Show more pictures" hidden>Visa fler bilder</button>
   <p id="webNote" data-en="Free pictures from Wikimedia Commons. The words you search for are sent there. The photographer's name is kept with the picture.">Fria bilder från Wikimedia Commons. Orden du söker på skickas dit. Fotografens namn följer med bilden.</p>
 </dialog>
 <dialog id="camDlg" class="pDlg" aria-labelledby="camHead">
@@ -652,6 +666,7 @@ body > header .wbHoverBtn{display:none}    /* Peka is in the row */
 <script src="js/shared/skriv-glosor.js"></script>
 <script src="js/shared/blisstext.js"></script>
 <script src="kontoret/js/ikoner.js"></script>
+<script src="js/shared/bildmapp.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1427,26 +1442,13 @@ imgFile.onchange = () => { setImage(imgFile.files[0]); imgFile.value = ''; };
    where to open, but Chrome/Edge's File System Access API can: the chosen
    folder's handle is kept in IndexedDB, its pictures show as a gallery, and
    "Choose picture…" opens there. Other browsers keep the ordinary dialog. ---- */
-const FS_API = 'showDirectoryPicker' in window;
 let imgDir = null, galleryURLs = [];
-const IMG_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
-function idb(mode, fn) {
-  return new Promise((res, rej) => {
-    const rq = indexedDB.open('wb-bildspel', 1);
-    rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
-    rq.onsuccess = () => {
-      const tx = rq.result.transaction('kv', mode);
-      const r = fn(tx.objectStore('kv'));
-      tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error);
-    };
-    rq.onerror = () => rej(rq.error);
-  });
-}
+const IMG_EXT = wbPicDir.EXT, idb = wbIdb;                // js/shared/bildmapp.js, shared with Inställningar
 async function renderGallery() {
   const box = $('gallery');
   galleryURLs.forEach(u => URL.revokeObjectURL(u)); galleryURLs = [];
   box.innerHTML = '';
-  if (!imgDir) { box.hidden = true; $('btnDirRefresh').hidden = true; return; }
+  if (!imgDir) { box.hidden = true; $('btnDirRefresh').hidden = true; setLabel($('btnDir'), tr('Picture folder…', 'Bildmapp…')); return; }
   box.hidden = false; $('btnDirRefresh').hidden = false;
   setLabel($('btnDir'), imgDir.name);
   $('btnDir').title = tr('Picture folder — click to choose another', 'Bildmapp — klicka för att välja en annan');
@@ -1457,10 +1459,9 @@ async function renderGallery() {
     b.onclick = async () => { if (await imgDir.requestPermission({ mode: 'read' }) === 'granted') renderGallery(); };
     box.appendChild(b); return;
   }
-  const files = [];
-  try { for await (const h of imgDir.values()) if (h.kind === 'file' && IMG_EXT.test(h.name)) files.push(h); }
+  let files;
+  try { files = await wbPicDir.files(imgDir, LNG); }
   catch (_) { box.innerHTML = `<span class="msg">${tr('The folder could not be read.', 'Mappen gick inte att läsa.')}</span>`; return; }
-  files.sort((a, b) => a.name.localeCompare(b.name, LNG, { numeric: true }));
   if (!files.length) { box.innerHTML = `<span class="msg">${tr('No pictures in this folder yet.', 'Inga bilder i den här mappen än.')}</span>`; return; }
   for (const h of files.slice(0, 300)) {
     const f = await h.getFile();
@@ -1481,18 +1482,19 @@ function pickerFailed(e, what) {
            `${what} fungerade inte i den här webbläsaren (${e && e.name}: ${e && e.message}). Öppna WinBliss² i Chrome eller Edge.`));
 }
 $('btnDir').onclick = async () => {
-  if (!FS_API) return say(tr('Picture folders work in Chrome and Edge. In this browser, use “Choose picture…”.',
-    'Bildmapp fungerar i Chrome och Edge. I den här webbläsaren använder du ”Välj bild…”.'));
+  if (!wbPicDir.can) return say(tr('Picture folders work in Chrome and Edge. In this browser, use Pictures → “From the computer…”.',
+    'Bildmapp fungerar i Chrome och Edge. I den här webbläsaren använder du Bilder → ”Från datorn…”.'));
   let h;
-  try { h = await window.showDirectoryPicker({ mode: 'read', startIn: imgDir || 'pictures' }); }
+  try { h = await wbPicDir.pick(imgDir); }
   catch (e) { return pickerFailed(e, tr('Choosing a folder', 'Att välja mapp')); }
   imgDir = h;
   renderGallery();
-  try { await idb('readwrite', st => st.put(h, 'imgDir')); }
+  if ($('picDlg').open) fillDir(false);
+  try { await wbPicDir.put(h); }
   catch (e) { say(tr('The folder works now, but could not be remembered for next time.', 'Mappen fungerar nu, men kunde inte sparas till nästa gång.')); }
 };
 $('btnDirRefresh').onclick = () => renderGallery();
-if (FS_API) idb('readonly', st => st.get('imgDir')).then(h => { if (h) { imgDir = h; renderGallery(); } }).catch(() => {});
+if (wbPicDir.can) wbPicDir.get().then(h => { if (h) { imgDir = h; renderGallery(); } }).catch(() => {});
 
 $('btnImg').onclick = async () => {
   if ($('picDlg').open) $('picDlg').close();
@@ -1561,7 +1563,45 @@ function fillPics() {
     catch (_) { snack(tr('The picture could not be added.', 'Bilden kunde inte läggas in.')); }
   }).innerHTML = ktIcon(p.id, 36);
 }
-$('btnPics').onclick = () => { fillPics(); $('picDlg').showModal(); };
+/** The pictures in the folder chosen in Inställningar → Bilder (or here), first under Bilder. */
+let dirURLs = [], dirRun = 0;
+function dirClear() { for (const u of dirURLs) URL.revokeObjectURL(u); dirURLs = []; $('dirPics').innerHTML = ''; }
+async function fillDir(ask) {
+  const run = ++dirRun, act = $('dirAct');
+  const say2 = (t, label, go) => { $('dirMsg').textContent = t; act.hidden = !label; act.textContent = label || ''; act.onclick = go || null; };
+  dirClear(); say2('');
+  $('dirHead').textContent = tr('Picture folder', 'Bildmapp');
+  if (!wbPicDir.can) return say2(tr('A picture folder works in Chrome and Edge on a computer.', 'Bildmapp fungerar i Chrome och Edge på dator.'));
+  // the choice may have been changed in Inställningar since this page opened
+  let h = imgDir;
+  try { h = (await wbPicDir.get()) || null; } catch (_) {}
+  if (run !== dirRun) return;
+  const same = h && imgDir ? await h.isSameEntry(imgDir).catch(() => false) : h === imgDir;
+  if (!same) { imgDir = h; renderGallery(); }
+  if (!h) return say2(tr('No folder is chosen yet. It can also be chosen in Settings → Pictures.', 'Ingen mapp är vald än. Den går också att välja i Inställningar → Bilder.'),
+    tr('Choose folder…', 'Välj mapp…'), () => $('btnDir').click());
+  $('dirHead').textContent = tr(`Pictures in “${h.name}”`, `Bilder i mappen ”${h.name}”`);
+  let ok = false;
+  try { ok = await wbPicDir.allowed(h, ask); } catch (_) {}
+  if (run !== dirRun) return;
+  if (!ok) return say2(tr('The browser needs your permission to show the folder.', 'Webbläsaren behöver din tillåtelse för att visa mappen.'), tr('Show the pictures', 'Visa bilderna'), () => fillDir(true));
+  if (ask && $('gallery').querySelector('button.msg')) renderGallery();       // allowed now: the strip in the panel too
+  let files;
+  try { files = await wbPicDir.files(h, LNG); }
+  catch (_) { return say2(tr('The folder could not be read. Has it been moved?', 'Mappen gick inte att läsa. Har den flyttats?'), tr('Choose folder…', 'Välj mapp…'), () => $('btnDir').click()); }
+  if (!files.length) return say2(tr('No pictures in this folder yet.', 'Inga bilder i den här mappen än.'));
+  const MAX = 300;
+  if (files.length > MAX) say2(tr(`Showing the first ${MAX} of ${files.length} pictures.`, `Visar de första ${MAX} av ${files.length} bilder.`));
+  for (const fh of files.slice(0, MAX)) {
+    let f; try { f = await fh.getFile(); } catch (_) { continue; }
+    if (run !== dirRun) return;
+    const u = URL.createObjectURL(f); dirURLs.push(u);
+    const b = picBtn($('dirPics'), fh.name.replace(IMG_EXT, ''), null, () => { setImage(f); $('picDlg').close(); });
+    const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = u; b.append(im);
+  }
+}
+$('picDlg').addEventListener('close', () => { dirRun++; dirClear(); });
+$('btnPics').onclick = () => { fillPics(); $('picDlg').showModal(); fillDir(true); };
 $('btnPicX').onclick = () => $('picDlg').close();
 
 /* Sök på Internet: Wikimedia Commons, the pictures of Wikipedia — free to use, no key and no account.
@@ -1608,12 +1648,13 @@ async function webSearch(more) {
     $('webPics').innerHTML = '';
   }
   const w = web, before = w.seen.size;
-  $('webMore').hidden = true; $('webMsg').textContent = tr('Searching…', 'Söker…');
+  $('webMore').disabled = true; $('webMsg').textContent = tr('Searching…', 'Söker…');
   try {
     // the English words first; when they give few, the words as they were written too
     for (let tries = 0; w.left.length && w.seen.size - before < 12 && tries < 3; tries++) {
-      const [words, at] = w.left.shift(), r = await webFetch(words, at);
+      const [words, at] = w.left[0], r = await webFetch(words, at);
       if (web !== w) return;                             // a newer search has taken over
+      w.left.shift();
       if (r.next) w.left.unshift([words, r.next]);
       for (const p of r.pics) if (!w.seen.has(p.id)) { w.seen.add(p.id); webPic(p, w); }
     }
@@ -1621,12 +1662,16 @@ async function webSearch(more) {
     if (web !== w) return;
     $('webMsg').textContent = navigator.onLine === false ? tr('There is no Internet connection now.', 'Det finns ingen anslutning till Internet just nu.')
       : tr('The search did not work now. Wait a moment and try again.', 'Det gick inte att söka just nu. Vänta en stund och försök igen.');
+    $('webMore').disabled = !w.seen.size;                // what was not fetched can be asked for again
     return;
   }
   const n = w.seen.size, also = w.en.toLowerCase() !== w.q.toLowerCase() ? tr('', ` (engelska: ${w.en})`) : '';
-  $('webMsg').textContent = n ? tr(`${n} pictures for “${w.q}”. Choose one.`, `${n} bilder för ”${w.q}”${also}. Välj en.`)
+  $('webMsg').textContent = n ? tr(`${n} pictures for “${w.q}”. Click one.`, `${n} bilder för ”${w.q}”${also}. Klicka på en bild.`)
     : tr(`No pictures for “${w.q}”. Try another word.`, `Inga bilder för ”${w.q}”${also}. Prova ett annat ord.`);
-  $('webMore').hidden = !n || !w.left.length;
+  $('webMore').disabled = !n || !w.left.length;
+  // Fler bilder is at the top: go to the first of the new ones
+  const first = more && $('webPics').children[before];
+  if (first) { first.scrollIntoView({ block: 'start' }); first.focus({ preventScroll: true }); }
 }
 function webPic(p, w) {
   const b = picBtn($('webPics'), p.name, null, async () => {
