@@ -1441,6 +1441,14 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     .filter(f => /former\.html/.test(read(f)));
   check('Formfamiljer is gone, and nothing points to it', [fs.existsSync(path.join(WB, 'former.html')), left], [false, []]);
   check('Blissverktyget2: a cache and an app id of its own', [/'blissverktyget2-' \+ VERSION/.test(read('sw.js')), JSON.parse(read('manifest.webmanifest')).id], [true, 'blissverktyget2']);
+  {
+    const man = JSON.parse(read('manifest.webmanifest')), pages = fs.readdirSync(WB).filter(f => /\.html$/.test(f));
+    const used = new Set([...man.icons, ...man.shortcuts.flatMap(x => x.icons)].map(i => i.src));
+    for (const f of pages) for (const m of read(f).matchAll(/href="(icons\/[^"]+)"/g)) used.add(m[1]);
+    check('Blissverktyget2: a red app icon of its own, every file there and kept offline',
+      [[...used].sort(), [...used].filter(f => !fs.existsSync(path.join(WB, f)) || !read('sw.js').includes(`'${f}'`)), /rx="12\.8" fill="#C62828"/.test(read('icons/favicon-rod.svg'))],
+      [['icons/apple-touch-icon-rod.png', 'icons/favicon-rod.svg', 'icons/icon-rod-192.png', 'icons/icon-rod-512.png', 'icons/icon-rod-maskable-512.png'], [], true]);
+  }
 }
 
 /* ---------- 10f. the window keeps the size Windows docked it to (2026-11-26) ---------- */

@@ -14,10 +14,10 @@ button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #28558C
 </head>
 <body>
 <!-- Dev tool, not part of the app. Run tools/serve.ps1, open
-     http://localhost:8765/tools/make-icons.html and press Save: the icons land in
+     http://localhost:8771/tools/make-icons.html and press Save: the icons land in
      workbench/icons/. Change SYMBOL to draw the app icon from another Bliss word. -->
 <h1>Blissverktyget — appikoner</h1>
-<p>Symbol: <b id="name"></b>. Ritad av WinBliss egen motor, vit på accentblått.</p>
+<p>Symbol: <b id="name"></b>. Ritad av WinBliss egen motor, vit på rött.</p>
 <div id="row"></div>
 <button id="save">Spara ikonerna i workbench/icons/</button>
 <div id="log"></div>
@@ -27,7 +27,9 @@ button{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid #28558C
 <script>
 'use strict';
 const SYMBOL = 'blissymbol,Bliss-word';     // BCI-AV gloss of the icon's symbol
-const BG = '#28558C', INK = '#FFFFFF';
+// red, so that the app is told from Blissverktyget (blue). An installed app fetches a new icon
+// only when its address changes: give the files new names when the look changes.
+const BG = '#C62828', INK = '#FFFFFF';
 const sym = BLISS_DATA.find(s => s.n === SYMBOL);
 document.getElementById('name').textContent = sym ? `${sym.n} (BCI ${sym.id})` : 'saknas!';
 
@@ -63,11 +65,11 @@ function toPNG(svg, size) {
   });
 }
 const ICONS = [
-  { file: 'icon-192.png', size: 192, round: true, fill: 0.62 },
-  { file: 'icon-512.png', size: 512, round: true, fill: 0.62 },
-  { file: 'icon-maskable-512.png', size: 512, round: false, fill: 0.48 },
-  { file: 'apple-touch-icon.png', size: 180, round: false, fill: 0.58 },
-  { file: 'favicon.svg', size: 64, round: true, fill: 0.66, svg: true },
+  { file: 'icon-rod-192.png', size: 192, round: true, fill: 0.62 },
+  { file: 'icon-rod-512.png', size: 512, round: true, fill: 0.62 },
+  { file: 'icon-rod-maskable-512.png', size: 512, round: false, fill: 0.48 },
+  { file: 'apple-touch-icon-rod.png', size: 180, round: false, fill: 0.58 },
+  { file: 'favicon-rod.svg', size: 64, round: true, fill: 0.66, svg: true },
 ];
 const made = {};
 (async () => {
