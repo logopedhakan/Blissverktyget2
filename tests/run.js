@@ -1696,6 +1696,10 @@ const asyncChecks = (async () => {
     [/<div data-wb-end>/.test(end), ['installApp', 'btnSwitch', 'langRow'].filter(id => !end.includes(`id="${id}"`)), /id="langRow" class="seg"/.test(end),
      /<div class="wbTitle"><h1>Blissverktyget2/.test(st), st.includes('<script src="js/shared/ikoner.js"></script>')],
     [true, [], true, true, true]);
+  check('Start: Uppdatera fetches the newest version, waits for all of it and opens the page again; the answer is read aloud',
+    [/<button id="updateApp" type="button" hidden data-sv="⟳ Uppdatera"/.test(end), /<p id="updateMsg" role="status">/.test(st),
+     (() => { const p = read('js/shared/pwa.js'), i = ['await within(reg.update()', "w.state === 'activated'", 'location.reload()'].map(t => p.indexOf(t)); return i[0] > 0 && i[0] < i[1] && i[1] < i[2]; })(),
+     read('js/shared/pwa.js').includes('/^blissverktyget2-(.+)$/')], [true, true, true, true]);
   check('Start: a card shows when it is pointed at or reached with Tab',
     /\.card:hover,\.card:focus-visible\{/.test(st) && /\.card:focus-visible\{outline:3px solid var\(--accent\)/.test(st), true);
   // the part used last is read before window.js remembers the start page instead
