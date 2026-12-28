@@ -1512,6 +1512,10 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   const bits = read('blissbitar.html');
   check('Skriv: Peka, Läs upp and Töm have the same pictures as in Blissbitar',
     [['wHover', 'bHover'], ['wSpeak', 'bSpeak'], ['wClear', 'bNew']].filter(([s, b]) => !pic(html, s) || pic(html, s) !== pic(bits, b)), []);
+  // 2026-12-28: Peka and "Läs vid muspekare" in the top bar are one setting, so one picture
+  const hov = read('js/shared/hovertal.js'), hovPic = [...hov.slice(hov.indexOf('const ICON'), hov.indexOf('const CSS')).matchAll(/'(<path .*?)'/g)].map(m => m[1]).join('');
+  check('Peka has the same picture as "Läs vid muspekare" in Skriv, Bildspel, Blissbitar and Hänga gubbe',
+    [hovPic.split('<path').length - 1, ['index.html', 'bildspel.html', 'blissbitar.html', 'gissa.html'].filter(f => !read(f).includes(hovPic))], [4, []]);
   // 2026-12-26: the same row in Bildspel; To Skriv is the last key beside Blissbitar's keyboard
   const show = read('bildspel.html'), bar = show.slice(show.indexOf('<div id="stageBar"'), show.indexOf('<aside class="col" aria-label="Innehåll och utseende"'));
   const same = [['wHover', 'btnHover'], ['wSpeak', 'btnSpeak'], ['wToStart', 'btnToStart'], ['wToEnd', 'btnToEnd'], ['wCopy', 'btnCopy'], ['wPaste', 'btnPaste'], ['wFam', 'btnFam'],
