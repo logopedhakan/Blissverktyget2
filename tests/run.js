@@ -402,6 +402,11 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
     [shown(parse('jag köpte en såg'))[3], shown(parse('Hunden såg katten'))[1]], ['16727', '16747+past_action']);
   check('Skriv: BCI\'s proper names only with a capital mid-sentence', [shown(parse('Solen är på himlen'))[3], shown(parse('de kom till Himlen'))[3]], ['17006', '24149']);
   check('Skriv: an inflected noun is not the pronoun', shown(parse('Mannen ser månen'))[0], '15416');
+  // 2026-12-28: BCI's gray group is not only markers; hej, ja, nej, tack … are words
+  check('Skriv: hej, ja, nej, tack and the other small words have their symbols; the markers are still no words',
+    [shown(parse('Hej!')), shown(parse('ja tack')), shown(parse('nej, hej då')), shown(parse('förlåt')), shown(parse('hoppsan')), shown(parse('operator')).includes('8993')],
+    [['14702'], ['18294', '17533'], ['15722', '14454'], ['17214'], ['28083'], false]);
+  check('Skriv: a word that had its symbol keeps it before the gray ones', [shown(parse('en skål'))[1], shown(parse('botten'))[0], shown(parse('vad'))[0]], ['13403', '25408', '18228']);
   const brand = parse('branden')[0];
   check('Skriv: a synonym (Swesaurus) is marked', [one(brand), brand.via], ['14183', 'eld']);
   check('Skriv: a derived verb gets the action indicator', one(parse('tystnar')[0]), '16981+action');

@@ -84,18 +84,26 @@ const norm = (s) => String(s).toLowerCase().replace(/_/g, ' ').replace(/\s+/g, '
 const bare = (s) => s.replace(/\s*\([^()]*\)\s*$/, '').trim();
 
 // ---- uppslag: ord -> kort, per språk ----
+// Blissverktyget2, 2026-12-28 (tools/build-skriv.js, GRAY): BCI:s grå grupp är inte bara markörer utan
+// också hej, hej då, ja, nej, tack, förlåt … Bara markörerna (operator, modifier) är inga egna ord.
+const isMarker = (c) => c.v.c === 'GRAY' && /^(indicator_|modifier_|combine_marker)/.test(c.v.en);
+// Ett grått korts synonymer efter andra kort med samma ord ("botten" = undersida, inte "urdålig"), och
+// skål! (25028) efter skålen man äter ur.
+const later = (c, rank) => c.v.c === 'GRAY' && (rank > 1 || c.id === 25028);
 const index = { sv: null, en: null };
 function indexFor(l) {
   if (index[l]) return index[l];
   const m = new Map();
   const add = (k, c, rank) => {
     if (!k) return;
+    if (/[^!]!+$/.test(k)) add(k.replace(/!+$/, ''), c, rank);      // "hoppsan!" skrivs också utan utropstecken
+    if (later(c, rank)) rank += 10;
     if (!m.has(k)) m.set(k, new Map());
     const byId = m.get(k);
     if (!byId.has(c.id) || byId.get(c.id) > rank) byId.set(c.id, rank);
   };
   for (const c of deck.values()) {
-    if (c.v.c === 'GRAY') continue;   // markörer (indikatorer) skrivs inte som egna ord
+    if (isMarker(c)) continue;        // markörer (indikatorer) skrivs inte som egna ord
     const syns = l === 'en' ? c.synsEn : c.synsSv;
     const head = norm(l === 'en' ? c.headEn[0] : c.headSv[0]);
     syns.forEach((s0) => {

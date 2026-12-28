@@ -114,6 +114,26 @@ let skriv = ref('src/glosor-skriv.js');
 const GLOSOR = 'const G = window.Glosor;';
 if (!skriv.includes(GLOSOR)) throw new Error('src/glosor-skriv.js: the line "' + GLOSOR + '" has changed');
 skriv = skriv.replace(GLOSOR, 'const G = window.BlissSkriv;\nif (!G) return;');
+/* GRAY (2026-12-28): Bliss-glosor leaves out BCI's whole gray group, and with it hej, ja, nej, tack …
+   Here only the markers in it are left out. */
+const GRAY = [
+  [
+    "// ---- uppslag: ord -> kort, per språk ----\n",
+    "// ---- uppslag: ord -> kort, per språk ----\n// Blissverktyget2, 2026-12-28 (tools/build-skriv.js, GRAY): BCI:s grå grupp är inte bara markörer utan\n// också hej, hej då, ja, nej, tack, förlåt … Bara markörerna (operator, modifier) är inga egna ord.\nconst isMarker = (c) => c.v.c === 'GRAY' && /^(indicator_|modifier_|combine_marker)/.test(c.v.en);\n// Ett grått korts synonymer efter andra kort med samma ord (\"botten\" = undersida, inte \"urdålig\"), och\n// skål! (25028) efter skålen man äter ur.\nconst later = (c, rank) => c.v.c === 'GRAY' && (rank > 1 || c.id === 25028);\n"
+  ],
+  [
+    "    if (c.v.c === 'GRAY') continue;   // markörer (indikatorer) skrivs inte som egna ord\n",
+    "    if (isMarker(c)) continue;        // markörer (indikatorer) skrivs inte som egna ord\n"
+  ],
+  [
+    "  const add = (k, c, rank) => {\n    if (!k) return;\n",
+    "  const add = (k, c, rank) => {\n    if (!k) return;\n    if (/[^!]!+$/.test(k)) add(k.replace(/!+$/, ''), c, rank);      // \"hoppsan!\" skrivs också utan utropstecken\n    if (later(c, rank)) rank += 10;\n"
+  ]
+];
+for (const [a, b] of GRAY) {
+  if (skriv.split(a).length !== 2) throw new Error('src/glosor-skriv.js: a line has changed: ' + a);
+  skriv = skriv.split(a).join(b);
+}
 write('js/shared/bliss-skriv.js', HEAD('src/glosor-skriv.js') +
   '// The writing rules of Bliss-glosor\'s "Skriv en egen mening", used by Skriv: text -> Bliss words with\n' +
   '// alternatives (phrases, "ska" + verb = future, articles that can be left out, synonyms, derived verbs).\n' +
@@ -186,6 +206,8 @@ for (const t of texts) {
     const a = S.writeWords(t, l), b = ref.writeWords(t, l);
     const ka = a.map((w) => [w.text, w.options.map(key), key(S.chosenOptions(a)[a.indexOf(w)])]);
     const kb = b.map((w) => [w.text, w.options.map(key), key(ref.chosenOptions(b)[b.indexOf(w)])]);
+    // a sentence with a word from the gray group is written differently on purpose (GRAY above)
+    if (a.some((w) => w.options.some((o) => o.id != null && S.deck.get(o.id).v.c === 'GRAY'))) continue;
     if (!same(ka, kb)) { sentDiff++; console.log(`  differs (${l}):`, t); }
   }
 }
