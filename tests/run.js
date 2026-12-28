@@ -1498,7 +1498,7 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check('Skriv: open, save, share and send are in the top bar, left of Lista',
     [head.includes('id="wTools"'), head.indexOf('id="wTools"') < head.indexOf('id="wtSeg"'), /append\(\$\('wTools'\)\)/.test(app)], [true, true, true]);
   const ft = html.slice(html.indexOf('<div id="wFoot"'), html.indexOf('id="wHint"'));
-  check('Skriv: Blissbitar opens in full screen, gives it back when closed, and that is no choice of window size',
+  check('Skriv: Blissbitar over the page (the embed) opens in full screen, gives it back when closed, and that is no choice of window size',
     [/\$\('famOverlay'\)\.hidden = false;\n  famScreen\(true\)/.test(app), /\$\('famOverlay'\)\.hidden = true;\n  famScreen\(false\)/.test(app),
      /requestFullscreen\(\)\.then/.test(app), /if \(document\.fullscreenElement\) return;\n    const now/.test(read('js/shared/window.js'))], [true, true, true, true]);
   check('Skriv: the row under the page — read, the caret, copy and paste, Blissbitar, erase',
@@ -1520,6 +1520,9 @@ const words = (W) => W.filter(w => !w.br && !w.punct).map(w => [w.token, w.asTex
   check("Bildspel: the Blissbitar button saves the show, goes to Blissbitar and comes back to the same slide",
     [/if \(!IN_FRAME && saveNow\(\)\) \{\s*try \{ sessionStorage\.setItem\('wb-bildspel-sida'[^\n]*\n\s*location\.href = 'blissbitar\.html\?fran=bildspel'/.test(show),
       /setItem\('wb-bildspel-fran-blissbitar'/.test(bits), /lsGet\('wb-bildspel-fran-blissbitar'\)/.test(show)], [true, true, true]);
+  check('Skriv: the Blissbitar button keeps the text, goes to Blissbitar in Blissverktyget2 and comes back with its text last',
+    [/if \(window\.parent === window && wSaveDraftNow\(\)\) location\.href = 'blissbitar\.html\?fran=skriv'/.test(app), /\$\('wFam'\)\.onclick = famGo;/.test(app),
+      /if \(FROM_WRITE\) \{\s*try \{ localStorage\.setItem\('wb-skriv-fran-blissbitar', text\)[\s\S]{0,300}?location\.href = 'index\.html\?vy=skriv&from=blissbitar'/.test(bits)], [true, true, true]);
   {
     // the buttons between the parts have the symbols of the cards on the start page
     const dc = vm.createContext({});

@@ -293,7 +293,9 @@ const AROUND = !IN_SKRIV ? '' : new URLSearchParams(location.search).get('till')
 // came here from Bildspel's button: the Bildspel key goes back to the same slide, in this tab. What is
 // written on the way has its own place, so an older text here never lands on the slide
 const FROM_SHOW = !IN_SKRIV && new URLSearchParams(location.search).get('fran') === 'bildspel';
-const TEXT_KEY = FROM_SHOW ? 'text-bildspel' : 'text';
+// the same from Skriv's button (2026-12-28): the Skriv key goes back there, and the text lands last
+const FROM_WRITE = !IN_SKRIV && new URLSearchParams(location.search).get('fran') === 'skriv';
+const TEXT_KEY = FROM_SHOW ? 'text-bildspel' : FROM_WRITE ? 'text-skriv' : 'text';
 if (AROUND === 'bildspel' || FROM_SHOW) $('bBild').title = tr("To Slideshow: the text is added at the end of the slide's text", 'Till Bildspel: texten läggs sist på sidan');
 const say = (m) => { $('msg').textContent = m; };
 
@@ -785,6 +787,13 @@ $('bSkriv').onclick = () => {
   if (AROUND === 'skriv') return toAround(text);
   if (!text && !IN_SKRIV) { location.href = 'index.html?vy=skriv'; return; }
   if (!text) { say(EMPTY); return; }
+  if (FROM_WRITE) {
+    try { localStorage.setItem('wb-skriv-fran-blissbitar', text); }
+    catch (_) { say(tr('The browser could not pass the text on — use Copy text.', 'Webbläsaren kunde inte skicka texten — använd Kopiera text.')); return; }
+    emptyText();
+    location.href = 'index.html?vy=skriv&from=blissbitar';
+    return;
+  }
   const openSkriv = () => {
     try { localStorage.setItem('wb-skriv-fran-blissbitar', text); } catch (_) {}
     const w = window.open('index.html?vy=skriv&from=blissbitar', 'wb-skriv');

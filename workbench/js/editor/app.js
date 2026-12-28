@@ -1929,9 +1929,14 @@ let wDraftOn = false, wDraftT = null;
 function wSaveDraft() {
   if (!wDraftOn) return;
   clearTimeout(wDraftT);
-  wDraftT = setTimeout(() => {
-    try { localStorage.setItem(W_DRAFT_KEY, JSON.stringify({ text: $('wInput').value, words: W }, (k, v) => (k === 'futureOf' ? undefined : v))); } catch (_) {}
-  }, 300);
+  wDraftT = setTimeout(wSaveDraftNow, 300);
+}
+/** At once, before the page is left; false when it could not be kept. */
+function wSaveDraftNow() {
+  if (!wDraftOn) return false;
+  clearTimeout(wDraftT);
+  try { localStorage.setItem(W_DRAFT_KEY, JSON.stringify({ text: $('wInput').value, words: W }, (k, v) => (k === 'futureOf' ? undefined : v))); return true; }
+  catch (_) { return false; }
 }
 function wLoadDraft() {
   let d = null;
@@ -2556,7 +2561,8 @@ function wAddText(text) {
   wParse();
   return 1;
 }
-/* Blissbitar inside Skriv (Håkan, 2026-10-30; Formfamiljer before 2026-12-25):
+/* Blissbitar inside Skriv (Håkan, 2026-10-30; Formfamiljer before 2026-12-25) — since 2026-12-28 only
+   where the page cannot be left (the embed, or a text that could not be kept); see famGo:
    blissbitar.html?iskriv=1 in an overlay. Its "Skriv" key posts the text here; it is added
    at the end and the overlay closes — the Skriv window never changes. */
 /* read the text aloud (Håkan, 2026-11-04): ONLY the text that stands under
@@ -2622,8 +2628,14 @@ function famClose() {
   famScreen(false);
   $('wInput').focus();
 }
-$('wFam').onclick = famOpen;
-$('wFam').title = tr('Write with symbol parts without leaving Write', 'Skriv med symboldelar utan att lämna Skriv');
+/* The button goes to Blissbitar, the same page as from Start (Håkan, 2026-12-28), as in Bildspel. The text
+   here is kept first; Blissbitar's Skriv key comes back in this tab and its text is added last. */
+function famGo() {
+  if (window.parent === window && wSaveDraftNow()) location.href = 'blissbitar.html?fran=skriv';
+  else famOpen();
+}
+$('wFam').onclick = famGo;
+$('wFam').title = tr('Go to Blissbitar and write with symbol parts; the Write key there comes back with the text', 'Gå till Blissbitar och skriv med symboldelar; knappen Skriv där går tillbaka med texten');
 $('famClose').onclick = famClose;
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('famOverlay').hidden) famClose(); });
 window.addEventListener('message', (ev) => {
